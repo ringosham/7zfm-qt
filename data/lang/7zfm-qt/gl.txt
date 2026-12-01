@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Galician (the rest is in ../gl.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Galician
+Galego
+30000
+Ruta relativa
+Ir á ruta
+Reverter
+Manter as barras invertidas como parte dos nomes de ficheiro
+Atopáronse barras invertidas (\\) nas rutas deste arquivo, polo que se amosan como cartafoles.
+Hai ficheiros deste arquivo abertos noutros programas. Volva abrir o arquivo para manter as súas barras invertidas nos nomes.
+{0} obxecto(s)
+Estes elementos non se poden mover ao lixo:\n{0}\n\nEliminalos definitivamente?
+Non se pode atopar o ficheiro:
+Non se poden cargar os códecs
+Unha adaptación a Qt do Xestor de ficheiros de 7-Zip.
+Dispositivos de bloques (discos en bruto)
+Non se pode crear un cartafol temporal

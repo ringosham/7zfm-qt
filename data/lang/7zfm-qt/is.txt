@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Icelandic (the rest is in ../is.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Icelandic
+Íslenska
+30000
+Afstæð slóð
+Fara á slóð
+Afturkalla
+Halda bakstrikum sem hluta af skráarheitunum
+Bakstrik (\\) fundust í slóðum þessa safns, svo þau eru sýnd sem möppur.
+Skrár úr þessu safni eru opnar í öðrum forritum. Opnaðu safnið aftur til að halda bakstrikunum í heitunum.
+{0} hlutur/hlutir
+Ekki er hægt að færa þessi atriði í ruslið:\n{0}\n\nEyða þeim varanlega?
+Finn ekki skrána:
+Get ekki hlaðið inn kóðurum
+Qt-útgáfa af skráastjóra 7-Zip.
+Blokktæki (hrádiskar)
+Get ekki búið til tímabundna möppu

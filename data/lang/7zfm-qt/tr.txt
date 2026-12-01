@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Turkish (the rest is in ../tr.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Turkish
+Türkçe
+30000
+Göreli yol
+Yola git
+Geri al
+Ters eğik çizgileri dosya adlarının parçası olarak koru
+Bu arşivin yollarında ters eğik çizgiler (\\) bulundu, bu yüzden klasör olarak gösteriliyorlar.
+Bu arşivdeki dosyalar başka programlarda açık. Ters eğik çizgileri adlarda korumak için arşivi yeniden açın.
+{0} nesne
+Bu öğeler çöp kutusuna taşınamıyor:\n{0}\n\nKalıcı olarak silinsin mi?
+Dosya bulunamıyor:
+Kodekler yüklenemiyor
+7-Zip Dosya Yöneticisinin Qt uyarlaması.
+Blok aygıtları (ham diskler)
+Geçici klasör oluşturulamıyor

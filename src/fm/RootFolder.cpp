@@ -11,6 +11,9 @@
 #include "FsFolder.h"
 #include "QtConv.h"
 
+#include "7zip/UI/FileManager/LangUtils.h"
+#include "LangIds.h"
+
 #include <QDir>
 #include <QFile>
 #include <QSet>
@@ -93,7 +96,7 @@ void CRootFolder::Init()
   {
     CRootItem &it = _items.AddNew();
     it.Name = L"" Z7QT_DEVICES_NAME;
-    it.Type = L"Block devices (raw disks)";
+    it.Type = LangString(IDS_Z7QT_BLOCK_DEVICES);
     it.SizeDefined = false;
     it.TotalSize = it.FreeSpace = 0;
   }

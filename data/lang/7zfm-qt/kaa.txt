@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Karakalpak - Latin (the rest is in ../kaa.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Karakalpak - Latin
+Qaraqalpaqsha - Latın
+30000
+Salıstırmalı jol
+Jolǵa ótiw
+Qaytarıw
+Keri qıya sızıqlardı fayl atlarınıń bólegi retinde saqlaw
+Bul arxivtiń jollarında keri qıya sızıqlar (\\) tabıldı, sonlıqtan olar papka retinde kórsetiledi.
+Bul arxivtiń faylları basqa programmalarda ashıq. Keri qıya sızıqlardı atlarda saqlaw ushın arxivti qaytadan ashıń.
+{0} obyekt
+Bul elementlerdi sebetke kóshiriw múmkin emes:\n{0}\n\nOlardı birotala óshiriw kerek pe?
+Fayl tabılmadı:
+Kodeklerdi júklew múmkin emes
+7-Zip fayl menedjeriniń Qt versiyası.
+Blok qurılmaları (shiyki diskler)
+Waqıtsha papka jaratıw múmkin emes

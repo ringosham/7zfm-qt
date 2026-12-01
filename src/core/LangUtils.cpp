@@ -1,8 +1,10 @@
 // LangUtils.cpp -- 7zfm-qt changes: the Lang folder is found the Linux way
 // (GetLangDirPrefix), and the default language comes from the desktop's
 // languages (QLocale) instead of Windows' LANGIDs (OpenDefaultLang,
-// Lang_GetShortNames_for_DefaultLang). The functions that set dialog text
-// are in src/w32ui/LangDlg.cpp.
+// Lang_GetShortNames_for_DefaultLang). 7zfm-qt's own strings (IDs from
+// IDS_Z7QT_FIRST, src/core/LangIds.h) come from 7zfm-qt/<language>.txt in
+// the same folder (g_LangOwn). The functions that set dialog text are in
+// src/w32ui/LangDlg.cpp.
 
 #include "compat/Win32Compat.h"
 
@@ -17,6 +19,8 @@
 #include "7zip/UI/FileManager/LangUtils.h"
 #include "7zip/UI/FileManager/RegistryUtils.h"
 
+#include "LangIds.h"
+
 #include <QCoreApplication>
 #include <QDir>
 #include <QLocale>
@@ -30,6 +34,8 @@ UString g_LangID;
 
 // static
 CLang g_Lang;
+// 7zfm-qt: its own strings, from 7zfm-qt/<language>.txt
+static CLang g_LangOwn;
 static bool g_Loaded = false;
 static NSynchronization::CCriticalSection g_CriticalSection;
 
@@ -82,9 +88,15 @@ void LoadLangOneTime()
 // LangSetWindowText set dialog text through window handles, which only the
 // Q32 layer has: they are in src/w32ui/LangDlg.cpp
 
+// 7zfm-qt: IDs from IDS_Z7QT_FIRST are 7zfm-qt's own
+static const wchar_t *LangGet(UInt32 langID)
+{
+  return langID >= IDS_Z7QT_FIRST ? g_LangOwn.Get(langID) : g_Lang.Get(langID);
+}
+
 UString LangString(UInt32 langID)
 {
-  const wchar_t *s = g_Lang.Get(langID);
+  const wchar_t *s = LangGet(langID);
   if (s)
     return s;
   return MyLoadString(langID);
@@ -97,7 +109,7 @@ void AddLangString(UString &s, UInt32 langID)
 
 void LangString(UInt32 langID, UString &dest)
 {
-  const wchar_t *s = g_Lang.Get(langID);
+  const wchar_t *s = LangGet(langID);
   if (s)
   {
     dest = s;
@@ -109,7 +121,7 @@ void LangString(UInt32 langID, UString &dest)
 void LangString_OnlyFromLangFile(UInt32 langID, UString &dest)
 {
   dest.Empty();
-  const wchar_t *s = g_Lang.Get(langID);
+  const wchar_t *s = LangGet(langID);
   if (s)
     dest = s;
 }
@@ -250,6 +262,16 @@ void Lang_GetShortNames_for_DefaultLang(AStringVector &names, unsigned &subLang)
   subLang = names.Size() > 1 ? 1 : 0;
 }
 
+// 7zfm-qt: 7zfm-qt's own strings for the language file just opened
+static void OpenOwnLang(const FString &langPath)
+{
+  const int slash = langPath.ReverseFind_PathSepar();
+  FString path (GetLangDirPrefix());
+  path += "7zfm-qt" STRING_PATH_SEPARATOR;
+  path += langPath.Ptr((unsigned)(slash + 1));
+  LangOpen(g_LangOwn, path);
+}
+
 // the desktop's languages in their order, up to English, which has no file
 static void OpenDefaultLang()
 {
@@ -270,6 +292,7 @@ static void OpenDefaultLang()
       if (LangOpen(g_Lang, path))
       {
         g_LangID = names[i];
+        OpenOwnLang(path);
         return;
       }
     }
@@ -279,6 +302,7 @@ static void OpenDefaultLang()
 void ReloadLang()
 {
   g_Lang.Clear();
+  g_LangOwn.Clear(); // 7zfm-qt
   ReadRegLang(g_LangID);
   if (g_LangID.IsEmpty())
   {
@@ -293,7 +317,8 @@ void ReloadLang()
       if (s.ReverseFind_Dot() < 0)
         s += ".txt";
       s.Insert(0, GetLangDirPrefix());
-      LangOpen(g_Lang, s);
+      if (LangOpen(g_Lang, s))
+        OpenOwnLang(s); // 7zfm-qt
     }
   }
 }

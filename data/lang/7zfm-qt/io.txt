@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Ido (the rest is in ../io.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Ido
+Ido
+30000
+Relativa voyo
+Irar a voyo
+Restaurar
+Konservar retro-streki kom parto di la nomi di arkivi
+Retro-streki (\\) trovesis en la voyi di ca arkivaro, do li montresas kom dosieri.
+Arkivi de ca arkivaro esas apertita en altra programi. Ri-apertez la arkivaro por konservar lua retro-streki en la nomi.
+{0} objekto(i)
+Ca elementi ne povas movesar a la rubujo:\n{0}\n\nKa efacar li por sempre?
+Ne povas trovar la arkivo:
+Ne povas charjar la kodeki
+Qt-versiono di la Arkivo-administrero di 7-Zip.
+Blokaparati (kruda diski)
+Ne povas krear provizora dosiero

@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Ligurian (the rest is in ../lij.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Ligurian
+Zeneize
+30000
+Percorso relativo
+Vanni a-o percorso
+Ripristina
+Mantegni e bare a reverso comme parte di nommi di file
+Son stæte trovæ de bare a reverso (\\) inti percorsci de st'archivio, coscì se mostran comme cartelle.
+Di file de st'archivio son averti inte di atri programmi. Torna a arvî l'archivio pe mantegnî e seu bare a reverso inti nommi.
+{0} ogetto/i
+Sti elementi no poan ese mesci into cestin:\n{0}\n\nScancellâli pe de longo?
+Imposcibile trovâ o file:
+Imposcibile caregâ i codec
+Un adattamento Qt do Gestô di file de 7-Zip.
+Dispoxitivi a blocchi (dischi grezzi)
+Imposcibile creâ unna cartella temporannia

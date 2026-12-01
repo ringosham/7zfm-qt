@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Danish (the rest is in ../da.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Danish
+Dansk
+30000
+Relativ sti
+Gå til sti
+Fortryd
+Behold omvendte skråstreger som en del af filnavnene
+Der blev fundet omvendte skråstreger (\\) i dette arkivs stier, så de vises som mapper.
+Filer fra dette arkiv er åbne i andre programmer. Åbn arkivet igen for at beholde dets omvendte skråstreger i navnene.
+{0} objekt(er)
+Disse elementer kan ikke flyttes til papirkurven:\n{0}\n\nVil du slette dem permanent?
+Kan ikke finde filen:
+Kan ikke indlæse codecs
+En Qt-udgave af 7-Zip Filhåndtering.
+Blokenheder (rå diske)
+Kan ikke oprette en midlertidig mappe

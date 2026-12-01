@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Yoruba (the rest is in ../yo.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Yoruba
+Yoruba
+30000
+Ọ̀nà ìbátan
+Lọ sí ọ̀nà
+Dá padà
+Pa àwọn àmì ìdàkejì mọ́ gẹ́gẹ́ bí apá kan orúkọ fáìlì
+A rí àwọn àmì ìdàkejì (\\) nínú àwọn ọ̀nà àkójọ yìí, nítorí náà a ń fi wọ́n hàn gẹ́gẹ́ bí fódà.
+Àwọn fáìlì láti inú àkójọ yìí ṣí sílẹ̀ nínú àwọn ètò mìíràn. Tún àkójọ náà ṣí kí àwọn àmì ìdàkejì lè wà nínú orúkọ.
+Nǹkan {0}
+A kò lè gbé àwọn nǹkan wọ̀nyí lọ sí àpótí ìdọ̀tí:\n{0}\n\nṢé kí a pa wọ́n rẹ́ títí láé?
+A kò rí fáìlì:
+A kò lè gbé àwọn kódẹ̀kì wọlé
+Ẹ̀dà Qt ti Alákòóso Fáìlì 7-Zip.
+Àwọn ẹ̀rọ búlọ́ọ̀kù (àwọn díìsìkì aise)
+A kò lè ṣẹ̀dá fódà ìgbà díẹ̀

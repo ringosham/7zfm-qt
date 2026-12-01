@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Swedish (the rest is in ../sv.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Swedish
+Svenska
+30000
+Relativ sökväg
+Gå till sökväg
+Återställ
+Behåll omvända snedstreck som en del av filnamnen
+Omvända snedstreck (\\) hittades i sökvägarna i detta arkiv, så de visas som mappar.
+Filer från detta arkiv är öppna i andra program. Öppna arkivet igen för att behålla dess omvända snedstreck i namnen.
+{0} objekt
+Dessa objekt kan inte flyttas till papperskorgen:\n{0}\n\nVill du ta bort dem permanent?
+Det går inte att hitta filen:
+Det går inte att läsa in kodekar
+En Qt-version av 7-Zip Filhanterare.
+Blockenheter (råa diskar)
+Det går inte att skapa en tillfällig mapp

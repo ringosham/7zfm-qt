@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Portuguese Brazilian (the rest is in ../pt-br.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Portuguese Brazilian
+Português Brasileiro
+30000
+Caminho relativo
+Ir para o caminho
+Reverter
+Manter as barras invertidas como parte dos nomes de arquivo
+Foram encontradas barras invertidas (\\) nos caminhos deste arquivo compactado, por isso elas são mostradas como pastas.
+Há arquivos deste arquivo compactado abertos em outros programas. Abra o arquivo compactado novamente para manter as barras invertidas nos nomes.
+{0} objeto(s)
+Estes itens não podem ser movidos para a lixeira:\n{0}\n\nExcluí-los permanentemente?
+Não é possível encontrar o arquivo:
+Não é possível carregar os codecs
+Uma adaptação para Qt do Gerenciador de Arquivos do 7-Zip.
+Dispositivos de bloco (discos brutos)
+Não é possível criar uma pasta temporária

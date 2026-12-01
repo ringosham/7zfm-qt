@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Chinese Simplified (the rest is in ../zh-cn.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Chinese Simplified
+简体中文
+30000
+相对路径
+转到路径
+还原
+将反斜杠保留为文件名的一部分
+在此压缩包的路径中发现了反斜杠 (\\)，因此将其显示为文件夹。
+此压缩包中的文件正在其他程序中打开。请重新打开压缩包，以便在名称中保留反斜杠。
+{0} 个对象
+这些项目无法移到回收站：\n{0}\n\n要永久删除它们吗？
+找不到文件：
+无法加载编解码器
+7-Zip 文件管理器的 Qt 移植版。
+块设备（原始磁盘）
+无法创建临时文件夹

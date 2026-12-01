@@ -4,6 +4,7 @@
 // CPanel::OnOpenItemChanged / CTmpProcessInfo).
 
 #include "Panel.h"
+#include "UiLang.h"
 
 #include "Common/StringConvert.h"
 #include "Windows/FileName.h"
@@ -85,8 +86,7 @@ void Panel::DeleteItems(bool toTrash)
       return;
     }
     if (QMessageBox::question(this, QStringLiteral("7-Zip"),
-        tr("These items cannot be moved to the trash:\n%1\n\nDelete them permanently?")
-            .arg(failed.mid(0, 10).join(QLatin1Char('\n'))),
+        UiFormat(IDS_Z7QT_TRASH_FAILED, failed.mid(0, 10).join(QLatin1Char('\n'))),
         QMessageBox::Yes | QMessageBox::Cancel) != QMessageBox::Yes)
     {
       RefreshListCtrl(state);

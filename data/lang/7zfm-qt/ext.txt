@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Extremaduran (the rest is in ../ext.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Extremaduran
+Estremeñu
+30000
+Caminu relativu
+Dil al caminu
+Desfazel
+Mantenel las barras invertías comu parti de los nombris de archivu
+S'alcontrarun barras invertías (\\) en los caminus d'esti archivu, assina que s'amuestran comu carpetas.
+Ai archivus d'esti archivu abiertus en otrus programas. Vuelvi a abril l'archivu pa mantenel las sus barras invertías en los nombris.
+{0} ojetu(s)
+Estus elementus nu se puein movel a la papelera:\n{0}\n\n¿Esborralus pa siempri?
+Nu se puei alcontral el archivu:
+Nu se puein cargal los códecs
+Una apahtación a Qt del Alministraol de archivus de 7-Zip.
+Dispositivus de bloquis (discus en brutu)
+Nu se puei creal una carpeta temporal

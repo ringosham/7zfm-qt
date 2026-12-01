@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Italian (the rest is in ../it.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Italian
+Italiano
+30000
+Percorso relativo
+Vai al percorso
+Ripristina
+Mantieni le barre rovesciate come parte dei nomi dei file
+Sono state trovate barre rovesciate (\\) nei percorsi di questo archivio, quindi vengono mostrate come cartelle.
+Alcuni file di questo archivio sono aperti in altri programmi. Riapri l'archivio per mantenere le barre rovesciate nei nomi.
+{0} oggetto/i
+Questi elementi non possono essere spostati nel cestino:\n{0}\n\nEliminarli definitivamente?
+Impossibile trovare il file:
+Impossibile caricare i codec
+Un adattamento Qt del File Manager di 7-Zip.
+Dispositivi a blocchi (dischi grezzi)
+Impossibile creare una cartella temporanea

@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Polish (the rest is in ../pl.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Polish
+Polski
+30000
+Ścieżka względna
+Przejdź do ścieżki
+Przywróć
+Zachowaj ukośniki odwrotne jako część nazw plików
+W ścieżkach tego archiwum znaleziono ukośniki odwrotne (\\), dlatego są one wyświetlane jako foldery.
+Pliki z tego archiwum są otwarte w innych programach. Otwórz archiwum ponownie, aby zachować ukośniki odwrotne w nazwach.
+Obiektów: {0}
+Tych elementów nie można przenieść do kosza:\n{0}\n\nCzy usunąć je trwale?
+Nie można znaleźć pliku:
+Nie można załadować kodeków
+Wersja Menedżera plików 7-Zip dla Qt.
+Urządzenia blokowe (surowe dyski)
+Nie można utworzyć folderu tymczasowego

@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Albanian (the rest is in ../sq.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Albanian
+Shqip
+30000
+Shteg relativ
+Shko te shtegu
+Rikthe
+Mbaji vijat e pjerrëta së prapthi si pjesë të emrave të skedarëve
+Në shtigjet e këtij arkivi u gjetën vija të pjerrëta së prapthi (\\), ndaj ato shfaqen si dosje.
+Skedarë nga ky arkiv janë të hapur në programe të tjera. Rihapeni arkivin që t'i mbani vijat e pjerrëta së prapthi në emra.
+{0} objekt(e)
+Këto elemente nuk mund të zhvendosen te koshi:\n{0}\n\nT'i fshij përgjithmonë?
+Skedari nuk gjendet:
+Kodekët nuk mund të ngarkohen
+Një version Qt i Përgjegjësit të Skedarëve 7-Zip.
+Pajisje me blloqe (disqe të papërpunuar)
+Nuk mund të krijohet një dosje e përkohshme

@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Valencian (the rest is in ../va.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Valencian
+Valencià
+30000
+Camí relatiu
+Ves al camí
+Reverteix
+Mantín les barres inverses com a part dels noms de fitxer
+S'han trobat barres inverses (\\) en els camins d'este arxiu, per això es mostren com a carpetes.
+Hi ha fitxers d'este arxiu oberts en altres programes. Torneu a obrir l'arxiu per a mantindre'n les barres inverses en els noms.
+{0} objecte(s)
+Estos elements no es poden moure a la paperera:\n{0}\n\nVoleu eliminar-los permanentment?
+No es pot trobar el fitxer:
+No es poden carregar els còdecs
+Una adaptació a Qt del Gestor de fitxers del 7-Zip.
+Dispositius de blocs (discos en brut)
+No es pot crear una carpeta temporal

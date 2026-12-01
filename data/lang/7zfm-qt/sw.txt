@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Swahili (the rest is in ../sw.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Swahili
+Kiswahili
+30000
+Njia husianishi
+Nenda kwenye njia
+Rejesha
+Hifadhi mikwaju ya nyuma kama sehemu ya majina ya faili
+Mikwaju ya nyuma (\\) imepatikana katika njia za kumbukumbu hii, kwa hivyo inaonyeshwa kama folda.
+Faili kutoka kwenye kumbukumbu hii zimefunguliwa katika programu nyingine. Fungua kumbukumbu tena ili kuhifadhi mikwaju yake ya nyuma katika majina.
+Vipengee {0}
+Vipengee hivi haviwezi kuhamishiwa kwenye pipa la taka:\n{0}\n\nVifute kabisa?
+Haiwezi kupata faili:
+Haiwezi kupakia kodeki
+Toleo la Qt la Kidhibiti Faili cha 7-Zip.
+Vifaa vya bloku (diski ghafi)
+Haiwezi kuunda folda ya muda

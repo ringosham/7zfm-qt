@@ -4,6 +4,9 @@
 
 #include "PanelProperties.h"
 #include "QtConv.h"
+#include "UiLang.h"
+
+#include "7zip/UI/FileManager/resource.h"
 
 #include <QApplication>
 #include <QClipboard>
@@ -45,7 +48,7 @@ void ShowPropertiesDialog(QWidget *parent, const QString &title, const CPropList
   tree->setMinimumSize(560, 420);
 
   auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close);
-  QPushButton *copy = buttons->addButton(QObject::tr("Copy"), QDialogButtonBox::ActionRole);
+  QPushButton *copy = buttons->addButton(UiString(IDS_BUTTON_COPY), QDialogButtonBox::ActionRole);
   QObject::connect(copy, &QPushButton::clicked, &d, [text]() {
     QApplication::clipboard()->setText(text.join(QLatin1Char('\n')));
   });

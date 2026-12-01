@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Serbian - Latin (the rest is in ../sr-spl.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Serbian - Latin
+Srpski - latinica
+30000
+Relativna putanja
+Idi na putanju
+Vrati
+Zadrži obrnute kose crte kao deo naziva datoteka
+U putanjama ove arhive pronađene su obrnute kose crte (\\), pa su prikazane kao fascikle.
+Datoteke iz ove arhive su otvorene u drugim programima. Ponovo otvorite arhivu da biste zadržali obrnute kose crte u nazivima.
+Objekata: {0}
+Ove stavke se ne mogu premestiti u smeće:\n{0}\n\nTrajno ih obrisati?
+Nije moguće pronaći datoteku:
+Nije moguće učitati kodeke
+Qt verzija 7-Zip upravnika datoteka.
+Blok uređaji (sirovi diskovi)
+Nije moguće napraviti privremenu fasciklu

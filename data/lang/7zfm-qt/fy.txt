@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Frisian (the rest is in ../fy.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Frisian
+Frysk
+30000
+Relatyf paad
+Gean nei paad
+Weromsette
+Backslashes behâlde as diel fan de triemnammen
+Der binne backslashes (\\) fûn yn de paden fan dit argyf, dêrom wurde se as mappen toand.
+Triemmen út dit argyf binne iepen yn oare programma's. Iepenje it argyf opnij om de backslashes yn de nammen te behâlden.
+{0} objekt(en)
+Dizze items kinne net nei it jiskefet ferpleatst wurde:\n{0}\n\nFoar altyd fuortsmite?
+Kin de triem net fine:
+Kin de codecs net lade
+In Qt-ferzje fan de 7-Zip triembehearder.
+Blokapparaten (rûge skiven)
+Kin gjin tydlike map oanmeitsje

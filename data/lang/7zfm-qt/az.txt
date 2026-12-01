@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Azerbaijani (the rest is in ../az.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Azerbaijani
+Azərbaycanca
+30000
+Nisbi yol
+Yola keç
+Geri qaytar
+Tərs xətləri fayl adlarının bir hissəsi kimi saxla
+Bu arxivin yollarında tərs xətlər (\\) tapıldı, buna görə onlar qovluq kimi göstərilir.
+Bu arxivdəki fayllar başqa proqramlarda açıqdır. Tərs xətləri adlarda saxlamaq üçün arxivi yenidən açın.
+{0} obyekt
+Bu elementlər zibil qutusuna köçürülə bilməz:\n{0}\n\nOnlar həmişəlik silinsin?
+Fayl tapılmadı:
+Kodeklər yüklənə bilmədi
+7-Zip Fayl Menecerinin Qt versiyası.
+Blok qurğuları (xam disklər)
+Müvəqqəti qovluq yaradıla bilmədi

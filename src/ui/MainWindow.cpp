@@ -13,6 +13,7 @@
 
 bool OptionsDialog();
 #include "QtConv.h"
+#include "UiLang.h"
 
 #include <QAction>
 #include <QActionGroup>
@@ -38,6 +39,13 @@ static QString M(UInt32 id, const char *fallback = "")
     q.truncate(tab);
   return q;
 }
+
+// upstream IDs with no macro in the headers included here
+static const UInt32 kLang_Exit = 557;           // IDM_EXIT (commented out in resource.h)
+static const UInt32 kLang_ExtractFiles = 2323;  // Explorer's IDS_CONTEXT_EXTRACT
+static const UInt32 kLang_AddToArchive = 2324;  // Explorer's IDS_CONTEXT_COMPRESS
+static const UInt32 kLang_TestArchive = 2325;   // Explorer's IDS_CONTEXT_TEST
+static const UInt32 kLang_AboutTitle = 2900;    // IDD_ABOUT
 
 static QIcon ThemeIcon(const char *name)
 {
@@ -308,7 +316,7 @@ void MainWindow::CreateMenus()
   a = file->addAction(M(IDM_PROPERTIES, "P&roperties"), this, [this]() { GetPanel()->Properties(); });
   a->setShortcut(QKeySequence(Qt::ALT | Qt::Key_Return));
   file->addSeparator();
-  a = file->addAction(tr("E&xit"), this, &QWidget::close);
+  a = file->addAction(M(kLang_Exit, "E&xit"), this, &QWidget::close);
   a->setShortcut(QKeySequence(Qt::ALT | Qt::Key_F4));
 
   // ---- Edit ----
@@ -346,7 +354,7 @@ void MainWindow::CreateMenus()
   view->addSeparator();
   a = view->addAction(M(IDM_VIEW_REFRESH, "R&efresh"), this, [this]() { GetPanel()->RefreshListCtrl_SaveFocused(); });
   a->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_R));
-  a = view->addAction(tr("Go to path"), this, [this]() { GetPanel()->FocusAddressBar(); });
+  a = view->addAction(UiString(IDS_Z7QT_GO_TO_PATH), this, [this]() { GetPanel()->FocusAddressBar(); });
   a->setShortcuts({ QKeySequence(Qt::CTRL | Qt::Key_L), QKeySequence(Qt::ALT | Qt::Key_D) });
 
   // ---- Favorites (upstream IDM_FAVORITES, AppState FastFolders) ----
@@ -355,9 +363,9 @@ void MainWindow::CreateMenus()
 
   // ---- Tools ----
   QMenu *tools = menuBar()->addMenu(M(IDM_TOOLS, "&Tools"));
-  tools->addAction(tr("&Add to archive..."), this, [this]() { GetPanel()->AddToArchive(); });
-  tools->addAction(tr("E&xtract..."), this, [this]() { GetPanel()->ExtractArchives(); });
-  tools->addAction(tr("&Test"), this, [this]() { GetPanel()->TestArchives(); });
+  tools->addAction(M(kLang_AddToArchive, "Add to archive..."), this, [this]() { GetPanel()->AddToArchive(); });
+  tools->addAction(M(kLang_ExtractFiles, "Extract files..."), this, [this]() { GetPanel()->ExtractArchives(); });
+  tools->addAction(M(kLang_TestArchive, "Test archive"), this, [this]() { GetPanel()->TestArchives(); });
   tools->addSeparator();
   tools->addAction(M(IDM_OPTIONS, "&Options..."), this, [this]() {
     if (OptionsDialog())
@@ -375,21 +383,21 @@ void MainWindow::CreateMenus()
 
 void MainWindow::CreateToolBar()
 {
-  QToolBar *tb = addToolBar(tr("Standard"));
+  QToolBar *tb = addToolBar(M(IDM_VIEW_STANDARD_TOOLBAR, "Standard Toolbar"));
   tb->setObjectName(QStringLiteral("StandardToolbar"));
   tb->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
   tb->setMovable(false);
   tb->addAction(ThemeIcon("go-up"), M(IDM_OPEN_PARENT_FOLDER, "Up"), this, [this]() { GetPanel()->OpenParentFolder(); });
   tb->addAction(ThemeIcon("computer"), M(IDM_OPEN_ROOT_FOLDER, "Root"), this, [this]() { GetPanel()->OpenRootFolder(); });
   tb->addSeparator();
-  tb->addAction(ThemeIcon("archive-insert"), tr("Add"), this, [this]() { GetPanel()->AddToArchive(); });
-  tb->addAction(ThemeIcon("archive-extract"), tr("Extract"), this, [this]() { GetPanel()->ExtractArchives(); });
-  tb->addAction(ThemeIcon("dialog-ok-apply"), tr("Test"), this, [this]() { GetPanel()->TestArchives(); });
-  tb->addAction(ThemeIcon("edit-copy"), tr("Copy"), this, [this]() { OnCopy(false, false); });
-  tb->addAction(ThemeIcon("go-jump"), tr("Move"), this, [this]() { OnCopy(true, false); });
-  tb->addAction(ThemeIcon("edit-delete"), tr("Delete"), this, [this]() { GetPanel()->DeleteItems(true); });
+  tb->addAction(ThemeIcon("archive-insert"), M(IDS_ADD, "Add"), this, [this]() { GetPanel()->AddToArchive(); });
+  tb->addAction(ThemeIcon("archive-extract"), M(IDS_EXTRACT, "Extract"), this, [this]() { GetPanel()->ExtractArchives(); });
+  tb->addAction(ThemeIcon("dialog-ok-apply"), M(IDS_TEST, "Test"), this, [this]() { GetPanel()->TestArchives(); });
+  tb->addAction(ThemeIcon("edit-copy"), M(IDS_BUTTON_COPY, "Copy"), this, [this]() { OnCopy(false, false); });
+  tb->addAction(ThemeIcon("go-jump"), M(IDS_BUTTON_MOVE, "Move"), this, [this]() { OnCopy(true, false); });
+  tb->addAction(ThemeIcon("edit-delete"), M(IDS_BUTTON_DELETE, "Delete"), this, [this]() { GetPanel()->DeleteItems(true); });
   tb->addSeparator();
-  tb->addAction(ThemeIcon("document-properties"), tr("Info"), this, [this]() { GetPanel()->Properties(); });
+  tb->addAction(ThemeIcon("document-properties"), M(IDS_BUTTON_INFO, "Info"), this, [this]() { GetPanel()->Properties(); });
 }
 
 void MainWindow::RebuildFavoritesMenu()
@@ -402,7 +410,7 @@ void MainWindow::RebuildFavoritesMenu()
   for (int i = 0; i < 10; i++)
   {
     const QString path = (unsigned)i < fast.Size() ? ToQ(fast[(unsigned)i]) : QString();
-    QAction *set = add->addAction(tr("Bookmark %1").arg(i), this, [this, i]() {
+    QAction *set = add->addAction(M(IDS_BOOKMARK, "Bookmark") + QStringLiteral(" %1").arg(i), this, [this, i]() {
       UStringVector f;
       ReadFastFolders(f);
       while (f.Size() <= (unsigned)i)
@@ -427,10 +435,10 @@ void MainWindow::RebuildFavoritesMenu()
 
 void MainWindow::About()
 {
-  QMessageBox::about(this, tr("About 7-Zip"),
-      QStringLiteral("<b>7zfm-qt</b> %1<br><br>"
-      "A Qt port of the 7-Zip File Manager.<br>"
+  QMessageBox::about(this, M(kLang_AboutTitle, "About 7-Zip"),
+      QStringLiteral("<b>7zfm-qt</b> %1<br><br>%3<br>"
       "7-Zip engine %2, Copyright (c) 1999-2026 Igor Pavlov.<br>"
       "GNU LGPL (with unRAR license restriction).")
-      .arg(QStringLiteral(Z7QT_VERSION), QStringLiteral(MY_VERSION_NUMBERS)));
+      .arg(QStringLiteral(Z7QT_VERSION), QStringLiteral(MY_VERSION_NUMBERS),
+          UiString(IDS_Z7QT_ABOUT).toHtmlEscaped()));
 }

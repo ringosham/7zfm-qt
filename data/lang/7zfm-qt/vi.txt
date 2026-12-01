@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Vietnamese (the rest is in ../vi.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Vietnamese
+Tiếng Việt
+30000
+Đường dẫn tương đối
+Đi tới đường dẫn
+Hoàn tác
+Giữ dấu gạch chéo ngược trong tên tập tin
+Đã tìm thấy dấu gạch chéo ngược (\\) trong các đường dẫn của tập tin nén này, vì vậy chúng được hiển thị dưới dạng thư mục.
+Các tập tin từ tập tin nén này đang mở trong chương trình khác. Hãy mở lại tập tin nén để giữ dấu gạch chéo ngược trong tên.
+{0} đối tượng
+Không thể chuyển các mục này vào thùng rác:\n{0}\n\nXóa vĩnh viễn?
+Không tìm thấy tập tin:
+Không thể nạp các bộ mã hóa
+Bản Qt của Trình quản lý tập tin 7-Zip.
+Thiết bị khối (ổ đĩa thô)
+Không thể tạo thư mục tạm

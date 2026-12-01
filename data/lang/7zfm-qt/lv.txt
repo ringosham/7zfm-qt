@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Latvian (the rest is in ../lv.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Latvian
+Latviešu
+30000
+Relatīvais ceļš
+Doties uz ceļu
+Atjaunot
+Saglabāt atpakaļvērstās slīpsvītras failu nosaukumos
+Šī arhīva ceļos tika atrastas atpakaļvērstās slīpsvītras (\\), tāpēc tās tiek rādītas kā mapes.
+Šī arhīva faili ir atvērti citās programmās. Atveriet arhīvu vēlreiz, lai saglabātu atpakaļvērstās slīpsvītras nosaukumos.
+Objekti: {0}
+Šos vienumus nevar pārvietot uz atkritni:\n{0}\n\nVai dzēst tos neatgriezeniski?
+Nevar atrast failu:
+Nevar ielādēt kodekus
+7-Zip failu pārvaldnieka Qt versija.
+Bloku ierīces (neapstrādāti diski)
+Nevar izveidot pagaidu mapi

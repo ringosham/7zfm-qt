@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Esperanto (the rest is in ../eo.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Esperanto
+Esperanto
+30000
+Relativa vojo
+Iri al vojo
+Malfari
+Konservi deklivajn strekojn kiel parton de la dosiernomoj
+Deklivaj strekoj (\\) troviĝis en la vojoj de ĉi tiu arkivo, do ili montriĝas kiel dosierujoj.
+Dosieroj el ĉi tiu arkivo estas malfermitaj en aliaj programoj. Remalfermu la arkivon por konservi ĝiajn deklivajn strekojn en la nomoj.
+{0} objekto(j)
+Ĉi tiuj eroj ne povas esti movitaj al la rubujo:\n{0}\n\nĈu forigi ilin por ĉiam?
+Ne eblas trovi la dosieron:
+Ne eblas ŝargi la kodekojn
+Qt-a versio de la Dosieradministrilo de 7-Zip.
+Blokaparatoj (krudaj diskoj)
+Ne eblas krei provizoran dosierujon

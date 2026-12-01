@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Dutch (the rest is in ../nl.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Dutch
+Nederlands
+30000
+Relatief pad
+Ga naar pad
+Terugdraaien
+Backslashes behouden als deel van de bestandsnamen
+Er zijn backslashes (\\) gevonden in de paden van dit archief, daarom worden ze als mappen getoond.
+Bestanden uit dit archief zijn geopend in andere programma's. Open het archief opnieuw om de backslashes in de namen te behouden.
+{0} object(en)
+Deze items kunnen niet naar de prullenbak worden verplaatst:\n{0}\n\nPermanent verwijderen?
+Kan bestand niet vinden:
+Kan codecs niet laden
+Een Qt-versie van 7-Zip Bestandsbeheer.
+Blokapparaten (ruwe schijven)
+Kan geen tijdelijke map maken

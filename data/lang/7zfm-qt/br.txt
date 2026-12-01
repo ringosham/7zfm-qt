@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Breton (the rest is in ../br.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Breton
+Brezhoneg
+30000
+Hent kenstagadek
+Mont d'an hent
+Distreiñ
+Mirout ar beskelloù-gin evel lodenn eus anvioù ar restroù
+Beskelloù-gin (\\) zo bet kavet e hentoù an diell-mañ, setu e vezont diskouezet evel teuliadoù.
+Restroù eus an diell-mañ a zo digor e programmoù all. Digorit an diell en-dro evit mirout he beskelloù-gin en anvioù.
+{0} ergorenn
+N'haller ket dilec'hiañ an elfennoù-mañ d'ar boubellenn:\n{0}\n\nDilemel anezho da viken?
+N'haller ket kavout ar restr:
+N'haller ket kargañ ar c'hodekoù
+Un azasadur Qt eus Merour restroù 7-Zip.
+Trobarzhelloù bloc'h (pladennoù kriz)
+N'haller ket krouiñ un teuliad padennek

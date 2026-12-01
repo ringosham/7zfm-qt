@@ -11,12 +11,14 @@
 #include "7zip/UI/FileManager/MemDialogRes.h"
 #include "7zip/UI/FileManager/OverwriteDialogRes.h"
 #include "7zip/UI/FileManager/ProgressDialog2Res.h"
+#include "7zip/UI/FileManager/PropertyNameRes.h"
 #include "7zip/UI/FileManager/resourceGui.h"
 #include "7zip/UI/GUI/ExtractRes.h"
 
 #include "IconProvider.h"
 #include "ListFormat.h"
 #include "QtConv.h"
+#include "UiLang.h"
 
 #include <QCheckBox>
 #include <QDialog>
@@ -51,7 +53,8 @@ static QString FileInfoText(const COverwriteFileInfo &fi)
     ConvertUtcFileTimeToString(fi.Time, t, kTimestampPrintLevel_SEC);
     if (!s.isEmpty())
       s += QLatin1Char('\n');
-    s += QObject::tr("modified on ") + QString::fromLatin1(t);
+    // as upstream's OverwriteDialog.cpp: "Modified: <date>"
+    s += UiString(IDS_PROP_MTIME) + QLatin1String(": ") + QString::fromLatin1(t);
   }
   return s;
 }
@@ -87,12 +90,13 @@ EOverwriteAnswer RunOverwriteDialog(QWidget *parent, const COverwriteFileInfo &o
     QObject::connect(b, &QPushButton::clicked, &d, [&d, &answer, a]() { answer = a; d.done(1); });
     return b;
   };
-  add(QObject::tr("&Yes"), kOverwrite_Yes, QDialogButtonBox::YesRole)->setDefault(true);
+  // 406, 407, 402: upstream's IDs for Yes, No and Cancel (LangUtils' kLangPairs)
+  add(Lq(406, "&Yes"), kOverwrite_Yes, QDialogButtonBox::YesRole)->setDefault(true);
   add(Lq(IDB_YES_TO_ALL, "Yes to &All"), kOverwrite_YesToAll, QDialogButtonBox::YesRole);
-  add(QObject::tr("&No"), kOverwrite_No, QDialogButtonBox::NoRole);
+  add(Lq(407, "&No"), kOverwrite_No, QDialogButtonBox::NoRole);
   add(Lq(IDB_NO_TO_ALL, "No to A&ll"), kOverwrite_NoToAll, QDialogButtonBox::NoRole);
   add(Lq(IDB_AUTO_RENAME, "A&uto Rename"), kOverwrite_AutoRename, QDialogButtonBox::ActionRole);
-  add(QObject::tr("Cancel"), kOverwrite_Cancel, QDialogButtonBox::RejectRole);
+  add(Lq(402, "Cancel"), kOverwrite_Cancel, QDialogButtonBox::RejectRole);
   lay->addWidget(buttons);
   // at least 520 wide, but never narrower than the layout: a minimum width
   // set on the dialog would replace the layout's own, and squeeze the

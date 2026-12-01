@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Asturian (the rest is in ../ast.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Asturian
+Asturianu
+30000
+Camín relativu
+Dir al camín
+Desfacer
+Caltener les barres invertíes como parte de los nomes de ficheru
+Atopáronse barres invertíes (\\) nos caminos d'esti archivu, polo que s'amuesen como carpetes.
+Hai ficheros d'esti archivu abiertos n'otros programes. Vuelvi abrir l'archivu pa caltener les barres invertíes nos nomes.
+{0} oxetu(s)
+Estos elementos nun puen movese a la papelera:\n{0}\n\n¿Desaniciales dafechu?
+Nun pue alcontrase'l ficheru:
+Nun puen cargase los códecs
+Una adautación a Qt del Xestor de ficheros de 7-Zip.
+Preseos de bloques (discos en bruto)
+Nun pue crease una carpeta temporal

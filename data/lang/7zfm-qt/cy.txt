@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Welsh (the rest is in ../cy.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Welsh
+Cymraeg
+30000
+Llwybr cymharol
+Mynd i'r llwybr
+Dadwneud
+Cadw slaesau cefn fel rhan o enwau'r ffeiliau
+Cafwyd hyd i slaesau cefn (\\) yn llwybrau'r archif hwn, felly maen nhw'n cael eu dangos fel ffolderi.
+Mae ffeiliau o'r archif hwn ar agor mewn rhaglenni eraill. Agorwch yr archif eto i gadw ei slaesau cefn fel enwau.
+{0} gwrthrych
+Does dim modd symud yr eitemau hyn i'r bin sbwriel:\n{0}\n\nEu dileu'n barhaol?
+Methu dod o hyd i'r ffeil:
+Methu llwytho codecs
+Fersiwn Qt o Reolwr Ffeiliau 7-Zip.
+Dyfeisiau bloc (disgiau crai)
+Methu creu ffolder dros dro

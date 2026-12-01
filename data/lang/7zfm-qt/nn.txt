@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Norwegian Nynorsk (the rest is in ../nn.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Norwegian Nynorsk
+Norsk Nynorsk
+30000
+Relativ sti
+Gå til sti
+Tilbakestill
+Behald omvende skråstrekar som ein del av filnamna
+Det vart funne omvende skråstrekar (\\) i stiane i dette arkivet, så dei blir viste som mapper.
+Filer frå dette arkivet er opne i andre program. Opna arkivet på nytt for å behalda dei omvende skråstrekane i namna.
+{0} objekt
+Desse elementa kan ikkje flyttast til papirkorga:\n{0}\n\nVil du sletta dei permanent?
+Finn ikkje fila:
+Kan ikkje lasta inn kodekar
+Ei Qt-utgåve av 7-Zip filhandsamar.
+Blokkeiningar (rå diskar)
+Kan ikkje oppretta ei mellombels mappe

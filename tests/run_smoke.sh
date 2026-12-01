@@ -20,6 +20,8 @@ check sh -c "[ \$('$S' formats | grep -vx Hash | wc -l) -lt 144 ]"
 # 7-Zip's language files (data/lang): each loads as upstream's CLang does
 DESC="language files: all $(ls "$SRC"/data/lang/*.txt | wc -l) load as upstream reads them"
 check python3 -I "$SRC/tests/check_lang.py" -q "$SRC/data/lang/en.ttt" "$SRC"/data/lang/*.txt
+DESC="language files: 7zfm-qt's own strings load, with all of en.ttt's"
+check sh -c "! python3 -I '$SRC/tests/check_lang.py' '$SRC/data/lang/7zfm-qt/en.ttt' '$SRC'/data/lang/7zfm-qt/*.txt | grep -v ' (100%)\$'"
 
 for img in disk.img disk.vhdx disk.vmdk disk.qcow2; do
   DESC="$img lists GPT partitions"

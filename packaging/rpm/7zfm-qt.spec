@@ -35,6 +35,8 @@ BuildRequires:  xz
 %endif
 Recommends:     qt6-qtwayland
 Recommends:     xdg-utils
+# Qt's own dialogs and buttons in the user's language
+Recommends:     qt6-qttranslations
 Suggests:       upx
 
 %description

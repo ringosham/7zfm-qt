@@ -18,6 +18,7 @@
 #include "CompressCall.h"
 #include "HashGUI.h"
 #include "Messages.h"
+#include "UiLang.h"
 #include "QtConv.h"
 #include "ShellCommand.h"
 
@@ -102,7 +103,7 @@ bool RunShellCommand(const QStringList &args, int &exitCode)
     const QFileInfo fi(args[i]);
     if (!fi.exists() && !fi.isSymLink())
     {
-      ShowError(ToU(QStringLiteral("Cannot find file: ") + args[i]));
+      ShowError(ToU(UiString(IDS_Z7QT_CANNOT_FIND_FILE) + QLatin1Char(' ') + args[i]));
       return true;
     }
     if (fi.isDir())
@@ -113,7 +114,7 @@ bool RunShellCommand(const QStringList &args, int &exitCode)
   NWindows::NFile::NFind::CFileInfo fi0;
   if (!fi0.Find(us2fs(paths[0])))
   {
-    ShowError(UString("Cannot find file: ") + paths[0]);
+    ShowError(LangString(IDS_Z7QT_CANNOT_FIND_FILE) + L" " + paths[0]);
     return true;
   }
   UString folderPrefix = paths[0];

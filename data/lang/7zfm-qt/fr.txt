@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in French (the rest is in ../fr.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+French
+Français
+30000
+Chemin relatif
+Aller au chemin
+Annuler
+Garder les barres obliques inverses dans les noms de fichiers
+Des barres obliques inverses (\\) ont été trouvées dans les chemins de cette archive : elles sont donc affichées comme des dossiers.
+Des fichiers de cette archive sont ouverts dans d'autres programmes. Rouvrez l'archive pour garder ses barres obliques inverses dans les noms.
+{0} objet(s)
+Ces éléments ne peuvent pas être déplacés vers la corbeille :\n{0}\n\nLes supprimer définitivement ?
+Impossible de trouver le fichier :
+Impossible de charger les codecs
+Une adaptation Qt du Gestionnaire de fichiers 7-Zip.
+Périphériques en mode bloc (disques bruts)
+Impossible de créer un dossier temporaire

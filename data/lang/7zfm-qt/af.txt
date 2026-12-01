@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Afrikaans (the rest is in ../af.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Afrikaans
+Afrikaans
+30000
+Relatiewe pad
+Gaan na pad
+Herstel
+Hou terugskuinsstrepe as deel van die lêername
+Terugskuinsstrepe (\\) is in hierdie argief se paaie gevind, dus word hulle as vouers gewys.
+Lêers uit hierdie argief is in ander programme oop. Maak die argief weer oop om sy terugskuinsstrepe as name te hou.
+{0} objek(te)
+Hierdie items kan nie na die asblik geskuif word nie:\n{0}\n\nVee hulle permanent uit?
+Kan nie lêer vind nie:
+Kan nie kodeks laai nie
+'n Qt-oordrag van die 7-Zip-lêerbestuurder.
+Bloktoestelle (rou skywe)
+Kan nie 'n tydelike vouer skep nie

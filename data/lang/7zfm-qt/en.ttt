@@ -1,0 +1,29 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings, for the parts of 7zfm-qt that upstream 7-Zip
+; doesn't have. Upstream's strings are in ../<language>.txt; these are in
+; <language>.txt here, under the same name, with IDs from 30000. This file
+; is the English source: tools/gen-lang.py builds it into the program.
+;
+; To translate: copy this file to <language>.txt (the name of the 7-Zip
+; language file next to ../en.ttt), keep the lines that are only a number,
+; and translate the lines after them. {0} is a value filled in; \n is a
+; line break; \\ is a backslash.
+;
+0
+7-Zip
+English
+English
+30000
+Relative path
+Go to path
+Revert
+Keep backslashes as part of the file names
+Backslashes (\\) were found in this archive's paths, so they are shown as folders.
+Files from this archive are open in other programs. Open the archive again to keep its backslashes as names.
+{0} object(s)
+These items cannot be moved to the trash:\n{0}\n\nDelete them permanently?
+Cannot find file:
+Cannot load codecs
+A Qt port of the 7-Zip File Manager.
+Block devices (raw disks)
+Cannot create a temporary folder

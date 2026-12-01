@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Slovenian (the rest is in ../sl.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Slovenian
+Slovenščina
+30000
+Relativna pot
+Pojdi na pot
+Razveljavi
+Ohrani leve poševnice kot del imen datotek
+V poteh tega arhiva so bile najdene leve poševnice (\\), zato so prikazane kot mape.
+Datoteke iz tega arhiva so odprte v drugih programih. Znova odprite arhiv, da ohranite leve poševnice v imenih.
+Predmetov: {0}
+Teh elementov ni mogoče premakniti v koš:\n{0}\n\nJih želite trajno izbrisati?
+Datoteke ni mogoče najti:
+Kodekov ni mogoče naložiti
+Različica upravitelja datotek 7-Zip za Qt.
+Bločne naprave (surovi diski)
+Začasne mape ni mogoče ustvariti

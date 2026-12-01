@@ -5,11 +5,13 @@
 
 #include "Agent.h"
 #include "7zip/UI/FileManager/LangUtils.h"
+#include "LangIds.h"
 #include "7zip/UI/FileManager/ViewSettings.h"
 
 #include "ui/MainWindow.h"
 #include "ui/Panel.h"
 #include "ui/UiHooksQt.h"
+#include "ui/UiLang.h"
 #include "ui/DndExtract.h"
 #include "ui/ShellCommand.h"
 #include "ui/TempCleanup.h"
@@ -52,10 +54,11 @@ int main(int argc, char *argv[])
   // 7-Zip's language file (data/lang): the one chosen in Options, else the
   // desktop's language; as upstream's FM.cpp and GUI.cpp do first
   LoadLangOneTime();
+  LoadQtTranslations();
 
   if (LoadGlobalCodecs() != S_OK)
   {
-    QMessageBox::critical(nullptr, QStringLiteral("7-Zip"), QStringLiteral("Cannot load codecs"));
+    QMessageBox::critical(nullptr, QStringLiteral("7-Zip"), ToQ(LangString(IDS_Z7QT_CANNOT_LOAD_CODECS)));
     return 1;
   }
 
@@ -226,9 +229,15 @@ int main(int argc, char *argv[])
       {
         QFile f(screenshot + (top != w ? QStringLiteral(".txt") : QStringLiteral(".main.txt")));
         if (f.open(QIODevice::WriteOnly))
+        {
           for (const QLabel *l : top->findChildren<QLabel *>())
             if (l->isVisible() && !l->text().isEmpty())
               f.write((l->text() + QLatin1Char('\n')).toUtf8());
+          // then the buttons' (Qt's own standard buttons among them)
+          for (const QAbstractButton *b : top->findChildren<QAbstractButton *>())
+            if (b->isVisible() && !b->text().isEmpty())
+              f.write((b->text() + QLatin1Char('\n')).toUtf8());
+        }
       }
       // a menu command's dialog runs its own event loop: leave from inside it
       if (shellMode)

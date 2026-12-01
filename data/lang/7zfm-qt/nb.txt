@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Norwegian Bokmal (the rest is in ../nb.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Norwegian Bokmal
+Norsk Bokmål
+30000
+Relativ sti
+Gå til sti
+Tilbakestill
+Behold omvendte skråstreker som en del av filnavnene
+Det ble funnet omvendte skråstreker (\\) i stiene i dette arkivet, så de vises som mapper.
+Filer fra dette arkivet er åpne i andre programmer. Åpne arkivet på nytt for å beholde de omvendte skråstrekene i navnene.
+{0} objekt(er)
+Disse elementene kan ikke flyttes til papirkurven:\n{0}\n\nVil du slette dem permanent?
+Finner ikke filen:
+Kan ikke laste inn kodeker
+En Qt-utgave av 7-Zip filbehandler.
+Blokkenheter (rå disker)
+Kan ikke opprette en midlertidig mappe

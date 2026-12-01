@@ -173,7 +173,8 @@ file(GLOB_RECURSE UPSTREAM_RC CONFIGURE_DEPENDS
   ${SEVENZIP_DIR}/CPP/7zip/UI/FileManager/*.rc ${SEVENZIP_DIR}/CPP/7zip/UI/GUI/*.rc)
 add_custom_command(OUTPUT ${LANG_TABLE}
   COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/tools/gen-lang.py ${SEVENZIP_DIR} ${LANG_TABLE}
-  DEPENDS tools/gen-lang.py ${UPSTREAM_RC}
+    ${CMAKE_CURRENT_SOURCE_DIR}/data/lang/7zfm-qt/en.ttt
+  DEPENDS tools/gen-lang.py ${UPSTREAM_RC} data/lang/7zfm-qt/en.ttt
   COMMENT "Extracting 7-Zip resource strings")
 
 file(GLOB FM_SOURCES CONFIGURE_DEPENDS src/fm/*.cpp)

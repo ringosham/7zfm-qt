@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Croatian (the rest is in ../hr.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Croatian
+Hrvatski
+30000
+Relativna putanja
+Idi na putanju
+Vrati
+Zadrži obrnute kose crte kao dio naziva datoteka
+U putanjama ove arhive pronađene su obrnute kose crte (\\), pa su prikazane kao mape.
+Datoteke iz ove arhive otvorene su u drugim programima. Ponovno otvorite arhivu kako biste zadržali obrnute kose crte u nazivima.
+Objekata: {0}
+Ove stavke ne mogu se premjestiti u smeće:\n{0}\n\nTrajno ih izbrisati?
+Nije moguće pronaći datoteku:
+Nije moguće učitati kodeke
+Qt inačica upravitelja datoteka 7-Zip.
+Blokovski uređaji (sirovi diskovi)
+Nije moguće stvoriti privremenu mapu

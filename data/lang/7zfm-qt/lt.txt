@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Lithuanian (the rest is in ../lt.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Lithuanian
+Lietuvių
+30000
+Santykinis kelias
+Eiti į kelią
+Atkurti
+Palikti atvirkštinius brūkšnius failų pavadinimuose
+Šio archyvo keliuose rasta atvirkštinių brūkšnių (\\), todėl jie rodomi kaip aplankai.
+Šio archyvo failai atverti kitose programose. Atverkite archyvą iš naujo, kad atvirkštiniai brūkšniai liktų pavadinimuose.
+Objektų: {0}
+Šių elementų negalima perkelti į šiukšlinę:\n{0}\n\nIštrinti juos visam laikui?
+Nepavyko rasti failo:
+Nepavyko įkelti kodekų
+7-Zip failų tvarkytuvės Qt versija.
+Blokiniai įrenginiai (neapdoroti diskai)
+Nepavyko sukurti laikinojo aplanko

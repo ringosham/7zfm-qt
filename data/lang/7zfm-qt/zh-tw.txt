@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Chinese Traditional (the rest is in ../zh-tw.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Chinese Traditional
+繁體中文
+30000
+相對路徑
+前往路徑
+還原
+將反斜線保留為檔案名稱的一部分
+在此壓縮檔的路徑中發現反斜線 (\\)，因此將其顯示為資料夾。
+此壓縮檔中的檔案正在其他程式中開啟。請重新開啟壓縮檔，以便在名稱中保留反斜線。
+{0} 個物件
+這些項目無法移至垃圾桶：\n{0}\n\n要永久刪除它們嗎？
+找不到檔案：
+無法載入編解碼器
+7-Zip 檔案管理員的 Qt 移植版。
+區塊裝置（原始磁碟）
+無法建立暫存資料夾

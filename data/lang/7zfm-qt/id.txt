@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Indonesian (the rest is in ../id.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Indonesian
+Bahasa Indonesia
+30000
+Jalur relatif
+Ke jalur
+Kembalikan
+Pertahankan garis miring terbalik sebagai bagian dari nama berkas
+Ditemukan garis miring terbalik (\\) pada jalur arsip ini, sehingga ditampilkan sebagai folder.
+Berkas dari arsip ini sedang terbuka di program lain. Buka ulang arsip untuk mempertahankan garis miring terbalik pada nama.
+{0} objek
+Item berikut tidak dapat dipindahkan ke tempat sampah:\n{0}\n\nHapus secara permanen?
+Tidak dapat menemukan berkas:
+Tidak dapat memuat codec
+Versi Qt dari Pengelola Berkas 7-Zip.
+Perangkat blok (diska mentah)
+Tidak dapat membuat folder sementara

@@ -27,6 +27,10 @@ install(FILES ${PROJECT_SOURCE_DIR}/data/7zfm-qt.1 DESTINATION ${CMAKE_INSTALL_M
 file(GLOB Z7QT_LANG_FILES ${PROJECT_SOURCE_DIR}/data/lang/*.txt)
 install(FILES ${Z7QT_LANG_FILES} ${PROJECT_SOURCE_DIR}/data/lang/en.ttt
   DESTINATION ${CMAKE_INSTALL_DATADIR}/7zfm-qt/lang)
+# and 7zfm-qt's own strings in each language (data/lang/7zfm-qt)
+file(GLOB Z7QT_LANG_OWN_FILES ${PROJECT_SOURCE_DIR}/data/lang/7zfm-qt/*.txt)
+install(FILES ${Z7QT_LANG_OWN_FILES} ${PROJECT_SOURCE_DIR}/data/lang/7zfm-qt/en.ttt
+  DESTINATION ${CMAKE_INSTALL_DATADIR}/7zfm-qt/lang/7zfm-qt)
 foreach(size 16 32 48 256)
   install(FILES ${PROJECT_SOURCE_DIR}/data/icons/${size}.png
     DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/${size}x${size}/apps RENAME 7zfm-qt.png)

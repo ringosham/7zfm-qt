@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Aragonese (the rest is in ../an.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Aragonese
+Aragonés
+30000
+Rota relativa
+Ir a la rota
+Revertir
+Mantener as barras inversas como parte d'os nombres de fichero
+S'han trobau barras inversas (\\) en as rotas d'iste archivo, asinas que se amuestran como carpetas.
+Bi ha fichers d'iste archivo ubiertos en atros programas. Torne a ubrir l'archivo pa mantener as suyas barras inversas como nombres.
+{0} obchecto(s)
+Istos elementos no se pueden mover a la paperera:\n{0}\n\nBorrar-los permanentment?
+No se puede trobar o fichero:
+No se pueden cargar os codecs
+Una adaptación a Qt d'o Administrador de fichers de 7-Zip.
+Dispositivos de bloques (discos en cru)
+No se puede creyar una carpeta temporal

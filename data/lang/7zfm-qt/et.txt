@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Estonian (the rest is in ../et.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Estonian
+eesti keel
+30000
+Suhteline tee
+Mine teele
+Võta tagasi
+Jäta kurakaldkriipsud failinimede osaks
+Selle arhiivi teedest leiti kurakaldkriipse (\\), seepärast näidatakse neid kaustadena.
+Selle arhiivi failid on avatud teistes programmides. Kurakaldkriipsude nimedesse jätmiseks ava arhiiv uuesti.
+{0} objekt(i)
+Neid üksusi ei saa prügikasti teisaldada:\n{0}\n\nKas kustutada need jäädavalt?
+Faili ei leitud:
+Koodekeid ei saa laadida
+7-Zipi failihalduri Qt-versioon.
+Plokkseadmed (toorkettad)
+Ajutist kausta ei saa luua

@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Slovak (the rest is in ../sk.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Slovak
+Slovenčina
+30000
+Relatívna cesta
+Prejsť na cestu
+Vrátiť
+Ponechať spätné lomky ako súčasť názvov súborov
+V cestách tohto archívu sa našli spätné lomky (\\), preto sa zobrazujú ako priečinky.
+Súbory z tohto archívu sú otvorené v iných programoch. Otvorte archív znova, ak chcete ponechať spätné lomky v názvoch.
+Objektov: {0}
+Tieto položky nemožno presunúť do koša:\n{0}\n\nOdstrániť ich natrvalo?
+Nemožno nájsť súbor:
+Nemožno načítať kodeky
+Qt verzia Správcu súborov 7-Zip.
+Blokové zariadenia (surové disky)
+Nemožno vytvoriť dočasný priečinok

@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in German (the rest is in ../de.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+German
+Deutsch
+30000
+Relativer Pfad
+Gehe zu Pfad
+Rückgängig
+Backslashes als Teil der Dateinamen beibehalten
+In den Pfaden dieses Archivs wurden Backslashes (\\) gefunden, daher werden sie als Ordner angezeigt.
+Dateien aus diesem Archiv sind in anderen Programmen geöffnet. Öffnen Sie das Archiv erneut, um die Backslashes in den Namen zu behalten.
+{0} Objekt(e)
+Diese Elemente können nicht in den Papierkorb verschoben werden:\n{0}\n\nEndgültig löschen?
+Datei nicht gefunden:
+Codecs können nicht geladen werden
+Eine Qt-Portierung des 7-Zip Dateimanagers.
+Blockgeräte (Rohdatenträger)
+Temporärer Ordner kann nicht erstellt werden

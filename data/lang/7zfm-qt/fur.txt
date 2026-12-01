@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Friulian (the rest is in ../fur.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Friulian
+Furlan
+30000
+Percors relatîf
+Va al percors
+Torne indaûr
+Ten lis sbaris inviersis come part dai nons dai files
+A son stadis cjatadis sbaris inviersis (\\) tai percors di chest archivi, duncje a vegnin mostradis come cartelis.
+Cualchi file di chest archivi al è viert in altris programs. Torne vierç l'archivi par tignî lis sbaris inviersis tai nons.
+{0} ogjet(s)
+Chescj elements no puedin jessi spostâts te scovacere:\n{0}\n\nEliminâju par simpri?
+Impussibil cjatâ il file:
+Impussibil cjariâ i codecs
+Un adatament Qt dal Gjestôr dai files di 7-Zip.
+Dispositîfs a blocs (discs crûts)
+Impussibil creâ une cartele temporanie

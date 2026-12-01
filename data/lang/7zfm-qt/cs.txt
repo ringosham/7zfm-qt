@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Czech (the rest is in ../cs.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Czech
+Čeština
+30000
+Relativní cesta
+Přejít na cestu
+Vrátit
+Ponechat zpětná lomítka jako součást názvů souborů
+V cestách tohoto archivu byla nalezena zpětná lomítka (\\), proto jsou zobrazena jako složky.
+Soubory z tohoto archivu jsou otevřené v jiných programech. Otevřete archiv znovu, chcete-li ponechat zpětná lomítka v názvech.
+Objektů: {0}
+Tyto položky nelze přesunout do koše:\n{0}\n\nOdstranit je trvale?
+Nelze najít soubor:
+Nelze načíst kodeky
+Qt port Správce souborů 7-Zip.
+Bloková zařízení (surové disky)
+Nelze vytvořit dočasnou složku

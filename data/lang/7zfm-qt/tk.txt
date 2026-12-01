@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Turkmen (the rest is in ../tk.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Turkmen
+Türkmençe
+30000
+Degişli ýol
+Ýola geç
+Yzyna gaýtar
+Ters ýapgyt çyzyklary faýl atlarynyň bölegi hökmünde sakla
+Bu arhiwiň ýollarynda ters ýapgyt çyzyklar (\\) tapyldy, şonuň üçin olar bukja hökmünde görkezilýär.
+Bu arhiwiň faýllary beýleki programmalarda açyk. Ters ýapgyt çyzyklary atlarda saklamak üçin arhiwi täzeden açyň.
+{0} obýekt
+Bu elementleri zibil sebedine geçirip bolmaýar:\n{0}\n\nOlary hemişelik pozmalymy?
+Faýl tapylmady:
+Kodekleri ýükläp bolmaýar
+7-Zip faýl dolandyryjysynyň Qt wersiýasy.
+Blok enjamlary (çig diskler)
+Wagtlaýyn bukja döredip bolmaýar

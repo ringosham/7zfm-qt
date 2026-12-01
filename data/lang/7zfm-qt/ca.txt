@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Catalan (the rest is in ../ca.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Catalan
+Català
+30000
+Camí relatiu
+Vés al camí
+Reverteix
+Mantén les barres inverses com a part dels noms de fitxer
+S'han trobat barres inverses (\\) als camins d'aquest arxiu, de manera que es mostren com a carpetes.
+Hi ha fitxers d'aquest arxiu oberts en altres programes. Torneu a obrir l'arxiu per mantenir-ne les barres inverses als noms.
+{0} objecte(s)
+Aquests elements no es poden moure a la paperera:\n{0}\n\nVoleu suprimir-los permanentment?
+No es pot trobar el fitxer:
+No es poden carregar els còdecs
+Una adaptació a Qt del Gestor de fitxers del 7-Zip.
+Dispositius de blocs (discos en brut)
+No es pot crear una carpeta temporal

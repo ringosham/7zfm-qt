@@ -19,6 +19,7 @@
 #include "7zip/UI/FileManager/FormatUtils.h"
 #include "7zip/UI/FileManager/LangUtils.h"
 #include "7zip/UI/FileManager/resource.h"
+#include "7zip/UI/FileManager/ProgressDialog2Res.h"
 #include "7zip/UI/GUI/ExtractRes.h"
 #include "7zip/UI/Common/ExtractingFilePath.h"
 #include "7zip/UI/FileManager/RegistryUtils.h"
@@ -42,6 +43,7 @@
 #include "QtConv.h"
 #include "RootFolder.h"
 #include "UiHooksQt.h"
+#include "UiLang.h"
 
 #include <QApplication>
 #include <QComboBox>
@@ -162,7 +164,7 @@ Panel::Panel(QWidget *parent): QWidget(parent)
 
   auto *up = new QToolButton;
   up->setIcon(QIcon::fromTheme(QStringLiteral("go-up"), style()->standardIcon(QStyle::SP_FileDialogToParent)));
-  up->setToolTip(tr("Up one level (Backspace)"));
+  up->setToolTip(UiStringPlain(IDM_OPEN_PARENT_FOLDER) + QStringLiteral(" (Backspace)"));
   up->setAutoRaise(true);
   connect(up, &QToolButton::clicked, this, [this]() { OpenParentFolder(); });
 
@@ -244,20 +246,19 @@ Panel::Panel(QWidget *parent): QWidget(parent)
   auto *icon = new QLabel;
   icon->setPixmap(QIcon::fromTheme(QStringLiteral("dialog-information"),
       style()->standardIcon(QStyle::SP_MessageBoxInformation)).pixmap(22, 22));
-  _noticeText = new QLabel(tr("Backslashes (\\) were found in this archive's paths, "
-      "so they are shown as folders."));
+  _noticeText = new QLabel(UiString(IDS_Z7QT_BACKSLASHES_SHOWN));
   _noticeText->setWordWrap(true);
   _noticeText->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
-  auto *revert = new QPushButton(tr("Revert"));
+  auto *revert = new QPushButton(UiString(IDS_Z7QT_REVERT));
   revert->setObjectName(QStringLiteral("z7qtNoticeRevert"));
-  revert->setToolTip(tr("Keep backslashes as part of the file names"));
+  revert->setToolTip(UiString(IDS_Z7QT_KEEP_BACKSLASHES));
   connect(revert, &QPushButton::clicked, this, [this]() { KeepBackslashes(); });
   auto *close = new QToolButton;
   close->setIcon(QIcon::fromTheme(QStringLiteral("dialog-close"),
       style()->standardIcon(QStyle::SP_TitleBarCloseButton)));
   close->setAutoRaise(true);
   close->setObjectName(QStringLiteral("z7qtNoticeClose"));
-  close->setToolTip(tr("Close"));
+  close->setToolTip(UiStringPlain(IDS_CLOSE));
   connect(close, &QToolButton::clicked, this, [this]() {
     CMyComPtr<IArchiveFolderInternal> afi;
     if (_folder)
@@ -333,8 +334,7 @@ void Panel::KeepBackslashes()
     if (ef && ef->_agentSpec == agent)
     {
       QMessageBox::information(this, QStringLiteral("7-Zip"),
-          tr("Files from this archive are open in other programs. "
-             "Open the archive again to keep its backslashes as names."));
+          UiString(IDS_Z7QT_BACKSLASHES_FILES_OPEN));
       return;
     }
   }
@@ -1204,7 +1204,7 @@ void Panel::OpenItemInArchive(unsigned index, bool tryInternal, bool tryExternal
   std::shared_ptr<QTemporaryDir> tempDirectory = CreateTempDir();
   if (!tempDirectory)
   {
-    MessageBox_Error(UString(L"Cannot create a temporary folder"));
+    MessageBox_Error(LangString(IDS_Z7QT_CANNOT_CREATE_TEMP));
     return;
   }
 
@@ -2181,7 +2181,7 @@ QString Panel::StatusText() const
     return t;
   }
   ConvertUInt32ToString((UInt32)(_model->rowCount() - _model->NumParentRows()), num);
-  return QString::fromWCharArray(num) + QLatin1String(" ") + tr("object(s)");
+  return UiFormat(IDS_Z7QT_N_OBJECTS, QString::fromWCharArray(num));
 }
 
 // ---------- keys (PanelKey.cpp) ----------

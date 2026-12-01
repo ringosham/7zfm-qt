@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Kurdish (the rest is in ../ku.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Kurdish
+Kurdî
+30000
+Rêya nisbî
+Here rêyê
+Vegerîne
+Xêzên xwar ên paşve wekî beşek ji navên pelan bihêle
+Di rêyên vê arşîvê de xêzên xwar ên paşve (\\) hatin dîtin, ji ber vê yekê ew wekî peldank têne nîşandan.
+Pelên ji vê arşîvê di bernameyên din de vekirî ne. Ji bo ku xêzên xwar ên paşve di navan de bimînin, arşîvê dîsa veke.
+{0} heb
+Ev hêman nikarin bên şandin selika çopê:\n{0}\n\nBi temamî bên jêbirin?
+Pel nayê dîtin:
+Kodek nayên barkirin
+Guhertoyeke Qt ya Rêveberê Pelan ê 7-Zip.
+Amûrên blokan (dîskên xav)
+Peldankeke demkî nayê afirandin

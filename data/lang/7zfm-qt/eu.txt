@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Basque (the rest is in ../eu.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Basque
+Euskara
+30000
+Bide-izen erlatiboa
+Joan bide-izenera
+Leheneratu
+Mantendu alderantzizko barrak fitxategi-izenen zati gisa
+Alderantzizko barrak (\\) aurkitu dira artxibo honen bide-izenetan; horregatik, karpeta gisa erakusten dira.
+Artxibo honetako fitxategiak beste programa batzuetan irekita daude. Ireki berriro artxiboa alderantzizko barrak izenetan mantentzeko.
+{0} objektu
+Elementu hauek ezin dira zakarrontzira eraman:\n{0}\n\nBehin betiko ezabatu?
+Ezin da fitxategia aurkitu:
+Ezin dira kodekak kargatu
+7-Zip fitxategi-kudeatzailearen Qt bertsioa.
+Bloke-gailuak (disko gordinak)
+Ezin da aldi baterako karpeta sortu

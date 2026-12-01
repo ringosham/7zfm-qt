@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Uzbek (the rest is in ../uz.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Uzbek
+O‘zbekcha
+30000
+Nisbiy yoʻl
+Yoʻlga oʻtish
+Qaytarish
+Teskari qiya chiziqlarni fayl nomlarining qismi sifatida saqlash
+Bu arxiv yoʻllarida teskari qiya chiziqlar (\\) topildi, shuning uchun ular jildlar sifatida koʻrsatiladi.
+Bu arxivdagi fayllar boshqa dasturlarda ochiq. Teskari qiya chiziqlarni nomlarda saqlash uchun arxivni qayta oching.
+{0} obyekt
+Bu elementlarni chiqindilar qutisiga koʻchirib boʻlmaydi:\n{0}\n\nUlar butunlay oʻchirilsinmi?
+Fayl topilmadi:
+Kodeklarni yuklab boʻlmadi
+7-Zip fayl menejerining Qt versiyasi.
+Blokli qurilmalar (xom disklar)
+Vaqtinchalik jild yaratib boʻlmadi

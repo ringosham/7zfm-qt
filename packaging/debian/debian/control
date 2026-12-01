@@ -29,7 +29,7 @@ Rules-Requires-Root: no
 Package: 7zfm-qt
 Architecture: any
 Depends: qt6-qpa-plugins, ${misc:Depends}, ${shlibs:Depends}
-Recommends: qt6-wayland, xdg-utils
+Recommends: qt6-wayland, qt6-translations-l10n, xdg-utils
 Suggests: upx-ucl
 Description: Qt port of the 7-Zip File Manager
  7zfm-qt is the Windows 7-Zip File Manager (7zFM) on Qt 6, built on the

@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Corsican (the rest is in ../co.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Corsican
+Corsu
+30000
+Chjassu relativu
+Andà à u chjassu
+Annullà
+Tene e sbarre inverse cum'è parte di i nomi di schedarii
+Sbarre inverse (\\) sò state trove in i chjassi di st'archiviu, allora sò affissate cum'è cartulari.
+Schedarii di st'archiviu sò aperti in altri prugrammi. Riaprite l'archiviu per tene e so sbarre inverse in i nomi.
+{0} ogettu(i)
+St'elementi ùn ponu esse spiazzati in a rumenzula:\n{0}\n\nCancellalli definitivamente?
+Impussibule di truvà u schedariu:
+Impussibule di caricà i codecs
+Un adattamentu Qt di u Ghjestiunariu di schedarii 7-Zip.
+Apparechji à blocchi (dischi bruti)
+Impussibule di creà un cartulare timpurariu

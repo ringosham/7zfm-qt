@@ -412,6 +412,18 @@ check grep -qxF 'N&iveau de compression :' "$L/fr.png.txt"
 DESC="Language: Options' English (-) wins over the desktop's"
 check lang_dialog en2 de "$L/cfg-en"
 check grep -qxF 'Compression &level:' "$L/en2.png.txt"
+DESC="Language: 7zfm-qt's own strings (the notice bar, the status bar) in Traditional Chinese"
+check sh -c "Z7QT_LANG_DIR='$SRC/data/lang' LANGUAGE=zh_TW timeout 60 '$APP' '$B/u.zip' --screenshot '$L/zh-main.png' >/dev/null 2>&1 && grep -qxF '在此壓縮檔的路徑中發現反斜線 (\\)，因此將其顯示為資料夾。' '$L/zh-main.png.main.txt' && grep -qxF '2 個物件' '$L/zh-main.png.main.txt'"
+DESC="Language: a Qt-written dialog (Properties) takes 7-Zip's German"
+check sh -c "Z7QT_LANG_DIR='$SRC/data/lang' LANGUAGE=de timeout 60 '$APP' '$B/u.zip' --select plain.txt --action properties --screenshot '$L/de-prop.png' >/dev/null 2>&1 && grep -qxF 'Kopieren' '$L/de-prop.png.txt'"
+# Qt's own buttons, from Qt's translations when they are installed
+QT_TR=$( (/usr/lib/qt6/bin/qtpaths --query QT_INSTALL_TRANSLATIONS || qtpaths6 --query QT_INSTALL_TRANSLATIONS) 2>/dev/null | head -n 1)
+if [ -n "$QT_TR" ] && [ -f "$QT_TR/qtbase_de.qm" ]; then
+  DESC="Language: Qt's own buttons in German too"
+  check grep -qxF '&Schließen' "$L/de-prop.png.txt"
+else
+  echo "SKIP: Qt's own buttons in German (Qt's translations not installed)"
+fi
 DESC="Language: no language files, English"
 check sh -c "Z7QT_LANG_DIR='$L/none' LANGUAGE=de timeout 60 '$APP' --keys @wait --screenshot '$L/none.png' a -ad -tzstd '$L/x.zst' '$FX/content/hello.txt' >/dev/null 2>&1 && grep -qxF 'Compression &level:' '$L/none.png.txt'"
 

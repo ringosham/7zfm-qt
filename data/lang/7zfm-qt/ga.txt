@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Irish (the rest is in ../ga.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Irish
+Gaeilge
+30000
+Conair choibhneasta
+Téigh go conair
+Fill ar ais
+Coinnigh na cúlslaiseanna mar chuid d'ainmneacha na gcomhad
+Aimsíodh cúlslaiseanna (\\) i gconairí na cartlainne seo, mar sin taispeántar iad mar fhillteáin.
+Tá comhaid ón gcartlann seo oscailte i ríomhchláir eile. Oscail an chartlann arís chun a cúlslaiseanna a choinneáil sna hainmneacha.
+{0} réad
+Ní féidir na míreanna seo a bhogadh go dtí an bruscar:\n{0}\n\nIad a scriosadh go buan?
+Ní féidir an comhad a aimsiú:
+Ní féidir na codecanna a lódáil
+Leagan Qt de Bhainisteoir Comhad 7-Zip.
+Gléasanna bloc (dioscaí amha)
+Ní féidir fillteán sealadach a chruthú

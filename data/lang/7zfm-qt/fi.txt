@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Finnish (the rest is in ../fi.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Finnish
+Suomi
+30000
+Suhteellinen polku
+Siirry polkuun
+Palauta
+Säilytä kenoviivat osana tiedostonimiä
+Tämän arkiston poluista löytyi kenoviivoja (\\), joten ne näytetään kansioina.
+Tämän arkiston tiedostoja on auki muissa ohjelmissa. Avaa arkisto uudelleen säilyttääksesi kenoviivat nimissä.
+{0} objekti(a)
+Näitä kohteita ei voi siirtää roskakoriin:\n{0}\n\nPoistetaanko ne pysyvästi?
+Tiedostoa ei löydy:
+Koodekkeja ei voi ladata
+7-Zip-tiedostonhallinnan Qt-versio.
+Lohkolaitteet (raakalevyt)
+Väliaikaista kansiota ei voi luoda

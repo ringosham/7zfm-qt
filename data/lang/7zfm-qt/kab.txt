@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Kabyle (the rest is in ../kab.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Kabyle
+Taqbaylit
+30000
+Abrid amassaɣ
+Ddu ɣer ubrid
+Err-d
+Eǧǧ isagen imettiyen d aḥric seg yismawen n yifuyla
+Ttwafen yisagen imettiyen (\\) deg yibriden n uḥraz-a, ihi ttwaskanen am ikaramen.
+Ifuyla seg uḥraz-a ldin deg wahilen-nniḍen. Ldi aḥraz tikkelt-nniḍen akken ad teǧǧeḍ isagen imettiyen deg yismawen.
+{0} n tɣawsa
+Iferdisen-a ur zmiren ara ad ttwasmettin ɣer tqecwalt:\n{0}\n\nKkes-iten i lebda?
+Ur yezmir ara ad yaf afaylu:
+Ur yezmir ara ad d-yessali ikudiken
+Lqem Qt n umsefrak n yifuyla 7-Zip.
+Ibenkan n yiḥedran (idebsiyen iḥrawen)
+Ur yezmir ara ad yesnulfu akaram akudan

@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Spanish (the rest is in ../es.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Spanish
+Español
+30000
+Ruta relativa
+Ir a la ruta
+Revertir
+Mantener las barras invertidas como parte de los nombres de archivo
+Se encontraron barras invertidas (\\) en las rutas de este archivo comprimido, por lo que se muestran como carpetas.
+Hay archivos de este archivo comprimido abiertos en otros programas. Vuelva a abrir el archivo comprimido para mantener sus barras invertidas en los nombres.
+{0} objeto(s)
+Estos elementos no se pueden mover a la papelera:\n{0}\n\n¿Eliminarlos permanentemente?
+No se puede encontrar el archivo:
+No se pueden cargar los códecs
+Una adaptación a Qt del Administrador de archivos de 7-Zip.
+Dispositivos de bloques (discos sin formato)
+No se puede crear una carpeta temporal

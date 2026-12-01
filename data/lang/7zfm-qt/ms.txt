@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Malay (the rest is in ../ms.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Malay
+Bahasa Melayu
+30000
+Laluan relatif
+Pergi ke laluan
+Kembalikan
+Kekalkan sengkang terbalik sebagai sebahagian daripada nama fail
+Sengkang terbalik (\\) ditemui dalam laluan arkib ini, jadi ia dipaparkan sebagai folder.
+Fail daripada arkib ini sedang dibuka dalam program lain. Buka semula arkib untuk mengekalkan sengkang terbaliknya dalam nama.
+{0} objek
+Item ini tidak boleh dialihkan ke tong sampah:\n{0}\n\nPadamkannya secara kekal?
+Tidak dapat mencari fail:
+Tidak dapat memuatkan codec
+Versi Qt bagi Pengurus Fail 7-Zip.
+Peranti blok (cakera mentah)
+Tidak dapat mencipta folder sementara

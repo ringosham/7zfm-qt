@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Romanian (the rest is in ../ro.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Romanian
+Română
+30000
+Cale relativă
+Mergi la cale
+Revino
+Păstrează barele oblice inverse ca parte a numelor de fișiere
+În căile acestei arhive au fost găsite bare oblice inverse (\\), așa că sunt afișate ca dosare.
+Fișiere din această arhivă sunt deschise în alte programe. Redeschideți arhiva pentru a păstra barele oblice inverse în nume.
+{0} obiect(e)
+Aceste elemente nu pot fi mutate în coșul de gunoi:\n{0}\n\nLe ștergeți definitiv?
+Fișierul nu poate fi găsit:
+Codecurile nu pot fi încărcate
+O adaptare Qt a Managerului de fișiere 7-Zip.
+Dispozitive bloc (discuri brute)
+Nu se poate crea un dosar temporar

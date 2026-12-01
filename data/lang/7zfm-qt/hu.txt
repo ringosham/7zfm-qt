@@ -1,0 +1,22 @@
+;!@Lang2@!UTF-8!
+; 7zfm-qt's own strings in Hungarian (the rest is in ../hu.txt).
+; A machine-translated draft: corrections are welcome. See en.ttt.
+;
+0
+7-Zip
+Hungarian
+Magyar
+30000
+Relatív elérési út
+Ugrás az elérési útra
+Visszaállítás
+A fordított perjelek megtartása a fájlnevekben
+Az archívum elérési útjaiban fordított perjelek (\\) találhatók, ezért mappaként jelennek meg.
+Az archívum fájljai más programokban meg vannak nyitva. Nyissa meg újra az archívumot, hogy a fordított perjelek a nevekben maradjanak.
+{0} objektum
+Ezek az elemek nem helyezhetők át a Kukába:\n{0}\n\nVéglegesen törli őket?
+A fájl nem található:
+A kodekek nem tölthetők be
+A 7-Zip fájlkezelő Qt-változata.
+Blokkeszközök (nyers lemezek)
+Nem hozható létre ideiglenes mappa
