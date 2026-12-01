@@ -1,10 +1,14 @@
 name: Packages
 
 on:
+  # markdown-only changes don't build; GitHub doesn't apply path filters to
+  # tag pushes, so a release always builds
   push:
     branches: [master]
     tags: ['v*']
+    paths-ignore: ['**.md']
   pull_request:
+    paths-ignore: ['**.md']
   workflow_dispatch:
 
 jobs:
