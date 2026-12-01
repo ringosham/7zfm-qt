@@ -145,6 +145,8 @@ The fixtures are a sparse 20 GB GPT disk with FAT32 and ext4, as raw, VHDX, VMDK
 
 LGPL-2.1-or-later, with the unRAR license restriction. See `LICENSE`, which is upstream's `DOC/License.txt`. 7-Zip is Copyright (C) Igor Pavlov.
 
+The language files in `data/lang` are 7-Zip's own, from its Windows installer, under the same license; each names its translators.
+
 Some formats follow other projects and are also under their licenses:
 - `src/formats/disc/DiscChd.cpp` follows libchdr and is also under its BSD-3-Clause license (Aaron Giles, Romain Tisserand); see `src/formats/disc/LICENSE.chd`.
 - `src/formats/installer/InnoSetup.cpp` is a port of innoextract (Daniel Scharrer, zlib license); see `src/formats/installer/LICENSE.innoextract`.

@@ -10,6 +10,11 @@ Files: *
 Copyright: 1999-2026 Igor Pavlov
 License: LGPL-2.1+
 
+Files: data/lang/*
+Copyright: 1999-2026 Igor Pavlov
+           7-Zip's translators, named in each file
+License: LGPL-2.1+
+
 Files: external/7zip/CPP/7zip/Compress/Rar*
 Copyright: 1999-2026 Igor Pavlov
            Alexander Roshal (original unRAR code)
