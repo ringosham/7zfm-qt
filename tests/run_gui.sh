@@ -416,6 +416,9 @@ DESC="Language: 7zfm-qt's own strings (the notice bar, the status bar) in Tradit
 check sh -c "Z7QT_LANG_DIR='$SRC/data/lang' LANGUAGE=zh_TW timeout 60 '$APP' '$B/u.zip' --screenshot '$L/zh-main.png' >/dev/null 2>&1 && grep -qxF '在此壓縮檔的路徑中發現反斜線 (\\)，因此將其顯示為資料夾。' '$L/zh-main.png.main.txt' && grep -qxF '2 個物件' '$L/zh-main.png.main.txt'"
 DESC="Language: a Qt-written dialog (Properties) takes 7-Zip's German"
 check sh -c "Z7QT_LANG_DIR='$SRC/data/lang' LANGUAGE=de timeout 60 '$APP' '$B/u.zip' --select plain.txt --action properties --screenshot '$L/de-prop.png' >/dev/null 2>&1 && grep -qxF 'Kopieren' '$L/de-prop.png.txt'"
+DESC="Language: File's Open Inside * and #, Tools' Benchmark 2 follow their base command (zh_TW)"
+check sh -c "Z7QT_LANG_DIR='$SRC/data/lang' LANGUAGE=zh_TW timeout 60 '$APP' '$B/u.zip' --keys 'Alt+F' --screenshot '$L/zh-file.png' >/dev/null 2>&1 && grep -qxF '在內部開啟 *' '$L/zh-file.png.txt' && grep -qxF '在內部開啟 #' '$L/zh-file.png.txt'"
+check sh -c "Z7QT_LANG_DIR='$SRC/data/lang' LANGUAGE=zh_TW timeout 60 '$APP' '$B/u.zip' --keys 'Alt+T' --screenshot '$L/zh-tools.png' >/dev/null 2>&1 && grep -qxF '效能測試 2' '$L/zh-tools.png.txt'"
 # Qt's own buttons, from Qt's translations when they are installed
 QT_TR=$( (/usr/lib/qt6/bin/qtpaths --query QT_INSTALL_TRANSLATIONS || qtpaths6 --query QT_INSTALL_TRANSLATIONS) 2>/dev/null | head -n 1)
 # (KDE's platform theme has its own button texts, in the desktop's

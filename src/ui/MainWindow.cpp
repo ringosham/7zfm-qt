@@ -21,6 +21,7 @@ bool OptionsDialog(bool &langWasChanged);
 #include <QCloseEvent>
 #include <QLabel>
 #include <QMenuBar>
+#include <QRegularExpression>
 #include <QMessageBox>
 #include <QSettings>
 #include <QSplitter>
@@ -38,6 +39,18 @@ static QString M(UInt32 id, const char *fallback = "")
   if (tab >= 0)
     q.truncate(tab);
   return q;
+}
+
+// "Open Inside *", "Open Inside #" and "Benchmark 2" aren't in the language
+// files: as upstream's MyLoadMenu, the base command's text without its
+// mnemonic, plus the suffix. 7zfm-qt: a "(&I)" mnemonic, as CJK languages
+// write it, goes whole, not leaving "(I)" before the suffix
+static QString MSuffixed(UInt32 baseId, const char *suffix)
+{
+  QString q = M(baseId);
+  q.remove(QRegularExpression(QStringLiteral("\\s*\\(&[^)]\\)")));
+  q.remove(QLatin1Char('&'));
+  return q + QLatin1String(suffix);
 }
 
 // upstream IDs with no macro in the headers included here
@@ -269,8 +282,8 @@ void MainWindow::CreateMenus()
   a = file->addAction(M(IDM_OPEN_INSIDE, "Open &Inside"), this, [this]() { OpenInsideAction(NULL); });
   a->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_PageDown));
   a->setShortcutContext(Qt::WidgetShortcut); // handled by the panel's key filter
-  file->addAction(M(IDM_OPEN_INSIDE_ONE, "Open Inside *"), this, [this]() { OpenInsideAction(L"*"); });
-  file->addAction(M(IDM_OPEN_INSIDE_PARSER, "Open Inside #"), this, [this]() { OpenInsideAction(L"#"); });
+  file->addAction(MSuffixed(IDM_OPEN_INSIDE, " *"), this, [this]() { OpenInsideAction(L"*"); });
+  file->addAction(MSuffixed(IDM_OPEN_INSIDE, " #"), this, [this]() { OpenInsideAction(L"#"); });
   a = file->addAction(M(IDM_OPEN_OUTSIDE, "Open O&utside"), this, [this]() { GetPanel()->OpenFocusedItemOutside(); });
   a->setShortcut(QKeySequence(Qt::SHIFT | Qt::Key_Return));
   a->setShortcutContext(Qt::WidgetShortcut);
@@ -376,7 +389,7 @@ void MainWindow::CreateMenus()
   tools->addAction(M(IDM_OPTIONS, "&Options..."), this, &MainWindow::Options);
   tools->addSeparator();
   tools->addAction(M(IDM_BENCHMARK, "&Benchmark"), this, []() { Benchmark(false); });
-  tools->addAction(M(IDM_BENCHMARK2, "Benchmark 2"), this, []() { Benchmark(true); });
+  tools->addAction(MSuffixed(IDM_BENCHMARK, " 2"), this, []() { Benchmark(true); });
 
   // ---- Help ----
   QMenu *help = menuBar()->addMenu(M(IDM_HELP, "&Help"));

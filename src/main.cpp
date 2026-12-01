@@ -29,6 +29,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QLabel>
+#include <QMenu>
 #include <QMimeData>
 #include <QKeyEvent>
 #include <QKeySequence>
@@ -225,7 +226,10 @@ int main(int argc, char *argv[])
         }
         return;
       }
-      QWidget *top = QApplication::activeModalWidget();
+      // an open menu, else a dialog, else the main window
+      QWidget *top = QApplication::activePopupWidget();
+      if (!top)
+        top = QApplication::activeModalWidget();
       if (!top)
         top = w ? static_cast<QWidget *>(w) : QApplication::activeWindow();
       if (top)
@@ -244,6 +248,11 @@ int main(int argc, char *argv[])
           for (const QAbstractButton *b : top->findChildren<QAbstractButton *>())
             if (b->isVisible() && !b->text().isEmpty())
               f.write((b->text() + QLatin1Char('\n')).toUtf8());
+          // and a menu's commands
+          if (const QMenu *menu = qobject_cast<const QMenu *>(top))
+            for (const QAction *act : menu->actions())
+              if (act->isVisible() && !act->isSeparator())
+                f.write((act->text() + QLatin1Char('\n')).toUtf8());
         }
       }
       // a menu command's dialog runs its own event loop: leave from inside it
