@@ -127,7 +127,6 @@ void ShowLastErrorMessage(HWND window)
   ShowErrorMessage(window, NWindows::NError::MyFormatMessage(GetLastError_noZero_HRESULT()));
 }
 
-void LangString_OnlyFromLangFile(UInt32, UString &dest) { dest.Empty(); }
 
 // FileManager/HelpUtils.h: upstream opens the CHM help file
 void ShowHelpWindow(LPCSTR topicFile)

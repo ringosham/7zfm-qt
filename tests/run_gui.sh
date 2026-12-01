@@ -7,6 +7,9 @@ APP=$1; FX=$2; SRC=$3; WORK=$4
 "$SRC/tests/make_fixtures.sh" "$FX" >/dev/null 2>&1 || "$SRC/tests/make_fixtures.sh" "$FX"
 rm -rf "$WORK" && mkdir -p "$WORK/out"
 export QT_QPA_PLATFORM=offscreen XDG_CONFIG_HOME="$WORK/cfg" XDG_CACHE_HOME="$WORK/cache"
+# English, as the checks read it, whatever the desktop's language; the
+# language files of this source tree, not an installed copy's
+export LANGUAGE=en Z7QT_LANG_DIR="$SRC/data/lang"
 fail=0
 check() { if "$@"; then echo "PASS: $DESC"; else echo "FAIL: $DESC"; fail=1; fi; }
 run() { timeout 60 "$APP" "$@" >/dev/null 2>&1; }
@@ -372,6 +375,37 @@ check sh -c "test -f '$WORK/bs3.png.main.txt' && ! grep -q Backslashes '$WORK/bs
 DESC="GUI: no notice for a zip made on Windows"
 check run "$FX/vhdx-in-zip.zip" --screenshot "$WORK/bs4.png"
 check sh -c "test -f '$WORK/bs4.png.main.txt' && ! grep -q Backslashes '$WORK/bs4.png.main.txt'"
+
+# 7-Zip's language files (src/core/LangUtils.cpp, data/lang): upstream's own
+# dialogs (here the compress dialog, drawn by Q32) in the desktop's language,
+# or the one set in Options; the files from the source tree
+L="$WORK/lang"
+mkdir -p "$L/cfg-en/7zfm-qt" "$L/cfg-fr/7zfm-qt"
+printf '[Software]\n7-Zip\\Lang=-\n' > "$L/cfg-en/7zfm-qt/7zfm-qt.conf"
+printf '[Software]\n7-Zip\\Lang=fr\n' > "$L/cfg-fr/7zfm-qt/7zfm-qt.conf"
+lang_dialog() {  # lang_dialog <name> <LANGUAGE> [XDG_CONFIG_HOME]: the compress dialog's text
+  Z7QT_LANG_DIR="$SRC/data/lang" LANGUAGE=$2 XDG_CONFIG_HOME=${3:-$WORK/cfg} timeout 60 "$APP" \
+    --keys "@wait" --screenshot "$L/$1.png" a -ad -tzstd "$L/x.zst" "$FX/content/hello.txt" >/dev/null 2>&1
+  test -s "$L/$1.png.txt"
+}
+DESC="Language: an English desktop gets English"
+check lang_dialog en en
+check grep -qxF 'Compression &level:' "$L/en.png.txt"
+DESC="Language: a German desktop gets 7-Zip's German"
+check lang_dialog de de
+check grep -qxF '&Kompressionsstärke:' "$L/de.png.txt"
+DESC="Language: zh_TW gets Traditional Chinese, with a mnemonic the English label lacks"
+check lang_dialog zh zh_TW
+check grep -qxF '壓縮層級(&L):' "$L/zh.png.txt"
+check grep -qxF '參數(&P):' "$L/zh.png.txt"
+DESC="Language: Options' choice wins over the desktop's (French on a German desktop)"
+check lang_dialog fr de "$L/cfg-fr"
+check grep -qxF 'N&iveau de compression :' "$L/fr.png.txt"
+DESC="Language: Options' English (-) wins over the desktop's"
+check lang_dialog en2 de "$L/cfg-en"
+check grep -qxF 'Compression &level:' "$L/en2.png.txt"
+DESC="Language: no language files, English"
+check sh -c "Z7QT_LANG_DIR='$L/none' LANGUAGE=de timeout 60 '$APP' --keys @wait --screenshot '$L/none.png' a -ad -tzstd '$L/x.zst' '$FX/content/hello.txt' >/dev/null 2>&1 && grep -qxF 'Compression &level:' '$L/none.png.txt'"
 
 # plain .zst (src/formats/ZstdHandler.cpp, libzstd), read back with 7zz
 DESC="7zG: a -tzstd compresses one file"

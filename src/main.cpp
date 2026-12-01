@@ -4,6 +4,7 @@
 #include "Common/StringConvert.h"
 
 #include "Agent.h"
+#include "7zip/UI/FileManager/LangUtils.h"
 #include "7zip/UI/FileManager/ViewSettings.h"
 
 #include "ui/MainWindow.h"
@@ -47,6 +48,10 @@ int main(int argc, char *argv[])
 
   // like 7zz: pick up the user's locale; file names are UTF-8
   MY_SetLocale();
+
+  // 7-Zip's language file (data/lang): the one chosen in Options, else the
+  // desktop's language; as upstream's FM.cpp and GUI.cpp do first
+  LoadLangOneTime();
 
   if (LoadGlobalCodecs() != S_OK)
   {

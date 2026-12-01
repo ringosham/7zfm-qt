@@ -86,18 +86,13 @@ static int CopyOutA(const QString &s, LPSTR dest, int maxCount)
 }
 
 // Win32 '&' mnemonics: Qt uses the same character, "&&" for a literal '&'.
-static QString MnemonicText(const QString &s, bool noPrefix)
-{
-  if (noPrefix)
-    return QString(s).replace(QLatin1Char('&'), QLatin1String("&&"));
-  return s;
-}
 
 class Q32Dialog;
 static Q32Dialog *DialogOf(QWidget *w);
 
 static const char *kId = "q32_id";
 static const char *kStyle = "q32_style";
+static const char *kLabelText = "q32_text"; // a label's text as Win32 code set it
 static const char *kUserData = "q32_userdata";
 static const char *kItemData = "q32_itemdata";  // combo items: Qt::UserRole
 
@@ -218,7 +213,10 @@ static QWidget *CreateControl(Q32Dialog *d, const CDlgItemTemplate &t,
   auto makeLabel = [&](Qt::Alignment align) {
     auto *l = new QLabel(d);
     const bool noPrefix = (style & SS_NOPREFIX) != 0;
-    l->setText(MnemonicText(text, noPrefix));
+    // a QLabel shows '&' as it is unless it has a buddy (below), as an
+    // SS_NOPREFIX static does
+    l->setText(text);
+    l->setProperty(kLabelText, text);
     l->setTextFormat(Qt::PlainText);
     l->setAlignment(align | Qt::AlignTop);
     l->setWordWrap((style & 0xF) != SS_LEFTNOWORDWRAP && t.CY > 10);
@@ -228,19 +226,19 @@ static QWidget *CreateControl(Q32Dialog *d, const CDlgItemTemplate &t,
     return l;
   };
   auto makeButton = [&](bool def) {
-    auto *b = new QPushButton(MnemonicText(text, false), d);
+    auto *b = new QPushButton(text, d);
     b->setDefault(def);
     b->setAutoDefault(def);
     QObject::connect(b, &QPushButton::clicked, d, [d, b, id = t.Id]() { d->Command(id, BN_CLICKED, b); });
     return b;
   };
   auto makeCheck = [&]() {
-    auto *c = new QCheckBox(MnemonicText(text, false), d);
+    auto *c = new QCheckBox(text, d);
     QObject::connect(c, &QCheckBox::clicked, d, [d, c, id = t.Id]() { d->Command(id, BN_CLICKED, c); });
     return c;
   };
   auto makeRadio = [&]() {
-    auto *r = new QRadioButton(MnemonicText(text, false), d);
+    auto *r = new QRadioButton(text, d);
     r->setAutoExclusive(false);
     if ((style & WS_GROUP) || !radioGroup)
     {
@@ -252,7 +250,7 @@ static QWidget *CreateControl(Q32Dialog *d, const CDlgItemTemplate &t,
     return r;
   };
   auto makeGroup = [&]() {
-    auto *g = new QGroupBox(MnemonicText(text, false), d);
+    auto *g = new QGroupBox(text, d);
     g->setAttribute(Qt::WA_TransparentForMouseEvents);
     focusable = false;
     return g;
@@ -706,7 +704,11 @@ int GetDlgCtrlID(HWND hwnd)
 static QString GetText(QWidget *w)
 {
   if (!w) return QString();
-  if (auto *l = qobject_cast<QLabel *>(w)) return l->text().replace(QLatin1String("&&"), QLatin1String("&"));
+  if (auto *l = qobject_cast<QLabel *>(w))
+  {
+    const QVariant v = l->property(kLabelText);
+    return v.isValid() ? v.toString() : l->text();
+  }
   if (auto *e = qobject_cast<QLineEdit *>(w)) return e->text();
   if (auto *e = qobject_cast<QPlainTextEdit *>(w)) return e->toPlainText().replace(QLatin1Char('\n'), QLatin1String("\r\n"));
   if (auto *c = qobject_cast<QComboBox *>(w)) return c->isEditable() ? c->currentText() : c->currentText();
@@ -716,11 +718,66 @@ static QString GetText(QWidget *w)
   return w->windowTitle();
 }
 
+// a '&' that makes a mnemonic ("&&" is a literal '&')
+static bool HasMnemonic(const QString &s)
+{
+  for (int i = 0; i + 1 < s.size(); i++)
+    if (s[i] == QLatin1Char('&'))
+    {
+      if (s[i + 1] != QLatin1Char('&'))
+        return true;
+      i++;
+    }
+  return false;
+}
+
+// "&&" as '&', the other '&' dropped: how Windows draws a static's text,
+// for a label with no control to give the mnemonic to
+static QString StripMnemonic(const QString &s)
+{
+  QString r;
+  for (int i = 0; i < s.size(); i++)
+  {
+    if (s[i] == QLatin1Char('&') && i + 1 < s.size())
+      i++;
+    r += s[i];
+  }
+  return r;
+}
+
+// the control a static's mnemonic moves to: the next focusable one after it
+static QWidget *NextFocusable(QLabel *l)
+{
+  QWidget *parent = l->parentWidget();
+  if (!parent)
+    return nullptr;
+  bool after = false;
+  for (QObject *o : parent->children())
+  {
+    if (o == l)
+    {
+      after = true;
+      continue;
+    }
+    auto *c = qobject_cast<QWidget *>(o);
+    if (after && c && !qobject_cast<QLabel *>(c) && c->focusPolicy() != Qt::NoFocus)
+      return c;
+  }
+  return nullptr;
+}
+
 static void SetText(QWidget *w, const QString &s)
 {
   if (!w) return;
   const bool noPrefix = (w->property(kStyle).toUInt() & SS_NOPREFIX) != 0;
-  if (auto *l = qobject_cast<QLabel *>(w)) l->setText(MnemonicText(s, noPrefix || !l->buddy()));
+  if (auto *l = qobject_cast<QLabel *>(w))
+  {
+    // a translation can bring a mnemonic the English text didn't have
+    if (!noPrefix && !l->buddy() && HasMnemonic(s))
+      l->setBuddy(NextFocusable(l));
+    l->setText(noPrefix || l->buddy() ? s : StripMnemonic(s));
+    l->setProperty(kLabelText, s);
+  }
   else if (auto *e = qobject_cast<QLineEdit *>(w)) e->setText(s);
   else if (auto *e = qobject_cast<QPlainTextEdit *>(w)) e->setPlainText(QString(s).remove(QLatin1Char('\r')));
   else if (auto *c = qobject_cast<QComboBox *>(w))

@@ -103,7 +103,12 @@ add_library(7zcore OBJECT
 # Z7_EXTERNAL_CODECS, RAR enabled).
 target_compile_definitions(7zcore PUBLIC
   _FILE_OFFSET_BITS=64 _LARGEFILE_SOURCE _REENTRANT
-  $<$<NOT:$<CONFIG:Debug>>:NDEBUG>)
+  $<$<NOT:$<CONFIG:Debug>>:NDEBUG>
+  # 7zfm-qt: upstream's language files (src/core/LangUtils.cpp, data/lang)
+  Z7_LANG)
+include(GNUInstallDirs)
+set_source_files_properties(src/core/LangUtils.cpp PROPERTIES COMPILE_DEFINITIONS
+  "Z7QT_LANG_INSTALL_DIR=\"${CMAKE_INSTALL_FULL_DATADIR}/7zfm-qt/lang\";Z7QT_LANG_SOURCE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/data/lang\"")
 target_include_directories(7zcore PUBLIC
   ${CMAKE_CURRENT_SOURCE_DIR}/src/agent
   ${SEVENZIP_DIR}/CPP/7zip/UI/Agent
@@ -175,7 +180,8 @@ file(GLOB FM_SOURCES CONFIGURE_DEPENDS src/fm/*.cpp)
 set(FM_UPSTREAM_SOURCES
   ${SEVENZIP_DIR}/CPP/7zip/UI/FileManager/FormatUtils.cpp
   ${SEVENZIP_DIR}/CPP/7zip/UI/FileManager/PropertyName.cpp)
-add_library(fmlogic OBJECT ${FM_SOURCES} ${FM_UPSTREAM_SOURCES} src/core/Lang.cpp ${LANG_TABLE})
+add_library(fmlogic OBJECT ${FM_SOURCES} ${FM_UPSTREAM_SOURCES} src/core/Lang.cpp ${LANG_TABLE}
+  src/core/LangUtils.cpp ${SEVENZIP_DIR}/CPP/Common/Lang.cpp)
 target_compile_options(fmlogic PRIVATE ${WIN32_COMPAT_INCLUDE})
 target_include_directories(fmlogic PUBLIC src/fm src/core
   PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated)
@@ -198,7 +204,8 @@ set(W32UI_UPSTREAM_SOURCES
   ${SEVENZIP_DIR}/CPP/7zip/UI/FileManager/SplitUtils.cpp
   src/gui/CompressDialog.cpp
   ${SEVENZIP_DIR}/CPP/7zip/UI/FileManager/PasswordDialog.cpp
-  src/w32ui/Seams.cpp)
+  src/w32ui/Seams.cpp
+  src/w32ui/LangDlg.cpp)
 # upstream update GUI: uses CProgressThreadVirt -> the FmProgress stand-in
 set(UPDATE_GUI_SOURCES
   ${SEVENZIP_DIR}/CPP/7zip/UI/GUI/UpdateGUI.cpp
