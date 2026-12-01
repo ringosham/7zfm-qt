@@ -516,11 +516,12 @@ DESC="zst: reads a file zstd made"
 check sh -c "'$S' x '$Z/hello.txt.zst' '$Z/out' >/dev/null && grep -qx 'hello from zstd' '$Z/out/hello.txt'"
 DESC="zst: copying a file in replaces the content, read back by 7zz"
 check sh -c "'$S' add '$Z/hello.txt.zst' '' '$Z/new/hello.txt' >/dev/null 2>&1 && '$SEVENZZ' e -so '$Z/hello.txt.zst' 2>/dev/null | cmp -s - '$Z/new/hello.txt'"
-if command -v zstd >/dev/null 2>&1; then
+# (only if zstd works: a zstd older than the libzstd beside it refuses to)
+if command -v zstd >/dev/null 2>&1 && zstd -dc "$SRC/tests/data/zst/hello.txt.zst" >/dev/null 2>&1; then
   DESC="zst: zstd reads it, with the size and checksum in the frame"
   check sh -c "zstd -dc '$Z/hello.txt.zst' | cmp -s - '$Z/new/hello.txt' && zstd -lv '$Z/hello.txt.zst' 2>&1 | grep -q 'Decompressed Size:.*(288894 B)' && zstd -lv '$Z/hello.txt.zst' 2>&1 | grep -q 'Check: XXH64'"
 else
-  echo "SKIP: zst read back by zstd (zstd not installed)"
+  echo "SKIP: zst read back by zstd (zstd not installed, or not working)"
 fi
 DESC="zst: a second file or deleting the only one is refused, the archive unchanged"
 cp "$Z/hello.txt.zst" "$Z/before.zst"
