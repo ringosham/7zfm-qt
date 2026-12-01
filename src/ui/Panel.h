@@ -26,10 +26,12 @@
 class DndExtract;
 class QComboBox;
 class QFrame;
+class QPushButton;
 class QLabel;
 class QMimeData;
 class QListView;
 class QStackedWidget;
+class QToolButton;
 class QTemporaryDir;
 class QTreeView;
 class QVariant;
@@ -165,6 +167,9 @@ public:
   void SelectByName(const QString &name);  // focus + select one item
   void SetViewMode(int mode);  // 0 large icons, 1 small icons, 2 list, 3 details
   void ApplySettings();        // upstream CFmSettings (Options > Settings)
+  // after Options > Language: the panel's own texts, then the list (column
+  // names), as upstream's RefreshAllPanels does
+  void Retranslate();
   void SetFlatMode(bool flat); // View > Flat View (archives)
   bool FlatMode() const { return _flatMode; }
   int ViewMode() const { return _viewMode; }
@@ -252,6 +257,10 @@ private:
   // Dolphin's message bars do, and Revert keeps them as names
   QFrame *_notice;
   QLabel *_noticeText;
+  QPushButton *_noticeRevert;
+  QToolButton *_noticeClose;
+  QToolButton *_upButton;
+  void SetTexts();
   void UpdateNotice();
   void StyleNotice();
   void KeepBackslashes();

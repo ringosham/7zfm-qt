@@ -10,6 +10,7 @@
 #include <QFontMetrics>
 #include <QGroupBox>
 #include <QIntValidator>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
@@ -165,6 +166,15 @@ public:
 
   void reject() override { Command(IDCANCEL, BN_CLICKED, nullptr); }  // Esc
   void accept() override { Command(IDOK, BN_CLICKED, nullptr); }
+  // a property page is a widget inside the sheet: Return and Esc go on to
+  // the sheet (OK, Cancel), as in a Win32 property sheet
+  void keyPressEvent(QKeyEvent *e) override
+  {
+    if (isWindow())
+      QDialog::keyPressEvent(e);
+    else
+      QWidget::keyPressEvent(e);
+  }
   void closeEvent(QCloseEvent *e) override
   {
     e->ignore();
@@ -525,7 +535,18 @@ public:
   std::vector<const PROPSHEETPAGEW *> PageInfo;
   std::vector<bool> Inited;
 
+  QPushButton *Cancel = nullptr;
+
   explicit Q32Sheet(QWidget *parent): QDialog(parent) {}
+
+  // Esc and the window's close button: Cancel, which tells the pages
+  void reject() override
+  {
+    if (Cancel)
+      Cancel->click();
+    else
+      QDialog::reject();
+  }
 
   LRESULT Notify(Q32Dialog *page, UINT code)
   {
@@ -602,6 +623,7 @@ INT_PTR PropertySheetW(const PROPSHEETHEADERW *header)
   }
   auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel | QDialogButtonBox::Apply);
   sheet.Apply = buttons->button(QDialogButtonBox::Apply);
+  sheet.Cancel = buttons->button(QDialogButtonBox::Cancel);
   sheet.Apply->setEnabled(false);
   INT_PTR result = 0;
   QObject::connect(buttons, &QDialogButtonBox::accepted, &sheet, [&]() {

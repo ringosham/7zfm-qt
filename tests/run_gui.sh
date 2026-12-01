@@ -418,12 +418,48 @@ DESC="Language: a Qt-written dialog (Properties) takes 7-Zip's German"
 check sh -c "Z7QT_LANG_DIR='$SRC/data/lang' LANGUAGE=de timeout 60 '$APP' '$B/u.zip' --select plain.txt --action properties --screenshot '$L/de-prop.png' >/dev/null 2>&1 && grep -qxF 'Kopieren' '$L/de-prop.png.txt'"
 # Qt's own buttons, from Qt's translations when they are installed
 QT_TR=$( (/usr/lib/qt6/bin/qtpaths --query QT_INSTALL_TRANSLATIONS || qtpaths6 --query QT_INSTALL_TRANSLATIONS) 2>/dev/null | head -n 1)
+# (KDE's platform theme has its own button texts, in the desktop's
+# language, so these runs use Qt's generic one)
 if [ -n "$QT_TR" ] && [ -f "$QT_TR/qtbase_de.qm" ]; then
   DESC="Language: Qt's own buttons in German too"
-  check grep -qxF '&Schließen' "$L/de-prop.png.txt"
+  check sh -c "Z7QT_LANG_DIR='$SRC/data/lang' LANGUAGE=de QT_QPA_PLATFORMTHEME=generic timeout 60 '$APP' '$B/u.zip' --select plain.txt --action properties --screenshot '$L/de-prop2.png' >/dev/null 2>&1 && grep -qxE '&?Schließen' '$L/de-prop2.png.txt'"
 else
   echo "SKIP: Qt's own buttons in German (Qt's translations not installed)"
 fi
+# Options > Language (upstream LangPage.cpp): the choice applies at once,
+# as upstream's does (MainWindow::Retranslate)
+opts() {  # opts <name> <keys on the Language page> [--select item]: Options, then the main window
+  n=$1; k=$2; shift 2
+  mkdir -p "$L/o-$n"
+  env Z7QT_LANG_DIR="$SRC/data/lang" XDG_CONFIG_HOME="$L/o-$n" QT_QPA_PLATFORMTHEME=generic timeout 60 "$APP" \
+    "$B/u.zip" "$@" --action options --keys "Ctrl+Tab,Ctrl+Tab,Ctrl+Tab,Tab,$k" --screenshot "$L/o-$n.png" >/dev/null 2>&1
+}
+DESC="Options: the Language page shows the chosen language's translators"
+check opts page "@type:German,@wait"
+check grep -q '^de : ' "$L/o-page.png.txt"
+check grep -qxF '9.07 : Joachim Henke' "$L/o-page.png.txt"
+DESC="Options: German applies at once to the menus, toolbar and status bar, and is saved"
+check opts de "@type:German,Return,@wait,@wait"
+check grep -qxF 'Hinzufügen' "$L/o-de.png.main.txt"
+check grep -q 'Objekt(e)' "$L/o-de.png.main.txt"
+check grep -qxF '7-Zip\Lang=de' "$L/o-de/7zfm-qt/7zfm-qt.conf"
+DESC="Options: Traditional Chinese applies at once to the notice bar too"
+check opts zh "@type:Chinese T,Return,@wait,@wait"
+check grep -qxF '在此壓縮檔的路徑中發現反斜線 (\)，因此將其顯示為資料夾。' "$L/o-zh.png.main.txt"
+check grep -qxF '還原' "$L/o-zh.png.main.txt"
+DESC="Options: back to English (-) at once"
+check opts zh "Home,Return,@wait,@wait"
+check grep -qxF 'Add' "$L/o-zh.png.main.txt"
+check grep -qxF '7-Zip\Lang=-' "$L/o-zh/7zfm-qt/7zfm-qt.conf"
+if [ -n "$QT_TR" ] && [ -f "$QT_TR/qtbase_de.qm" ]; then
+  DESC="Options: Qt's own buttons switch to German at once"
+  check opts qt "@type:German,Return,@wait,@wait,Alt+Return,@wait" --select plain.txt
+  check grep -qxE '&?Schließen' "$L/o-qt.png.txt"
+fi
+DESC="Options: Return and Esc on a page press OK and Cancel (the page doesn't keep them)"
+check sh -c "XDG_CONFIG_HOME='$L/o-ret' timeout 60 '$APP' '$B/u.zip' --action options --keys 'Tab,Down,Return,@wait' --screenshot '$L/o-ret.png' >/dev/null 2>&1 && test -s '$L/o-ret.png.main.txt' && ! test -e '$L/o-ret.png.txt'"
+check sh -c "XDG_CONFIG_HOME='$L/o-esc' timeout 60 '$APP' '$B/u.zip' --action options --keys 'Tab,Escape,@wait' --screenshot '$L/o-esc.png' >/dev/null 2>&1 && test -s '$L/o-esc.png.main.txt' && ! test -e '$L/o-esc.png.txt'"
+
 DESC="Language: no language files, English"
 check sh -c "Z7QT_LANG_DIR='$L/none' LANGUAGE=de timeout 60 '$APP' --keys @wait --screenshot '$L/none.png' a -ad -tzstd '$L/x.zst' '$FX/content/hello.txt' >/dev/null 2>&1 && grep -qxF 'Compression &level:' '$L/none.png.txt'"
 

@@ -11,7 +11,7 @@
 #include "Panel.h"
 #include "CompressCall.h"
 
-bool OptionsDialog();
+bool OptionsDialog(bool &langWasChanged);
 #include "QtConv.h"
 #include "UiLang.h"
 
@@ -136,8 +136,14 @@ MainWindow::MainWindow()
     }
   }
   _panels[1 - _lastFocused]->setVisible(_numPanels > 1);
+  SyncViewChecks();
+}
+
+void MainWindow::SyncViewChecks()
+{
   _twoPanelsAction->setChecked(_numPanels > 1);
   _viewActions[GetPanel()->ViewMode()]->setChecked(true);
+  _flatAction->setChecked(GetPanel()->FlatMode());
 }
 
 void MainWindow::BindPanelToSavedPath(unsigned index)
@@ -330,7 +336,7 @@ void MainWindow::CreateMenus()
 
   // ---- View ----
   QMenu *view = menuBar()->addMenu(M(IDM_VIEW, "&View"));
-  auto *group = new QActionGroup(this);
+  auto *group = new QActionGroup(view);
   const UInt32 ids[4] = { IDM_VIEW_LARGE_ICONS, IDM_VIEW_SMALL_ICONS, IDM_VIEW_LIST, IDM_VIEW_DETAILS };
   const char *fall[4] = { "Lar&ge Icons", "S&mall Icons", "&List", "&Details" };
   for (int i = 0; i < 4; i++)
@@ -367,11 +373,7 @@ void MainWindow::CreateMenus()
   tools->addAction(M(kLang_ExtractFiles, "Extract files..."), this, [this]() { GetPanel()->ExtractArchives(); });
   tools->addAction(M(kLang_TestArchive, "Test archive"), this, [this]() { GetPanel()->TestArchives(); });
   tools->addSeparator();
-  tools->addAction(M(IDM_OPTIONS, "&Options..."), this, [this]() {
-    if (OptionsDialog())
-      for (Panel *p : _panels)
-        p->ApplySettings();
-  });
+  tools->addAction(M(IDM_OPTIONS, "&Options..."), this, &MainWindow::Options);
   tools->addSeparator();
   tools->addAction(M(IDM_BENCHMARK, "&Benchmark"), this, []() { Benchmark(false); });
   tools->addAction(M(IDM_BENCHMARK2, "Benchmark 2"), this, []() { Benchmark(true); });
@@ -383,7 +385,7 @@ void MainWindow::CreateMenus()
 
 void MainWindow::CreateToolBar()
 {
-  QToolBar *tb = addToolBar(M(IDM_VIEW_STANDARD_TOOLBAR, "Standard Toolbar"));
+  QToolBar *tb = _toolBar = addToolBar(M(IDM_VIEW_STANDARD_TOOLBAR, "Standard Toolbar"));
   tb->setObjectName(QStringLiteral("StandardToolbar"));
   tb->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
   tb->setMovable(false);
@@ -398,6 +400,43 @@ void MainWindow::CreateToolBar()
   tb->addAction(ThemeIcon("edit-delete"), M(IDS_BUTTON_DELETE, "Delete"), this, [this]() { GetPanel()->DeleteItems(true); });
   tb->addSeparator();
   tb->addAction(ThemeIcon("document-properties"), M(IDS_BUTTON_INFO, "Info"), this, [this]() { GetPanel()->Properties(); });
+}
+
+// upstream OptionsDialog(): after OK or Apply, a new language reloads the
+// menus and toolbars (MyLoadMenu, ReloadToolbars, ReloadLangItems), then
+// every panel is refreshed (SetListSettings, RefreshAllPanels)
+void MainWindow::Options()
+{
+  bool langWasChanged = false;
+  if (!OptionsDialog(langWasChanged))
+    return;
+  if (langWasChanged)
+    Retranslate();
+  for (Panel *p : _panels)
+    p->ApplySettings();
+}
+
+void MainWindow::Retranslate()
+{
+  LoadQtTranslations();
+  // the old menus may be running the action that opened Options, so they
+  // go once control is back in the event loop
+  QMenuBar *bar = menuBar();
+  const QList<QMenu *> menus = bar->findChildren<QMenu *>(Qt::FindDirectChildrenOnly);
+  bar->clear();
+  for (QMenu *m : menus)
+    m->deleteLater();
+  if (_toolBar)
+  {
+    removeToolBar(_toolBar);
+    _toolBar->deleteLater();
+  }
+  CreateMenus();
+  CreateToolBar();
+  SyncViewChecks();
+  for (Panel *p : _panels)
+    p->Retranslate();
+  UpdateStatus();
 }
 
 void MainWindow::RebuildFavoritesMenu()

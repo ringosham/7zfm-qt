@@ -8,6 +8,7 @@
 class QAction;
 class QLabel;
 class QSplitter;
+class QToolBar;
 class Panel;
 
 class MainWindow : public QMainWindow
@@ -23,6 +24,7 @@ public:
   void OpenStartPaths(const QString &start);
   void SwitchOnOffOnePanel();             // F9
   void OnCopy(bool move, bool copyToSame); // F5 / F6
+  void Options();                          // Tools > Options
 
 protected:
   void closeEvent(QCloseEvent *e) override;
@@ -30,6 +32,8 @@ protected:
 private:
   void CreateMenus();
   void CreateToolBar();
+  void Retranslate();
+  void SyncViewChecks();
   void UpdateStatus();
   void UpdateTitle(const QString &path);
   void OpenInsideAction(const wchar_t *type);
@@ -49,6 +53,7 @@ private:
   QLabel *_statusLabel;
   QAction *_viewActions[4];
   QMenu *_favoritesMenu;
+  QToolBar *_toolBar = nullptr;
 };
 
 #endif

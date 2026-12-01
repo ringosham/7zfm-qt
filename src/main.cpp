@@ -152,7 +152,7 @@ int main(int argc, char *argv[])
           else if (a == QLatin1String("copy")) w->OnCopy(false, false);
           else if (a == QLatin1String("move")) w->OnCopy(true, false);
           else if (a == QLatin1String("flat")) w->GetPanel()->SetFlatMode(true);
-          else if (a == QLatin1String("options")) { extern bool OptionsDialog(); OptionsDialog(); }
+          else if (a == QLatin1String("options")) w->Options();
           else if (a == QLatin1String("combine")) w->GetPanel()->Combine();
           else if (a.startsWith(QLatin1String("rename:"))) w->GetPanel()->RenameFocused(a.mid(7));
           else if (a.startsWith(QLatin1String("drop:"))) w->GetPanel()->DropFiles(a.mid(5).split(QLatin1Char(';')), false);
@@ -207,6 +207,13 @@ int main(int argc, char *argv[])
           QWidget *target = nullptr;
           if (QWidget *modal = QApplication::activeModalWidget())
             target = modal->focusWidget() ? modal->focusWidget() : modal;
+          else if (w && !QApplication::activeWindow())
+          {
+            // offscreen, nothing activates the main window again after a
+            // dialog closes, and its menu shortcuts need it active
+            w->activateWindow();
+            QCoreApplication::processEvents();
+          }
           if (!target)
             target = QApplication::focusWidget() ? QApplication::focusWidget() : w;
           if (!target)

@@ -162,9 +162,8 @@ Panel::Panel(QWidget *parent): QWidget(parent)
   _ui = new UiHooksQt(this);
   _model = new FolderModel(this);
 
-  auto *up = new QToolButton;
+  auto *up = _upButton = new QToolButton;
   up->setIcon(QIcon::fromTheme(QStringLiteral("go-up"), style()->standardIcon(QStyle::SP_FileDialogToParent)));
-  up->setToolTip(UiStringPlain(IDM_OPEN_PARENT_FOLDER) + QStringLiteral(" (Backspace)"));
   up->setAutoRaise(true);
   connect(up, &QToolButton::clicked, this, [this]() { OpenParentFolder(); });
 
@@ -246,19 +245,17 @@ Panel::Panel(QWidget *parent): QWidget(parent)
   auto *icon = new QLabel;
   icon->setPixmap(QIcon::fromTheme(QStringLiteral("dialog-information"),
       style()->standardIcon(QStyle::SP_MessageBoxInformation)).pixmap(22, 22));
-  _noticeText = new QLabel(UiString(IDS_Z7QT_BACKSLASHES_SHOWN));
+  _noticeText = new QLabel;
   _noticeText->setWordWrap(true);
   _noticeText->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
-  auto *revert = new QPushButton(UiString(IDS_Z7QT_REVERT));
+  auto *revert = _noticeRevert = new QPushButton;
   revert->setObjectName(QStringLiteral("z7qtNoticeRevert"));
-  revert->setToolTip(UiString(IDS_Z7QT_KEEP_BACKSLASHES));
   connect(revert, &QPushButton::clicked, this, [this]() { KeepBackslashes(); });
-  auto *close = new QToolButton;
+  auto *close = _noticeClose = new QToolButton;
   close->setIcon(QIcon::fromTheme(QStringLiteral("dialog-close"),
       style()->standardIcon(QStyle::SP_TitleBarCloseButton)));
   close->setAutoRaise(true);
   close->setObjectName(QStringLiteral("z7qtNoticeClose"));
-  close->setToolTip(UiStringPlain(IDS_CLOSE));
   connect(close, &QToolButton::clicked, this, [this]() {
     CMyComPtr<IArchiveFolderInternal> afi;
     if (_folder)
@@ -276,6 +273,7 @@ Panel::Panel(QWidget *parent): QWidget(parent)
   noticeLay->addWidget(close, 0, Qt::AlignVCenter);
   _notice->hide();
   StyleNotice();
+  SetTexts();
 
   auto *lay = new QVBoxLayout(this);
   lay->setContentsMargins(0, 0, 0, 0);
@@ -283,6 +281,23 @@ Panel::Panel(QWidget *parent): QWidget(parent)
   lay->addLayout(top);
   lay->addWidget(_notice);
   lay->addWidget(_stack);
+}
+
+// the panel's own texts, in the current language
+void Panel::SetTexts()
+{
+  _upButton->setToolTip(UiStringPlain(IDM_OPEN_PARENT_FOLDER) + QStringLiteral(" (Backspace)"));
+  _noticeText->setText(UiString(IDS_Z7QT_BACKSLASHES_SHOWN));
+  _noticeRevert->setText(UiString(IDS_Z7QT_REVERT));
+  _noticeRevert->setToolTip(UiString(IDS_Z7QT_KEEP_BACKSLASHES));
+  _noticeClose->setToolTip(UiStringPlain(IDS_CLOSE));
+}
+
+void Panel::Retranslate()
+{
+  SetTexts();
+  if (_folder)
+    RefreshListCtrl_SaveFocused();
 }
 
 // Dolphin's (KMessageWidget's) information style: the highlight colour,
