@@ -535,7 +535,16 @@ bool CCompressDialog::OnInit()
   UpdatePasswordControl();
 
   {
-    const bool needSetMain = (Info.FormatIndex < 0);
+    // 7zfm-qt: UpdateGUI.cpp leaves single-file (KeepName) formats out of
+    // ArcIndices unless the input is one existing file, even when -t asked
+    // for one (7zG a -tgzip x.gz missing.txt). Upstream then selects nothing
+    // and SetArchiveName() indexes ArcFormats with -1 (CompressDialog.h says
+    // ArcIndices "must contain Info.FormatIndex"). Fall back to the choice
+    // made without -t: the last used type, else the first listed.
+    bool needSetMain = true;
+    FOR_VECTOR(i, ArcIndices)
+      if (Info.FormatIndex == (int)ArcIndices[i])
+        needSetMain = false;
     FOR_VECTOR(i, ArcIndices)
     {
       const unsigned arcIndex = ArcIndices[i];

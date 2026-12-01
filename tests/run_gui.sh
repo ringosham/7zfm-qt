@@ -337,6 +337,14 @@ DESC="7zG: a missing archive name is reported as 7zG reports it"
 check run --screenshot "$WORK/g-noname.png" a
 check grep -q "Cannot find archive name" "$WORK/g-noname.png.txt"
 
+# a single-file format isn't listed unless the input is one existing file
+# (upstream UpdateGUI.cpp); the dialog falls back instead of crashing
+DESC="7zG: a -ad -tgzip of a missing file opens the dialog without crashing"
+check run --keys @wait --screenshot "$WORK/g-gzmissing.png" a -ad -tgzip "$G/x.gz" "$G/nosuchfile.txt"
+check grep -q "Archive &format:" "$WORK/g-gzmissing.png.txt"
+DESC="7zG: a -ad -tgzip of a folder opens the dialog without crashing"
+check run --keys @wait --screenshot "$WORK/g-gzdir.png" a -ad -tgzip "$G/x.gz" "$G/content"
+
 # compressed tar in one step (src/formats/TarCompound.cpp), read back with
 # upstream's 7zz and tar
 for t in tgz tbz2 txz tzst; do
