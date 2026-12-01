@@ -20,3 +20,5 @@ Nelze načíst kodeky
 Qt port Správce souborů 7-Zip.
 Bloková zařízení (surové disky)
 Nelze vytvořit dočasnou složku
+Správce archivů
+Otevřete jakýkoli archiv, obraz disku nebo oddíl

@@ -20,3 +20,5 @@ Kodeklerdi júklew múmkin emes
 7-Zip fayl menedjeriniń Qt versiyası.
 Blok qurılmaları (shiyki diskler)
 Waqıtsha papka jaratıw múmkin emes
+Arxiv basqarıwshı
+Qálegen arxivti, disk obrazın yamasa bólimdi ashıń

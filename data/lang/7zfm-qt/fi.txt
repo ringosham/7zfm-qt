@@ -20,3 +20,5 @@ Koodekkeja ei voi ladata
 7-Zip-tiedostonhallinnan Qt-versio.
 Lohkolaitteet (raakalevyt)
 Väliaikaista kansiota ei voi luoda
+Arkistonhallinta
+Avaa mikä tahansa arkisto, levykuva tai osio

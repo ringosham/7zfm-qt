@@ -20,3 +20,5 @@ No es poden carregar els còdecs
 Una adaptació a Qt del Gestor de fitxers del 7-Zip.
 Dispositius de blocs (discos en brut)
 No es pot crear una carpeta temporal
+Gestor d'arxius
+Obriu qualsevol arxiu, imatge de disc o partició

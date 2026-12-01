@@ -20,3 +20,5 @@ Kan ikkje lasta inn kodekar
 Ei Qt-utgåve av 7-Zip filhandsamar.
 Blokkeiningar (rå diskar)
 Kan ikkje oppretta ei mellombels mappe
+Arkivhandsamar
+Opna kva arkiv, diskbilete eller partisjon som helst

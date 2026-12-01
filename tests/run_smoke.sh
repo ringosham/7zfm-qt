@@ -23,6 +23,27 @@ check python3 -I "$SRC/tests/check_lang.py" -q "$SRC/data/lang/en.ttt" "$SRC"/da
 DESC="language files: 7zfm-qt's own strings load, with all of en.ttt's"
 check sh -c "! python3 -I '$SRC/tests/check_lang.py' '$SRC/data/lang/7zfm-qt/en.ttt' '$SRC'/data/lang/7zfm-qt/*.txt | grep -v ' (100%)\$'"
 
+# the .desktop file and the file managers' menu entries (tools/gen-menus.py)
+# take their names from the same files
+M="$FX/menus"
+rm -rf "$M"
+DESC="menu entries and .desktop file: written in every language"
+check python3 -I "$SRC/tools/gen-menus.py" "$SRC/data/7zfm-qt.desktop" "$SRC/data/lang" "$M"
+check grep -qxF 'Name[zh_TW]=解壓縮至此' "$M/kio/7zfm-qt-archive.desktop"
+check grep -qxF 'Name[de]=7-Zip: Entpacken nach "*/"' "$M/nemo/7zfm-qt-extract-to.nemo_action"
+check grep -qxF 'Name[sr@latin]=Dodaj u "*.7z"' "$M/fma/7zfm-qt-add-7z.desktop"
+check grep -qxF 'GenericName[zh_TW]=壓縮公用程式' "$M/applications/7zfm-qt.desktop"
+check grep -qxF 'Comment[zh_CN]=打开任何压缩包、磁盘映像或分区' "$M/applications/7zfm-qt.desktop"
+DESC="menu entries: a translation's '\\' is escaped and its '&' mnemonic dropped"
+check grep -qxF 'Name[az]=Burada Açmaq\\Çeşidləmək' "$M/kio/7zfm-qt-archive.desktop"
+check grep -qxF 'Name[eu]=Gehitu artxibora...' "$M/kio/7zfm-qt-add.desktop"
+DESC="menu entries: none for mng and mng2, which have no locale name"
+check sh -c "! grep -rq '\\[mng' '$M'"
+if command -v desktop-file-validate >/dev/null 2>&1; then
+  DESC="the generated .desktop file is valid"
+  check desktop-file-validate "$M/applications/7zfm-qt.desktop"
+fi
+
 for img in disk.img disk.vhdx disk.vmdk disk.qcow2; do
   DESC="$img lists GPT partitions"
   check sh -c "'$S' ls $img | grep -q '0.fat.fat' && '$S' ls $img | grep -q '1.linux.img'"

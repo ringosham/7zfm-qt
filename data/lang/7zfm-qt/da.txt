@@ -20,3 +20,5 @@ Kan ikke indlæse codecs
 En Qt-udgave af 7-Zip Filhåndtering.
 Blokenheder (rå diske)
 Kan ikke oprette en midlertidig mappe
+Arkivhåndtering
+Åbn ethvert arkiv, diskaftryk eller partition

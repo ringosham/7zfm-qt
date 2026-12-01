@@ -20,3 +20,5 @@ Não é possível carregar os codecs
 Uma adaptação para Qt do Gestor de Ficheiros do 7-Zip.
 Dispositivos de blocos (discos em bruto)
 Não é possível criar uma pasta temporária
+Gestor de arquivos
+Abra qualquer arquivo, imagem de disco ou partição

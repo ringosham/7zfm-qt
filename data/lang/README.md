@@ -10,6 +10,10 @@ have: `en.ttt` is their English source (built into the program), and
 `<language>.txt` translates them, under the same name as the language's
 file here. Most are machine-translated drafts; corrections are welcome.
 
+`tools/gen-menus.py` names the file managers' menu entries (from
+upstream's Explorer strings) and the `.desktop` file (from 7zfm-qt's own)
+in every language from these files when 7zfm-qt is built.
+
 The files here (not `7zfm-qt/`) are kept as upstream ships them.
 `tools/update-lang.sh` replaces them when `external/7zip` moves to a new
 version.

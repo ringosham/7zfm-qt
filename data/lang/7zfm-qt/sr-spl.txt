@@ -20,3 +20,5 @@ Nije moguće učitati kodeke
 Qt verzija 7-Zip upravnika datoteka.
 Blok uređaji (sirovi diskovi)
 Nije moguće napraviti privremenu fasciklu
+Upravnik arhiva
+Otvorite bilo koju arhivu, otisak diska ili particiju

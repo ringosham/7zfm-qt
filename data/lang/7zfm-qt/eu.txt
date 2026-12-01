@@ -20,3 +20,5 @@ Ezin dira kodekak kargatu
 7-Zip fitxategi-kudeatzailearen Qt bertsioa.
 Bloke-gailuak (disko gordinak)
 Ezin da aldi baterako karpeta sortu
+Artxibo-kudeatzailea
+Ireki edozein artxibo, disko-irudi edo partizio

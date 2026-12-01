@@ -20,3 +20,5 @@ Imposcibile caregâ i codec
 Un adattamento Qt do Gestô di file de 7-Zip.
 Dispoxitivi a blocchi (dischi grezzi)
 Imposcibile creâ unna cartella temporannia
+Gestô d'archivi
+Arvi ògni archivio, inmagine de disco ò partiçion

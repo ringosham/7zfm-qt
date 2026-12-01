@@ -20,3 +20,5 @@ Kodekler yüklenemiyor
 7-Zip Dosya Yöneticisinin Qt uyarlaması.
 Blok aygıtları (ham diskler)
 Geçici klasör oluşturulamıyor
+Arşiv yöneticisi
+Herhangi bir arşivi, disk görüntüsünü veya bölümü açın

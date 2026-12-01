@@ -20,3 +20,5 @@ Kodeklər yüklənə bilmədi
 7-Zip Fayl Menecerinin Qt versiyası.
 Blok qurğuları (xam disklər)
 Müvəqqəti qovluq yaradıla bilmədi
+Arxiv meneceri
+İstənilən arxivi, disk təsvirini və ya bölməni açın

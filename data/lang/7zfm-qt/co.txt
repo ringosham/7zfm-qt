@@ -20,3 +20,5 @@ Impussibule di caricà i codecs
 Un adattamentu Qt di u Ghjestiunariu di schedarii 7-Zip.
 Apparechji à blocchi (dischi bruti)
 Impussibule di creà un cartulare timpurariu
+Gestore d'archivii
+Apre ogni archiviu, imagine di discu o partizione

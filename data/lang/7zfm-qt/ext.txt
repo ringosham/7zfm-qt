@@ -20,3 +20,5 @@ Nu se puein cargal los códecs
 Una apahtación a Qt del Alministraol de archivus de 7-Zip.
 Dispositivus de bloquis (discus en brutu)
 Nu se puei creal una carpeta temporal
+Alministraol d'archivus
+Abri cualisquiel archivu, imagin de discu o partición

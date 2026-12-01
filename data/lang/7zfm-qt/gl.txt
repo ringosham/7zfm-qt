@@ -20,3 +20,5 @@ Non se poden cargar os códecs
 Unha adaptación a Qt do Xestor de ficheiros de 7-Zip.
 Dispositivos de bloques (discos en bruto)
 Non se pode crear un cartafol temporal
+Xestor de arquivos
+Abra calquera arquivo, imaxe de disco ou partición

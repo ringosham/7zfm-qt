@@ -20,3 +20,5 @@ Nije moguće učitati kodeke
 Qt inačica upravitelja datoteka 7-Zip.
 Blokovski uređaji (sirovi diskovi)
 Nije moguće stvoriti privremenu mapu
+Upravitelj arhiva
+Otvorite bilo koju arhivu, sliku diska ili particiju

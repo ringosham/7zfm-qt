@@ -20,3 +20,5 @@ Kodeklarni yuklab boʻlmadi
 7-Zip fayl menejerining Qt versiyasi.
 Blokli qurilmalar (xom disklar)
 Vaqtinchalik jild yaratib boʻlmadi
+Arxiv boshqaruvchisi
+Istalgan arxiv, disk tasviri yoki bo‘limni oching

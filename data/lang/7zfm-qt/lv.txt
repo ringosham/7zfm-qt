@@ -20,3 +20,5 @@ Nevar ielādēt kodekus
 7-Zip failu pārvaldnieka Qt versija.
 Bloku ierīces (neapstrādāti diski)
 Nevar izveidot pagaidu mapi
+Arhīvu pārvaldnieks
+Atveriet jebkuru arhīvu, diska attēlu vai nodalījumu

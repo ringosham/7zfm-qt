@@ -20,3 +20,5 @@ Impossible de charger les codecs
 Une adaptation Qt du Gestionnaire de fichiers 7-Zip.
 Périphériques en mode bloc (disques bruts)
 Impossible de créer un dossier temporaire
+Gestionnaire d'archives
+Ouvrez toute archive, image disque ou partition

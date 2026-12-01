@@ -20,3 +20,5 @@ Codecurile nu pot fi încărcate
 O adaptare Qt a Managerului de fișiere 7-Zip.
 Dispozitive bloc (discuri brute)
 Nu se poate crea un dosar temporar
+Manager de arhive
+Deschideți orice arhivă, imagine de disc sau partiție

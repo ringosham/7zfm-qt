@@ -20,3 +20,5 @@ Impossibile caricare i codec
 Un adattamento Qt del File Manager di 7-Zip.
 Dispositivi a blocchi (dischi grezzi)
 Impossibile creare una cartella temporanea
+Gestore di archivi
+Apri qualsiasi archivio, immagine disco o partizione

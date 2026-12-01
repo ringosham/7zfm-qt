@@ -20,3 +20,5 @@ Kan codecs niet laden
 Een Qt-versie van 7-Zip Bestandsbeheer.
 Blokapparaten (ruwe schijven)
 Kan geen tijdelijke map maken
+Archiefbeheer
+Open elk archief, schijfkopie of partitie

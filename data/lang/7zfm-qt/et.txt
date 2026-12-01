@@ -20,3 +20,5 @@ Koodekeid ei saa laadida
 7-Zipi failihalduri Qt-versioon.
 Plokkseadmed (toorkettad)
 Ajutist kausta ei saa luua
+Arhiivihaldur
+Avage mis tahes arhiiv, kettatõmmis või partitsioon

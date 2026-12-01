@@ -20,3 +20,5 @@ Nepavyko įkelti kodekų
 7-Zip failų tvarkytuvės Qt versija.
 Blokiniai įrenginiai (neapdoroti diskai)
 Nepavyko sukurti laikinojo aplanko
+Archyvų tvarkyklė
+Atverkite bet kurį archyvą, disko atvaizdą ar skaidinį

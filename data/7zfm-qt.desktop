@@ -2,7 +2,7 @@
 Type=Application
 Name=7-Zip File Manager
 GenericName=Archive Manager
-Comment=Open any archive, disk image or partition, including nested ones, without extracting
+Comment=Open any archive, disk image or partition
 Exec=7zfm-qt %f
 Icon=7zfm-qt
 Terminal=false

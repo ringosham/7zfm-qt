@@ -20,3 +20,5 @@ Methu llwytho codecs
 Fersiwn Qt o Reolwr Ffeiliau 7-Zip.
 Dyfeisiau bloc (disgiau crai)
 Methu creu ffolder dros dro
+Rheolwr archifau
+Agor unrhyw archif, delwedd disg neu raniad

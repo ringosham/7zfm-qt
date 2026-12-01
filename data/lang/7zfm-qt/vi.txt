@@ -20,3 +20,5 @@ Không thể nạp các bộ mã hóa
 Bản Qt của Trình quản lý tập tin 7-Zip.
 Thiết bị khối (ổ đĩa thô)
 Không thể tạo thư mục tạm
+Trình quản lý tệp nén
+Mở mọi tệp nén, ảnh đĩa hoặc phân vùng

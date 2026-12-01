@@ -20,3 +20,5 @@ Codecs können nicht geladen werden
 Eine Qt-Portierung des 7-Zip Dateimanagers.
 Blockgeräte (Rohdatenträger)
 Temporärer Ordner kann nicht erstellt werden
+Archivverwaltung
+Beliebige Archive, Datenträgerabbilder und Partitionen öffnen

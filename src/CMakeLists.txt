@@ -21,7 +21,6 @@ if(XCB_FOUND)
 endif()
 include(GNUInstallDirs)
 install(TARGETS 7zfm-qt RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
-install(FILES ${PROJECT_SOURCE_DIR}/data/7zfm-qt.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 install(FILES ${PROJECT_SOURCE_DIR}/data/7zfm-qt.1 DESTINATION ${CMAKE_INSTALL_MANDIR}/man1)
 # 7-Zip's language files (data/lang/README.md)
 file(GLOB Z7QT_LANG_FILES ${PROJECT_SOURCE_DIR}/data/lang/*.txt)
@@ -37,16 +36,21 @@ foreach(size 16 32 48 256)
 endforeach()
 install(FILES ${PROJECT_SOURCE_DIR}/data/icons/7zfm-qt.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
 
-# context-menu entries for the file managers (tools/gen-menus.py), which run
-# the command-line modes of ui/ShellCommand.cpp
+# the .desktop file and the file managers' context-menu entries
+# (tools/gen-menus.py), named in every language of data/lang; the entries
+# run the command-line modes of ui/ShellCommand.cpp
+set(MENUS_DIR ${CMAKE_CURRENT_BINARY_DIR}/menus)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+  ${PROJECT_SOURCE_DIR}/tools/gen-menus.py ${PROJECT_SOURCE_DIR}/data/7zfm-qt.desktop
+  ${Z7QT_LANG_FILES} ${PROJECT_SOURCE_DIR}/data/lang/en.ttt
+  ${Z7QT_LANG_OWN_FILES} ${PROJECT_SOURCE_DIR}/data/lang/7zfm-qt/en.ttt)
+file(REMOVE_RECURSE ${MENUS_DIR})
+execute_process(COMMAND ${Python3_EXECUTABLE} -I ${PROJECT_SOURCE_DIR}/tools/gen-menus.py
+  ${PROJECT_SOURCE_DIR}/data/7zfm-qt.desktop ${PROJECT_SOURCE_DIR}/data/lang ${MENUS_DIR}
+  COMMAND_ERROR_IS_FATAL ANY)
+install(FILES ${MENUS_DIR}/applications/7zfm-qt.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 option(INSTALL_FILE_MANAGER_MENUS "Install context-menu entries for Dolphin, Nemo, PCManFM-Qt, Caja and Thunar" ON)
 if(INSTALL_FILE_MANAGER_MENUS)
-  set(MENUS_DIR ${CMAKE_CURRENT_BINARY_DIR}/menus)
-  set(MENUS_INPUTS ${PROJECT_SOURCE_DIR}/tools/gen-menus.py ${PROJECT_SOURCE_DIR}/data/7zfm-qt.desktop)
-  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${MENUS_INPUTS})
-  file(REMOVE_RECURSE ${MENUS_DIR})
-  execute_process(COMMAND ${Python3_EXECUTABLE} -I ${MENUS_INPUTS} ${MENUS_DIR}
-    COMMAND_ERROR_IS_FATAL ANY)
   install(DIRECTORY ${MENUS_DIR}/kio/ DESTINATION ${CMAKE_INSTALL_DATADIR}/kio/servicemenus)
   install(DIRECTORY ${MENUS_DIR}/nemo/ DESTINATION ${CMAKE_INSTALL_DATADIR}/nemo/actions)
   install(DIRECTORY ${MENUS_DIR}/fma/ DESTINATION ${CMAKE_INSTALL_DATADIR}/file-manager/actions)

@@ -20,3 +20,5 @@ Nun puen cargase los códecs
 Una adautación a Qt del Xestor de ficheros de 7-Zip.
 Preseos de bloques (discos en bruto)
 Nun pue crease una carpeta temporal
+Xestor d'archivos
+Abri cualquier archivu, imaxe de discu o partición

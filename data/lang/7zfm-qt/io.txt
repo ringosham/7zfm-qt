@@ -20,3 +20,5 @@ Ne povas charjar la kodeki
 Qt-versiono di la Arkivo-administrero di 7-Zip.
 Blokaparati (kruda diski)
 Ne povas krear provizora dosiero
+Arkivo-administrilo
+Apertez irga arkivo, disko-imajo o partisuro

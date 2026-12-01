@@ -22,5 +22,8 @@
 #define IDS_Z7QT_ABOUT                    30010
 #define IDS_Z7QT_BLOCK_DEVICES            30011
 #define IDS_Z7QT_CANNOT_CREATE_TEMP       30012
+// the .desktop file's GenericName and Comment (tools/gen-menus.py)
+#define IDS_Z7QT_DESKTOP_GENERIC_NAME     30013
+#define IDS_Z7QT_DESKTOP_COMMENT          30014
 
 #endif

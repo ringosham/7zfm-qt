@@ -20,3 +20,5 @@ Kodekov ni mogoče naložiti
 Različica upravitelja datotek 7-Zip za Qt.
 Bločne naprave (surovi diski)
 Začasne mape ni mogoče ustvariti
+Upravljalnik arhivov
+Odprite kateri koli arhiv, odtis diska ali razdelek

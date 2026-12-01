@@ -20,3 +20,5 @@ No se pueden cargar los códecs
 Una adaptación a Qt del Administrador de archivos de 7-Zip.
 Dispositivos de bloques (discos sin formato)
 No se puede crear una carpeta temporal
+Gestor de archivos comprimidos
+Abra cualquier archivo comprimido, imagen de disco o partición

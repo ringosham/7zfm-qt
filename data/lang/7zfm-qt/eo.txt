@@ -20,3 +20,5 @@ Ne eblas ŝargi la kodekojn
 Qt-a versio de la Dosieradministrilo de 7-Zip.
 Blokaparatoj (krudaj diskoj)
 Ne eblas krei provizoran dosierujon
+Arĥivadministrilo
+Malfermu ajnan arĥivon, diskobildon aŭ subdiskon

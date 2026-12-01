@@ -20,3 +20,5 @@ Impussibil cjariâ i codecs
 Un adatament Qt dal Gjestôr dai files di 7-Zip.
 Dispositîfs a blocs (discs crûts)
 Impussibil creâ une cartele temporanie
+Gjestôr di archivis
+Vierç ogni archivi, imagjin di disc o partizion

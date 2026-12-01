@@ -20,3 +20,5 @@ Tidak dapat memuat codec
 Versi Qt dari Pengelola Berkas 7-Zip.
 Perangkat blok (diska mentah)
 Tidak dapat membuat folder sementara
+Pengelola arsip
+Buka arsip, citra disk, atau partisi apa pun

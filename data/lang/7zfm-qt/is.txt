@@ -20,3 +20,5 @@ Get ekki hlaðið inn kóðurum
 Qt-útgáfa af skráastjóra 7-Zip.
 Blokktæki (hrádiskar)
 Get ekki búið til tímabundna möppu
+Safnastjóri
+Opnaðu hvaða safn, diskmynd eða disksneið sem er

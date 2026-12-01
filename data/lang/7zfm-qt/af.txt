@@ -20,3 +20,5 @@ Kan nie kodeks laai nie
 'n Qt-oordrag van die 7-Zip-lêerbestuurder.
 Bloktoestelle (rou skywe)
 Kan nie 'n tydelike vouer skep nie
+Argiefbestuurder
+Open enige argief, skyfbeeld of partisie

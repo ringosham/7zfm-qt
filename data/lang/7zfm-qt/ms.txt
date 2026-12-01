@@ -20,3 +20,5 @@ Tidak dapat memuatkan codec
 Versi Qt bagi Pengurus Fail 7-Zip.
 Peranti blok (cakera mentah)
 Tidak dapat mencipta folder sementara
+Pengurus arkib
+Buka sebarang arkib, imej cakera atau partisyen

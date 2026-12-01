@@ -20,3 +20,5 @@ Kin de codecs net lade
 In Qt-ferzje fan de 7-Zip triembehearder.
 Blokapparaten (rûge skiven)
 Kin gjin tydlike map oanmeitsje
+Argyfbehearder
+Iepenje elk argyf, skiifbyld of partysje

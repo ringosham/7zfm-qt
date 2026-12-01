@@ -20,3 +20,5 @@ Ní féidir na codecanna a lódáil
 Leagan Qt de Bhainisteoir Comhad 7-Zip.
 Gléasanna bloc (dioscaí amha)
 Ní féidir fillteán sealadach a chruthú
+Bainisteoir cartlann
+Oscail aon chartlann, íomhá diosca nó deighilt

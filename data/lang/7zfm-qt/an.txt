@@ -20,3 +20,5 @@ No se pueden cargar os codecs
 Una adaptación a Qt d'o Administrador de fichers de 7-Zip.
 Dispositivos de bloques (discos en cru)
 No se puede creyar una carpeta temporal
+Administrador d'archivos
+Ubre cualsiquier archivo, imachen de disco u partición

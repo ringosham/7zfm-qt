@@ -20,3 +20,5 @@ Nemožno načítať kodeky
 Qt verzia Správcu súborov 7-Zip.
 Blokové zariadenia (surové disky)
 Nemožno vytvoriť dočasný priečinok
+Správca archívov
+Otvorte akýkoľvek archív, obraz disku alebo oddiel

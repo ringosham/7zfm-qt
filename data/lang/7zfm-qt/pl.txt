@@ -20,3 +20,5 @@ Nie można załadować kodeków
 Wersja Menedżera plików 7-Zip dla Qt.
 Urządzenia blokowe (surowe dyski)
 Nie można utworzyć folderu tymczasowego
+Menedżer archiwów
+Otwieraj dowolne archiwum, obraz dysku lub partycję

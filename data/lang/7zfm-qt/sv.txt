@@ -20,3 +20,5 @@ Det går inte att läsa in kodekar
 En Qt-version av 7-Zip Filhanterare.
 Blockenheter (råa diskar)
 Det går inte att skapa en tillfällig mapp
+Arkivhanterare
+Öppna alla arkiv, diskavbilder och partitioner

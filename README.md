@@ -51,6 +51,7 @@ It uses upstream 7-Zip 26.06 unmodified, and as much of upstream's own GUI code 
     - Caja (Requires `caja-actions`)
     - Thunar (Requires `thunar-archive-plugin`)
 - Nautilus is not supported as this package does not build the extensnion.
+- The entries, and the app's name in the desktop's menu, are in the desktop's language, from 7-Zip's translations (Thunar's entries come from `thunar-archive-plugin` itself). They don't follow Options > Language, which only 7zfm-qt reads.
 
 **Command line options**
 - `7zfm-qt <command> [switches] ...` takes 7-Zip's own command line, as `7zG` does: the commands and switches of `7z` (`a`, `u`, `d`, `x`, `e`, `t`, `h`, `b`), with dialogs and progress windows instead of console output. For example `7zfm-qt x archive.7z -o/tmp/out`, `7zfm-qt a -ad backup.7z ~/docs` (the Add to Archive dialog) or `7zfm-qt h -scrcSHA256 file.iso`.

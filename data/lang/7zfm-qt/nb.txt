@@ -20,3 +20,5 @@ Kan ikke laste inn kodeker
 En Qt-utgave av 7-Zip filbehandler.
 Blokkenheter (rå disker)
 Kan ikke opprette en midlertidig mappe
+Arkivbehandler
+Åpne ethvert arkiv, diskbilde eller partisjon

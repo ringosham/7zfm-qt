@@ -20,3 +20,5 @@ Kodekët nuk mund të ngarkohen
 Një version Qt i Përgjegjësit të Skedarëve 7-Zip.
 Pajisje me blloqe (disqe të papërpunuar)
 Nuk mund të krijohet një dosje e përkohshme
+Përgjegjës arkivash
+Hapni çdo arkiv, pasqyrë disku ose ndarje

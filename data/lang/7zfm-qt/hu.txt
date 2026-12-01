@@ -20,3 +20,5 @@ A kodekek nem tölthetők be
 A 7-Zip fájlkezelő Qt-változata.
 Blokkeszközök (nyers lemezek)
 Nem hozható létre ideiglenes mappa
+Archívumkezelő
+Bármely archívum, lemezkép vagy partíció megnyitása
