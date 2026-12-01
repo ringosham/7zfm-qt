@@ -348,6 +348,31 @@ for t in tgz tbz2 txz tzst; do
   rm -f "$G"/c.tar.* "$G/added.txt"
 done
 
+# '\' in the paths of a zip made on Unix (src/formats/WinPathZip.cpp): shown
+# as folders, with a notice bar whose Revert keeps them as names
+B="$WORK/backslash"
+mkdir -p "$B"
+python3 -I -c '
+import sys, zipfile
+with zipfile.ZipFile(sys.argv[1], "w") as z:
+    for name, data in (("weird\\name.txt", b"unix\n"), ("plain.txt", b"p\n")):
+        i = zipfile.ZipInfo(name); i.create_system = 3; i.external_attr = 0o644 << 16
+        z.writestr(i, data)
+' "$B/u.zip"
+DESC="GUI: a zip made on Unix with '\\' in its paths shows the notice"
+check run "$B/u.zip" --screenshot "$WORK/bs1.png"
+check grep -q "Backslashes" "$WORK/bs1.png.main.txt"
+DESC="GUI: Revert keeps them as names (Ctrl+A, F5 copies 'weird\\name.txt' out)"
+check run "$B/u.zip" --action click:z7qtNoticeRevert --keys "Ctrl+A,F5,Return" --screenshot "$WORK/bs2.png"
+check grep -qx unix "$B/weird\\name.txt"
+check sh -c "test -f '$WORK/bs2.png.main.txt' && ! grep -q Backslashes '$WORK/bs2.png.main.txt'"
+DESC="GUI: closing the notice hides it"
+check run "$B/u.zip" --action click:z7qtNoticeClose --screenshot "$WORK/bs3.png"
+check sh -c "test -f '$WORK/bs3.png.main.txt' && ! grep -q Backslashes '$WORK/bs3.png.main.txt'"
+DESC="GUI: no notice for a zip made on Windows"
+check run "$FX/vhdx-in-zip.zip" --screenshot "$WORK/bs4.png"
+check sh -c "test -f '$WORK/bs4.png.main.txt' && ! grep -q Backslashes '$WORK/bs4.png.main.txt'"
+
 # plain .zst (src/formats/ZstdHandler.cpp, libzstd), read back with 7zz
 DESC="7zG: a -tzstd compresses one file"
 cp "$FX/content/docs/random.bin" "$G/z.bin"

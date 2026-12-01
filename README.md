@@ -117,7 +117,7 @@ With that in place, these compile unchanged and show upstream's real dialogs:
 - `iso/`, upstream's ISO handler with update support (`IsoUpdate.cpp`). Files are added, deleted and renamed by appending new trees to the image, so boot records stay where they are. It also reads Rock Ridge over Joliet and follows Rock Ridge continuation areas;
 - `fat/`, upstream's FAT handler with update support (`FatUpdate.cpp`). Kept files stay in their clusters, and the FAT and directories are written again;
 - `ZstdHandler.cpp`, upstream's zstd handler with its update code built. Upstream doesn't ship the encoder, so `ZstdEncode.cpp` uses the system libzstd, for `.tar.zst` too;
-- `WinPathZip.cpp`, which makes `\` a folder separator in zip files made on Windows, as upstream's Windows build reads them. Upstream's Linux build keeps it in the name;
+- `WinPathZip.cpp`, which makes `\` a folder separator in zip files, as upstream's Windows build does for those made on Windows. Upstream's Linux build keeps it in the name. Items made on Unix get it too, and the panel says so in a bar whose Revert keeps it in their names (`Z7Qt_KeepBackslashesNow` in `src/agent`);
 - `UpxWrap.cpp`, which shows UPX-packed executables unpacked by the system's `upx`, when it is installed.
 
 Upstream's registry holds 72 formats. `src/core/LoadCodecs.cpp`, upstream's file with the cap raised to 144, is built instead. A test fails when it fills, so it gets doubled again.
@@ -133,6 +133,7 @@ The fixtures are a sparse 20 GB GPT disk with FAT32 and ext4, as raw, VHDX, VMDK
 
 ## Differences from Windows 7zFM
 
+- **Backslashes in zip paths** are folder separators, also in zip files made on Unix, where Windows 7-Zip keeps them in the names. A bar above the list says so, and its Revert button keeps them as names until the archive is closed.
 - **Names Windows can't store** (`: * ? " < > | \`, trailing dots and spaces, CON or NUL) are changed as Windows 7-Zip changes them when extracting to a FAT, exFAT or NTFS volume or an SMB share (`src/core/WinFsNames.cpp`), as Linux's drivers refuse them or store what Windows can't open. Elsewhere they are kept, as Linux allows them. `Z7QT_WINDOWS_NAMES=1` or `0` forces it on or off.
 - **Options.** The System (file associations) and 7-Zip (Explorer menu) pages are left out; use your desktop's "Open with" instead, since the `.desktop` file registers the MIME types.
 - There is no multi language support yet. English for now.

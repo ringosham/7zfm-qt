@@ -115,8 +115,9 @@ DESC="lzip: a damaged file is an error"
 python3 -I -c 'import sys; b = bytearray(open(sys.argv[1], "rb").read()); b[len(b) // 2] ^= 0x10; open(sys.argv[2], "wb").write(b)' "$SRC/tests/data/lzip/seq.txt.lz" lzip-bad.txt.lz
 check sh -c "rm -rf lzip-out; '$S' x lzip-bad.txt.lz lzip-out >/dev/null 2>&1; [ \$? -ne 0 ]"
 
-# zip paths with '\' (src/formats/WinPathZip.cpp): folders when made on
-# Windows, part of the name when made on Unix
+# zip paths with '\' (src/formats/WinPathZip.cpp): folders, also when made
+# on Unix, where the panel says so and can keep them as names (its Revert;
+# CORE_SMOKE_KEEP_BACKSLASHES=1 here)
 python3 -I -c '
 import sys, zipfile
 def add(z, name, data, system):
@@ -133,8 +134,15 @@ DESC="zip made on Windows: '\\' separates folders"
 check sh -c "'$S' ls winpath.zip dir | cut -f3 | tr '\\n' ' ' | grep -qx 'sub other.txt '"
 DESC="zip made on Windows: extracts into folders"
 check sh -c "rm -rf winpath-out && '$S' x winpath.zip winpath-out >/dev/null && grep -qx win winpath-out/dir/sub/file.txt"
-DESC="zip made on Unix: '\\' stays part of the name"
-check sh -c "'$S' ls unixpath.zip | cut -f3 | grep -qxF 'weird\\name.txt'"
+DESC="zip made on Windows: no notice, and kept names don't change it"
+check sh -c "[ \$('$S' backslashes winpath.zip) = none ] && CORE_SMOKE_KEEP_BACKSLASHES=1 '$S' ls winpath.zip dir | cut -f3 | tr '\\n' ' ' | grep -qx 'sub other.txt '"
+DESC="zip made on Unix: '\\' separates folders, with the notice"
+check sh -c "[ \$('$S' backslashes unixpath.zip) = unix ] && '$S' ls unixpath.zip weird | cut -f3 | grep -qx name.txt"
+DESC="zip made on Unix: kept, '\\' is part of the name (extracted too)"
+check sh -c "CORE_SMOKE_KEEP_BACKSLASHES=1 '$S' ls unixpath.zip | cut -f3 | grep -qxF 'weird\\name.txt' && rm -rf unixpath-out && CORE_SMOKE_KEEP_BACKSLASHES=1 '$S' x unixpath.zip unixpath-out >/dev/null && grep -qx unix 'unixpath-out/weird\\name.txt'"
+DESC="zip made on Unix: kept names stay kept after an update reopens it"
+printf 'added\n' > unixpath-added.txt
+check sh -c "cp unixpath.zip unixpath-upd.zip && CORE_SMOKE_KEEP_BACKSLASHES=1 '$S' add unixpath-upd.zip '' \"\$PWD/unixpath-added.txt\" | grep -qxF 'weird\\name.txt' && '$S' ls unixpath-upd.zip weird | cut -f3 | grep -qx name.txt"
 
 # names Windows can't store (src/core/WinFsNames.cpp): kept on Linux file
 # systems, replaced as Windows 7-Zip does on FAT, exFAT, NTFS and SMB
@@ -148,7 +156,7 @@ with zipfile.ZipFile(sys.argv[1], "w") as z:
 DESC="Linux destination: names kept"
 check sh -c "rm -rf winnames-posix && Z7QT_WINDOWS_NAMES=0 '$S' x winnames.zip winnames-posix >/dev/null && test -f 'winnames-posix/a:b.txt' && test -f 'winnames-posix/trail.' && test -f 'winnames-posix/dir:x/inner.txt'"
 DESC="Windows destination: names made storable, as Windows 7-Zip does"
-check sh -c "rm -rf winnames-win && Z7QT_WINDOWS_NAMES=1 '$S' x winnames.zip winnames-win >/dev/null && cd winnames-win && test \"\$(find . -type f | LC_ALL=C sort | tr '\\n' ' ')\" = './_CON.txt ./a_b.txt ./dir_x/inner.txt ./q_.txt ./trail_ ./weird_name.txt '"
+check sh -c "rm -rf winnames-win && CORE_SMOKE_KEEP_BACKSLASHES=1 Z7QT_WINDOWS_NAMES=1 '$S' x winnames.zip winnames-win >/dev/null && cd winnames-win && test \"\$(find . -type f | LC_ALL=C sort | tr '\\n' ' ')\" = './_CON.txt ./a_b.txt ./dir_x/inner.txt ./q_.txt ./trail_ ./weird_name.txt '"
 DESC="FAT and SMB mounts keep Windows' rules"
 check sh -c "awk '{for (i = 1; i <= NF; i++) if (\$i == \"-\") { print \$5, \$(i + 1); break }}' /proc/self/mountinfo | while read -r m t; do case \$t in vfat|exfat|ntfs3|cifs) [ \"\$('$S' fstype \"\$m\")\" = windows ] || exit 1;; ext4|tmpfs|btrfs|xfs) [ \"\$('$S' fstype \"\$m\")\" = posix ] || exit 1;; esac; done"
 

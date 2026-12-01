@@ -25,6 +25,8 @@
 
 class DndExtract;
 class QComboBox;
+class QFrame;
+class QLabel;
 class QMimeData;
 class QListView;
 class QStackedWidget;
@@ -244,6 +246,15 @@ private:
   void OnAddressEntered();
   void InitColumns();
   void ShowHeaderMenu(const QPoint &pos);
+
+  // '\' in the paths of a zip made on Unix, shown as folders
+  // (src/formats/WinPathZip.cpp): a bar above the list says so, as
+  // Dolphin's message bars do, and Revert keeps them as names
+  QFrame *_notice;
+  QLabel *_noticeText;
+  void UpdateNotice();
+  void StyleNotice();
+  void KeepBackslashes();
 
   CMyComPtr<IFolderFolder> _folder;
   CMyComPtr<IFolderOperations> _folderOperations;

@@ -1614,6 +1614,8 @@ CAgent::CAgent():
     _isDeviceFile(false),
     _isStream(false),
     _isHashHandler(false),
+    Z7Qt_KeepBackslashes(false),       // 7zfm-qt
+    Z7Qt_BackslashNoticeClosed(false), // 7zfm-qt
     _progress_ArchiveOpenCallback_for_Open(NULL),
     _progress_for_Open(NULL)
 {
@@ -1783,12 +1785,68 @@ Z7_COM7F_IMF(CAgent::EnumProperties(IEnumSTATPROPSTG **EnumProperties)
 }
 */
 
+// 7zfm-qt: see Agent.h
+static CMyComPtr<IZ7QtZipBackslashes> Z7Qt_ZipBackslashes(IInArchive *archive)
+{
+  CMyComPtr<IZ7QtZipBackslashes> zip;
+  if (archive)
+    archive->QueryInterface(IID_IZ7QtZipBackslashes, (void **)&zip);
+  return zip;
+}
+
+bool CAgent::Z7Qt_HasUnixBackslashes() const
+{
+  CMyComPtr<IZ7QtZipBackslashes> zip = Z7Qt_ZipBackslashes(GetArchive());
+  return zip && zip->HasUnixBackslashes();
+}
+
+HRESULT CAgent::Z7Qt_KeepBackslashesNow(CAgentFolder * const *folders, unsigned numFolders)
+{
+  if (_archiveLink.Arcs.IsEmpty() || _proxy2)
+    return E_NOTIMPL;
+  CObjectVector<UStringVector> paths;
+  for (unsigned i = 0; i < numFolders; i++)
+  {
+    bool isAltStreamFolder;
+    folders[i]->GetPathParts(paths.AddNew(), isAltStreamFolder);
+  }
+  Z7Qt_KeepBackslashes = true;
+  delete _proxy;
+  _proxy = NULL;
+  RINOK(ReadItems())
+  // as CAgentFolder::CommonUpdateOperation() does after ReOpen()
+  for (unsigned i = 0; i < numFolders; i++)
+  {
+    CAgentFolder *f = folders[i];
+    f->_proxy = _proxy;
+    f->_proxy2 = NULL;
+    f->_isAltStreamFolder = false;
+    f->_proxyDirIndex = k_Proxy_RootDirIndex;
+    f->_items.Clear();
+    const UStringVector &parts = paths[i];
+    FOR_VECTOR (k, parts)
+    {
+      const int next = _proxy->FindSubDir(f->_proxyDirIndex, parts[k]);
+      if (next == -1)
+        break;
+      f->_proxyDirIndex = (unsigned)next;
+    }
+  }
+  return S_OK;
+}
+
 HRESULT CAgent::ReadItems()
 {
   if (_proxy || _proxy2)
     return S_OK;
   
   const CArc &arc = GetArc();
+  {
+    // 7zfm-qt: the user's choice, also after an update reopened the archive
+    CMyComPtr<IZ7QtZipBackslashes> zip = Z7Qt_ZipBackslashes(arc.Archive);
+    if (zip)
+      zip->SetKeepUnixBackslashes(Z7Qt_KeepBackslashes);
+  }
   bool useProxy2 = (arc.GetRawProps && arc.IsTree);
   
   // useProxy2 = false;

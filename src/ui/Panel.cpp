@@ -24,6 +24,8 @@
 #include "7zip/UI/FileManager/RegistryUtils.h"
 #include "7zip/Common/StreamObjects.h"
 
+#include "Agent.h"
+
 #include "ExtractCallback.h"
 #include "FolderOps.h"
 
@@ -55,6 +57,9 @@
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QDir>
+#include <QFrame>
+#include <QLabel>
+#include <QPushButton>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QInputDialog>
@@ -232,11 +237,117 @@ Panel::Panel(QWidget *parent): QWidget(parent)
   top->setContentsMargins(0, 0, 0, 0);
   top->addWidget(up);
   top->addWidget(_address);
+
+  // the notice bar (UpdateNotice), hidden until an archive needs it
+  _notice = new QFrame;
+  _notice->setObjectName(QStringLiteral("z7qtNotice"));
+  auto *icon = new QLabel;
+  icon->setPixmap(QIcon::fromTheme(QStringLiteral("dialog-information"),
+      style()->standardIcon(QStyle::SP_MessageBoxInformation)).pixmap(22, 22));
+  _noticeText = new QLabel(tr("Backslashes (\\) were found in this archive's paths, "
+      "so they are shown as folders."));
+  _noticeText->setWordWrap(true);
+  _noticeText->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+  auto *revert = new QPushButton(tr("Revert"));
+  revert->setObjectName(QStringLiteral("z7qtNoticeRevert"));
+  revert->setToolTip(tr("Keep backslashes as part of the file names"));
+  connect(revert, &QPushButton::clicked, this, [this]() { KeepBackslashes(); });
+  auto *close = new QToolButton;
+  close->setIcon(QIcon::fromTheme(QStringLiteral("dialog-close"),
+      style()->standardIcon(QStyle::SP_TitleBarCloseButton)));
+  close->setAutoRaise(true);
+  close->setObjectName(QStringLiteral("z7qtNoticeClose"));
+  close->setToolTip(tr("Close"));
+  connect(close, &QToolButton::clicked, this, [this]() {
+    CMyComPtr<IArchiveFolderInternal> afi;
+    if (_folder)
+      _folder.QueryInterface(IID_IArchiveFolderInternal, &afi);
+    CAgentFolder *f = NULL;
+    if (afi && afi->GetAgentFolder(&f) == S_OK && f)
+      f->_agentSpec->Z7Qt_BackslashNoticeClosed = true;
+    _notice->hide();
+  });
+  auto *noticeLay = new QHBoxLayout(_notice);
+  noticeLay->setContentsMargins(8, 4, 4, 4);
+  noticeLay->addWidget(icon, 0, Qt::AlignVCenter);
+  noticeLay->addWidget(_noticeText, 1);
+  noticeLay->addWidget(revert, 0, Qt::AlignVCenter);
+  noticeLay->addWidget(close, 0, Qt::AlignVCenter);
+  _notice->hide();
+  StyleNotice();
+
   auto *lay = new QVBoxLayout(this);
   lay->setContentsMargins(0, 0, 0, 0);
   lay->setSpacing(2);
   lay->addLayout(top);
+  lay->addWidget(_notice);
   lay->addWidget(_stack);
+}
+
+// Dolphin's (KMessageWidget's) information style: the highlight colour,
+// faint behind the text and as the border
+void Panel::StyleNotice()
+{
+  const QColor c = palette().color(QPalette::Highlight);
+  QColor bg = c;
+  bg.setAlphaF(0.2);
+  _notice->setStyleSheet(QStringLiteral(
+      "QFrame#z7qtNotice { background-color: rgba(%1, %2, %3, %4); "
+      "border: 1px solid %5; border-radius: 4px; }")
+      .arg(bg.red()).arg(bg.green()).arg(bg.blue()).arg(bg.alphaF())
+      .arg(c.name()));
+}
+
+static CAgentFolder *AgentFolderOf(IUnknown *folder)
+{
+  if (!folder)
+    return NULL;
+  CMyComPtr<IArchiveFolderInternal> afi;
+  folder->QueryInterface(IID_IArchiveFolderInternal, (void **)&afi);
+  CAgentFolder *f = NULL;
+  if (!afi || afi->GetAgentFolder(&f) != S_OK)
+    return NULL;
+  return f;
+}
+
+void Panel::UpdateNotice()
+{
+  const CAgentFolder *f = AgentFolderOf(_folder);
+  const CAgent *agent = f ? f->_agentSpec : NULL;
+  const bool show = agent && !agent->Z7Qt_KeepBackslashes
+      && !agent->Z7Qt_BackslashNoticeClosed && agent->Z7Qt_HasUnixBackslashes();
+  _notice->setVisible(show);
+}
+
+void Panel::KeepBackslashes()
+{
+  CAgentFolder *f = AgentFolderOf(_folder);
+  if (!f)
+    return;
+  CAgent *agent = f->_agentSpec;
+  // a file opened in another program writes back to an item of the tree
+  // being replaced
+  for (const CExternalEdit &e : _edits)
+  {
+    const CAgentFolder *ef = AgentFolderOf(e.FolderOperations);
+    if (ef && ef->_agentSpec == agent)
+    {
+      QMessageBox::information(this, QStringLiteral("7-Zip"),
+          tr("Files from this archive are open in other programs. "
+             "Open the archive again to keep its backslashes as names."));
+      return;
+    }
+  }
+  // the dragged items' indices are of the old tree
+  _dragIndices.Clear();
+  _dragFolder.Release();
+  CAgentFolder *folders[] = { f };
+  const HRESULT res = agent->Z7Qt_KeepBackslashesNow(folders, 1);
+  _notice->hide();
+  RefreshListCtrl();
+  LoadFullPathAndShow();
+  if (res != S_OK)
+    MessageBox_Error_HRESULT(res);
 }
 
 Panel::~Panel()
@@ -336,6 +447,7 @@ void Panel::SetNewFolder(IFolderFolder *newFolder)
       setFlat->SetFlatMode(BoolToInt(_flatMode));
   }
   _model->SetEditable(_folderOperations != nullptr);
+  UpdateNotice();
 }
 
 void Panel::ReleaseFolder()

@@ -250,6 +250,16 @@ public:
   // that open folders still point to.
   bool _isStream;
   bool _isHashHandler;
+
+  // 7zfm-qt: '\' in the paths of zip items made on Unix
+  // (src/formats/WinPathZip.cpp). They are shown as folders unless the user
+  // keeps them as names, which ReadItems() applies again after an update.
+  bool Z7Qt_KeepBackslashes;
+  bool Z7Qt_BackslashNoticeClosed;
+  bool Z7Qt_HasUnixBackslashes() const;
+  // keeps them as names and reads the items again; the folders (all this
+  // agent's that are in use) stay where they were if that path still exists
+  HRESULT Z7Qt_KeepBackslashesNow(CAgentFolder * const *folders, unsigned numFolders);
   
   FString _hashBaseFolderPrefix;
 

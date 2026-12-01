@@ -264,6 +264,28 @@ int main(int argc, char **argv)
     return 1;
   }
 
+  // '\' in the paths of zip items made on Unix (src/formats/WinPathZip.cpp):
+  // "backslashes" says whether the panel's notice shows; with
+  // CORE_SMOKE_KEEP_BACKSLASHES=1 they stay in the names, as after its Revert
+  {
+    CAgentFolder *agentFolder = NULL;
+    CMyComPtr<IArchiveFolderInternal> afi;
+    folder.QueryInterface(IID_IArchiveFolderInternal, &afi);
+    if (afi)
+      afi->GetAgentFolder(&agentFolder);
+    if (argc == 3 && strcmp(argv[1], "backslashes") == 0)
+    {
+      printf("%s\n", agentFolder && agentFolder->_agentSpec->Z7Qt_HasUnixBackslashes() ? "unix" : "none");
+      return 0;
+    }
+    const char *keep = getenv("CORE_SMOKE_KEEP_BACKSLASHES");
+    if (keep && strcmp(keep, "1") == 0 && agentFolder)
+    {
+      CAgentFolder *folders[] = { agentFolder };
+      RINOK(agentFolder->_agentSpec->Z7Qt_KeepBackslashesNow(folders, 1))
+    }
+  }
+
   if (add || rm || ren)
   {
     // to the folder (add) or the item's folder (rm, ren)
@@ -336,6 +358,12 @@ int main(int argc, char **argv)
       fprintf(stderr, "%s failed (0x%x)\n", argv[1], (unsigned)res);
       return 1;
     }
+    // the folder's names after the agent opened the archive again
+    RINOK(folder->LoadItems())
+    UInt32 n = 0;
+    RINOK(folder->GetNumberOfItems(&n))
+    for (UInt32 i = 0; i < n; i++)
+      printf("%s\n", (const char *)GetAnsiString(GetName(folder, i)));
     return 0;
   }
 

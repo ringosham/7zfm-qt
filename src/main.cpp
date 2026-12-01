@@ -17,6 +17,7 @@
 #include "CompressCall.h"
 #include "QtConv.h"
 
+#include <QAbstractButton>
 #include <QApplication>
 #include <QDBusConnection>
 #include <QDBusMessage>
@@ -150,6 +151,13 @@ int main(int argc, char *argv[])
           else if (a == QLatin1String("test")) w->GetPanel()->TestArchives();
           else if (a == QLatin1String("properties")) w->GetPanel()->Properties();
           else if (a == QLatin1String("up")) w->GetPanel()->OpenParentFolder();
+          else if (a.startsWith(QLatin1String("click:")))
+          {
+            // a visible button of the panel, by its object name
+            QAbstractButton *b = w->GetPanel()->findChild<QAbstractButton *>(a.mid(6));
+            if (b && b->isVisible())
+              b->click();
+          }
           else if (a.startsWith(QLatin1String("dnd:")))
           {
             // a drop on Dolphin: KIO's DropJob calls the Ark DnD object
@@ -207,10 +215,11 @@ int main(int argc, char *argv[])
         top = w ? static_cast<QWidget *>(w) : QApplication::activeWindow();
       if (top)
         top->grab().save(screenshot);
-      // and the text of an open dialog, for tests to check messages
-      if (top && top != w)
+      // and the text of an open dialog, for tests to check messages; the
+      // main window's (its notice bar) goes to .main.txt
+      if (top)
       {
-        QFile f(screenshot + QStringLiteral(".txt"));
+        QFile f(screenshot + (top != w ? QStringLiteral(".txt") : QStringLiteral(".main.txt")));
         if (f.open(QIODevice::WriteOnly))
           for (const QLabel *l : top->findChildren<QLabel *>())
             if (l->isVisible() && !l->text().isEmpty())
