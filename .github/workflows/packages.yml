@@ -64,11 +64,14 @@ jobs:
           ver=${GITHUB_REF_NAME#v}
           sed "s/^pkgver=.*/pkgver=${ver%%-*}/; s/^_tag=[^ ]*/_tag=$GITHUB_REF_NAME/; s/^pkgrel=.*/pkgrel=1/" \
             packaging/arch/PKGBUILD > dist/PKGBUILD
+      - name: Release notes from the RPM changelog
+        run: packaging/release-notes.sh "$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # the changelog's entry, then GitHub's compare link
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
-            --title "$GITHUB_REF_NAME" --generate-notes \
+            --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" --generate-notes \
             dist/PKGBUILD $(find dist \( -name '*.deb' -o -name '*.rpm' \) \
               ! -name '*-dbgsym_*' ! -name '*-debuginfo-*' ! -name '*-debugsource-*')
