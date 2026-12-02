@@ -60,7 +60,9 @@ jobs:
           merge-multiple: true
       - name: PKGBUILD for this release
         run: |
-          sed "s/^pkgver=.*/pkgver=${GITHUB_REF_NAME#v}/; s/^pkgrel=.*/pkgrel=1/" \
+          # v0.8.0-26.06: the version, then 7-Zip's (pkgver can't hold a "-")
+          ver=${GITHUB_REF_NAME#v}
+          sed "s/^pkgver=.*/pkgver=${ver%%-*}/; s/^_tag=[^ ]*/_tag=$GITHUB_REF_NAME/; s/^pkgrel=.*/pkgrel=1/" \
             packaging/arch/PKGBUILD > dist/PKGBUILD
       - name: Publish the release
         env:

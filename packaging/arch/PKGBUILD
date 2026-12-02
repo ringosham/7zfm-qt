@@ -1,7 +1,8 @@
 # Builds the tagged 7zfm-qt release from GitHub:  makepkg -si
-# Each GitHub release has this PKGBUILD attached, with pkgver set to it.
+# Each GitHub release has this PKGBUILD attached, with pkgver and _tag set to it.
 pkgname=7zfm-qt
-pkgver=0.7.1
+pkgver=0.8.0
+_tag=v0.8.0-26.06  # the release's tag: the version, then 7-Zip's
 pkgrel=1
 pkgdesc="Qt port of the 7-Zip File Manager: opens archives, disk images and partitions in place, including nested ones"
 arch=('x86_64' 'aarch64')
@@ -16,7 +17,7 @@ optdepends=('qt6-wayland: native Wayland windows'
             'upx: open UPX-packed executables'
             'xdg-utils: View (F3) with the default application')
 options=('!lto')
-source=("git+https://github.com/ringosham/7zfm-qt.git#tag=v$pkgver"
+source=("git+https://github.com/ringosham/7zfm-qt.git#tag=$_tag"
         "git+https://github.com/ip7z/7zip.git")
 sha256sums=('SKIP'
             'SKIP')

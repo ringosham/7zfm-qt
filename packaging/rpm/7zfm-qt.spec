@@ -87,6 +87,12 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/%{name}.desktop
 %{_libexecdir}/thunar-archive-plugin/%{name}.tap
 
 %changelog
+* Wed Dec 02 2026 Ringo Sham <ringosham@gmail.com> - 0.8.0-1
+- The interface is in your language, with 7-Zip's own translations; Options > Language picks another, applied at once.
+- The file managers' menu entries and the desktop entry are named in every language.
+- Backslashes in zip paths made on Unix show as folders, with a bar to revert.
+- Fixed a crash in the compress dialog when -t names a single-file format it doesn't list.
+
 * Mon Nov 23 2026 Ringo Sham <ringosham@gmail.com> - 0.7.1-1
 - Plain .zst files can be written; updating one compresses its file again, as with .gz and .xz.
 
