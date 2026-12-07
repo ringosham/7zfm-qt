@@ -52,7 +52,7 @@ It uses upstream 7-Zip 26.06 unmodified, and as much of upstream's own GUI code 
     - PCManFM (Restart required)
     - Caja (Requires `caja-actions`)
     - Thunar (Requires `thunar-archive-plugin`)
-- Nautilus is not supported as this package does not build the extensnion.
+- Nautilus is not supported as this package does not build the extension.
 - The entries, and the app's name in the desktop's menu, are in the desktop's language, from 7-Zip's translations (Thunar's entries come from `thunar-archive-plugin` itself). They don't follow Options > Language, which only 7zfm-qt reads.
 
 **Command line options**
