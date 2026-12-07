@@ -37,12 +37,99 @@
 #include <QTimer>
 #include <QtTest/QTest>
 
+#include <cstdio>
 #include <cstdlib>
+#include <cstring>
+#include <string>
+
+#include <sys/socket.h>
+#include <sys/un.h>
+#include <unistd.h>
+#ifdef Z7QT_HAVE_XCB
+#include <xcb/xcb.h>
+#endif
 #include <functional>
 #include <memory>
 
+// Without a display it can reach, Qt aborts with a core dump, blaming a
+// missing xcb-cursor library. Try the displays first, and when none
+// answers (over plain SSH, or with a stale DISPLAY), say what's wrong and
+// leave instead.
+static bool WaylandReachable(const char *name)
+{
+  std::string path;
+  if (name[0] == '/')
+    path = name;
+  else
+  {
+    const char *dir = std::getenv("XDG_RUNTIME_DIR");
+    if (!dir || !*dir)
+      return false;
+    path = std::string(dir) + '/' + name;
+  }
+  sockaddr_un addr {};
+  if (path.size() >= sizeof(addr.sun_path))
+    return false;
+  addr.sun_family = AF_UNIX;
+  std::memcpy(addr.sun_path, path.c_str(), path.size() + 1);
+  const int fd = ::socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
+  if (fd < 0)
+    return false;
+  const bool ok = ::connect(fd, reinterpret_cast<const sockaddr *>(&addr), sizeof(addr)) == 0;
+  ::close(fd);
+  return ok;
+}
+
+static bool X11Reachable()
+{
+#ifdef Z7QT_HAVE_XCB
+  xcb_connection_t *c = xcb_connect(nullptr, nullptr);
+  const bool ok = !xcb_connection_has_error(c);
+  xcb_disconnect(c);
+  return ok;
+#else
+  return true; // Qt will find out
+#endif
+}
+
+static bool IsSet(const char *var)
+{
+  const char *v = std::getenv(var);
+  return v && *v;
+}
+
+static bool CheckDisplay(int argc, char *argv[])
+{
+  // a platform chosen for Qt (offscreen for the tests, say) is left to Qt
+  if (IsSet("QT_QPA_PLATFORM") || IsSet("WAYLAND_SOCKET"))
+    return true;
+  for (int i = 1; i < argc; i++)
+    if (std::strcmp(argv[i], "-platform") == 0 || std::strncmp(argv[i], "-platform=", 10) == 0)
+      return true;
+  const bool wayland = IsSet("WAYLAND_DISPLAY");
+  const bool x11 = IsSet("DISPLAY");
+  if ((wayland && WaylandReachable(std::getenv("WAYLAND_DISPLAY"))) || (x11 && X11Reachable()))
+    return true;
+  if (!wayland && !x11)
+    std::fputs("7zfm-qt: no display found (DISPLAY and WAYLAND_DISPLAY are not set).\n", stderr);
+  else
+  {
+    std::fputs("7zfm-qt: can't connect to the display (", stderr);
+    if (wayland)
+      std::fprintf(stderr, "WAYLAND_DISPLAY=%s%s", std::getenv("WAYLAND_DISPLAY"), x11 ? ", " : "");
+    if (x11)
+      std::fprintf(stderr, "DISPLAY=%s", std::getenv("DISPLAY"));
+    std::fputs(").\n", stderr);
+  }
+  std::fputs("7zfm-qt needs a graphical session; on a text terminal, use 7-Zip's 7zz or 7z instead.\n", stderr);
+  return false;
+}
+
 int main(int argc, char *argv[])
 {
+  if (!CheckDisplay(argc, argv))
+    return 1;
+
   QApplication app(argc, argv);
   QApplication::setOrganizationName(QStringLiteral("7zfm-qt"));
   QApplication::setApplicationName(QStringLiteral("7zfm-qt"));

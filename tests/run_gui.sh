@@ -14,6 +14,10 @@ fail=0
 check() { if "$@"; then echo "PASS: $DESC"; else echo "FAIL: $DESC"; fail=1; fi; }
 run() { timeout 60 "$APP" "$@" >/dev/null 2>&1; }
 
+DESC="GUI: with no display, a message and exit 1, not Qt's abort"
+check sh -c "env -u DISPLAY -u WAYLAND_DISPLAY -u WAYLAND_SOCKET -u QT_QPA_PLATFORM timeout 60 '$APP' 2>'$WORK/nodisplay.txt'; test \$? = 1 && grep -q 'needs a graphical session' '$WORK/nodisplay.txt'"
+DESC="GUI: with a display that goes nowhere, a message and exit 1"
+check sh -c "env -u WAYLAND_SOCKET -u QT_QPA_PLATFORM DISPLAY=:9876 WAYLAND_DISPLAY=7zfm-qt-nowhere timeout 60 '$APP' 2>'$WORK/nodisplay2.txt'; test \$? = 1 && grep -q \"can't connect to the display\" '$WORK/nodisplay2.txt'"
 DESC="GUI: Ctrl+PgDn into the 20 GiB ext4 partition of a VHDX"
 check run "$FX/disk.vhdx" --select 1.linux.img --keys "Ctrl+PgDown" --screenshot "$WORK/s1.png"
 check test -s "$WORK/s1.png"
