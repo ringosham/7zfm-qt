@@ -180,6 +180,20 @@ else
   echo "SKIP: error shown once (no python3)"
 fi
 
+# an unreadable file (or a block device without the disk group): the
+# "Permission denied" box comes once, so one Escape leaves the main window
+if [ "$(id -u)" != 0 ]; then
+  DESC="GUI: opening an unreadable file shows the error once"
+  mkdir -p "$WORK/locked/shot"
+  echo x > "$WORK/locked/locked.zip"
+  chmod 000 "$WORK/locked/locked.zip"
+  check run "$WORK/locked" --select locked.zip --keys "Return,@wait,Escape,@wait" --screenshot "$WORK/locked/shot/s.png"
+  check test -s "$WORK/locked/shot/s.png.main.txt"
+  check test ! -e "$WORK/locked/shot/s.png.txt"
+else
+  echo "SKIP: unreadable file error shown once (root reads any file)"
+fi
+
 if command -v dbus-run-session >/dev/null 2>&1; then
   DESC="GUI: drop on a KIO target (Ark DnD D-Bus call) extracts there, not at drag start"
   mkdir -p "$WORK/dnd"

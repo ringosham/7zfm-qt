@@ -1131,13 +1131,10 @@ void Panel::OpenItem(unsigned index, bool tryInternal, bool tryExternal, const w
         LoadFullPathAndShow();
       return;
     }
-    if (res == E_ABORT)
-      return;
+    // 7zfm-qt: OpenAsArc_Msg has shown the error already (upstream shows
+    // it a second time here since its 17.01 change there), so only return
     if (res != S_FALSE)
-    {
-      MessageBox_Error_HRESULT(res);
       return;
-    }
   }
 
   if (tryExternal)
