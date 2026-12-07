@@ -7,6 +7,8 @@ A Qt 6 native port of the Windows 7-Zip File Manager (7zFM) for Linux purely for
 
 It uses upstream 7-Zip 26.06 unmodified, and as much of upstream's own GUI code as possible.
 
+![Screenshot of 7zfm-qt](docs/screenshot.png)
+
 | Table of contents                                              |
 | -------------------------------------------------------------- |
 | [Why?](#why)                                                   |
