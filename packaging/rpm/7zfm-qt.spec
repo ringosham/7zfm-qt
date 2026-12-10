@@ -87,6 +87,10 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/%{name}.desktop
 %{_libexecdir}/thunar-archive-plugin/%{name}.tap
 
 %changelog
+* Thu Dec 10 2026 Ringo Sham <ringosham@gmail.com> - 0.8.1-1
+- Opening a file that can't be read, such as a block device without permission, shows the error once instead of twice.
+- With no display, or one that can't be reached, 7zfm-qt says so and exits instead of crashing in Qt.
+
 * Wed Dec 02 2026 Ringo Sham <ringosham@gmail.com> - 0.8.0-1
 - The interface is in your language, with 7-Zip's own translations; Options > Language picks another, applied at once.
 - The file managers' menu entries and the desktop entry are named in every language.
