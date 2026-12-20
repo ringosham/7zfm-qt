@@ -1,0 +1,54 @@
+name: CodeQL
+
+on:
+  push:
+    branches: [master]
+    paths-ignore: ['**.md']
+  schedule:
+    - cron: '27 3 * * 1'  # Mondays, for new queries on unchanged code
+  workflow_dispatch:
+
+jobs:
+  analyze:
+    name: Analyze C/C++
+    runs-on: ubuntu-24.04
+    # the build runs here, not in a nested docker run, so CodeQL sees the
+    # compiler calls
+    container: debian:trixie
+    permissions:
+      security-events: write
+      contents: read
+      actions: read
+    steps:
+      - name: Install build dependencies
+        run: |
+          apt-get update -q
+          DEBIAN_FRONTEND=noninteractive apt-get install -q -y --no-install-recommends \
+            git ca-certificates g++ cmake ninja-build python3 pkgconf \
+            libxcb1-dev libzstd-dev zlib1g-dev libbz2-dev liblz4-dev libflac-dev qt6-base-dev
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: c-cpp
+          build-mode: manual
+          queries: security-extended
+      - name: Build
+        # the C LZMA decoder: no uasm needed, and the analysis doesn't
+        # read assembly anyway
+        run: |
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DLZMA_DEC_ASM=OFF
+          cmake --build build
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:c-cpp
+          upload: never
+          output: sarif
+      # upstream 7-Zip's own alerts aren't ours to fix (tools/codeql-filter.py)
+      - name: Drop alerts in external/ and build/
+        run: python3 tools/codeql-filter.py sarif
+      - uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: sarif
+          category: /language:c-cpp
