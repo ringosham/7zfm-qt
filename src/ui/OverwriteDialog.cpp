@@ -150,8 +150,9 @@ bool RunMemDialog(QWidget *parent, CMemUseQuestion &q)
   auto *save = new QCheckBox(Lq(IDX_MEM_SAVE_LIMIT, "Save the limit"));
   auto *remember = new QCheckBox(Lq(IDX_MEM_REMEMBER, "Remember choice"));
   lay->addWidget(save);
-  if (q.ShowRemember)
-    lay->addWidget(remember);
+  // in the layout either way, so the dialog owns it
+  lay->addWidget(remember);
+  remember->setVisible(q.ShowRemember);
   auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
   QObject::connect(buttons, &QDialogButtonBox::accepted, &d, &QDialog::accept);
   QObject::connect(buttons, &QDialogButtonBox::rejected, &d, &QDialog::reject);

@@ -304,6 +304,10 @@ Z7_COM7F_IMF(CItemStream::Read(void *data, UInt32 size, UInt32 *processedSize))
     return S_OK;
   if (Error != S_OK)
     return E_FAIL;
+  // an item whose size its pieces don't cover is broken (a format bug):
+  // fail rather than index Pieces[] past its end
+  if (_starts.IsEmpty())
+    return E_FAIL;
   // the piece holding _pos
   unsigned lo = 0, hi = _starts.Size();
   while (hi - lo > 1)

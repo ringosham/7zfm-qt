@@ -226,7 +226,6 @@ HRESULT CHandler::Open2(IInStream *stream, IArchiveOpenCallback *callback)
     }
     if (plainSize < 4)
       return S_FALSE;
-    dirPos = 0;
     dirBuf.ChangeSize_KeepData((size_t)plainSize, (size_t)plainSize);
   }
   else

@@ -482,6 +482,9 @@ HRESULT UpdateFat(IInStream *inStream, const CFatVolume &vol, IInArchive *handle
     }
     else
     {
+      // a new item has to come with its properties
+      if (!old)
+        return E_INVALIDARG;
       NWindows::NCOM::CPropVariant prop;
       RINOK(handler->GetProperty(indexInArc, kpidPath, &prop))
       if (prop.vt == VT_BSTR)

@@ -885,6 +885,9 @@ HRESULT UpdateIso(IInStream *inStream, const CInArchive &arc, IInArchive *handle
     }
     else
     {
+      // a new item has to come with its properties
+      if (!item)
+        return E_INVALIDARG;
       NWindows::NCOM::CPropVariant prop;
       RINOK(handler->GetProperty(indexInArc, kpidPath, &prop))
       if (prop.vt == VT_BSTR)

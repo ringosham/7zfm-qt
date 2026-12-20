@@ -106,9 +106,10 @@ static bool CheckDisplay(int argc, char *argv[])
   for (int i = 1; i < argc; i++)
     if (std::strcmp(argv[i], "-platform") == 0 || std::strncmp(argv[i], "-platform=", 10) == 0)
       return true;
-  const bool wayland = IsSet("WAYLAND_DISPLAY");
+  const char *const waylandName = std::getenv("WAYLAND_DISPLAY");
+  const bool wayland = waylandName && *waylandName;
   const bool x11 = IsSet("DISPLAY");
-  if ((wayland && WaylandReachable(std::getenv("WAYLAND_DISPLAY"))) || (x11 && X11Reachable()))
+  if ((wayland && WaylandReachable(waylandName)) || (x11 && X11Reachable()))
     return true;
   if (!wayland && !x11)
     std::fputs("7zfm-qt: no display found (DISPLAY and WAYLAND_DISPLAY are not set).\n", stderr);
@@ -116,7 +117,7 @@ static bool CheckDisplay(int argc, char *argv[])
   {
     std::fputs("7zfm-qt: can't connect to the display (", stderr);
     if (wayland)
-      std::fprintf(stderr, "WAYLAND_DISPLAY=%s%s", std::getenv("WAYLAND_DISPLAY"), x11 ? ", " : "");
+      std::fprintf(stderr, "WAYLAND_DISPLAY=%s%s", waylandName, x11 ? ", " : "");
     if (x11)
       std::fprintf(stderr, "DISPLAY=%s", std::getenv("DISPLAY"));
     std::fputs(").\n", stderr);

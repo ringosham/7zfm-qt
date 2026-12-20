@@ -1524,7 +1524,7 @@ void Panel::OpenSelectedItems(bool tryInternal)
         if (tryInternal)
         {
           OpenFolder(index);
-          dirIsStarted = true;
+          // dirIsStarted = true;
           break;
         }
         else if (IsFSFolder())
