@@ -22,3 +22,4 @@ Blockenheter (råa diskar)
 Det går inte att skapa en tillfällig mapp
 Arkivhanterare
 Öppna alla arkiv, diskavbilder och partitioner
+Det kanske inte finns tillräckligt med ledigt utrymme för den här filen.

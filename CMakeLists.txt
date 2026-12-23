@@ -47,6 +47,7 @@ find_package(Qt6 6.5 REQUIRED COMPONENTS Core)
 # originals; tests/7zz keeps the originals, as the unmodified reference
 set(Z7QT_CORE_SOURCES ${SEVENZIP_CORE_SOURCES})
 list(REMOVE_ITEM Z7QT_CORE_SOURCES
+  ${SEVENZIP_DIR}/CPP/7zip/UI/Common/ArchiveExtractCallback.cpp
   ${SEVENZIP_DIR}/CPP/7zip/UI/Common/ExtractingFilePath.cpp
   ${SEVENZIP_DIR}/CPP/7zip/UI/Common/LoadCodecs.cpp
   ${SEVENZIP_DIR}/CPP/7zip/Archive/Iso/IsoHandler.cpp
@@ -60,7 +61,9 @@ add_library(7zcore OBJECT
   ${SEVENZIP_SETTINGS_SOURCES}
   src/core/Guids.cpp
   src/core/Seams.cpp
+  src/core/ArchiveExtractCallback.cpp
   src/core/ExtractingFilePath.cpp
+  src/core/FreeSpace.cpp
   src/core/LoadCodecs.cpp
   src/core/WinFsNames.cpp
   src/formats/TarCompound.cpp

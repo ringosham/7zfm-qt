@@ -14,7 +14,7 @@ Ters eğik çizgileri dosya adlarının parçası olarak koru
 Bu arşivin yollarında ters eğik çizgiler (\\) bulundu, bu yüzden klasör olarak gösteriliyorlar.
 Bu arşivdeki dosyalar başka programlarda açık. Ters eğik çizgileri adlarda korumak için arşivi yeniden açın.
 {0} nesne
-Bu öğeler çöp kutusuna taşınamıyor:\n{0}\n\nKalıcı olarak silinsin mi?
+Bu öğeler Geri Dönüşüm Kutusu'na taşınamıyor:\n{0}\n\nKalıcı olarak silinsin mi?
 Dosya bulunamıyor:
 Kodekler yüklenemiyor
 7-Zip Dosya Yöneticisinin Qt uyarlaması.
@@ -22,3 +22,4 @@ Blok aygıtları (ham diskler)
 Geçici klasör oluşturulamıyor
 Arşiv yöneticisi
 Herhangi bir arşivi, disk görüntüsünü veya bölümü açın
+Bu dosya için yeterli boş alan olmayabilir.

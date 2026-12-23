@@ -14,6 +14,7 @@
 #endif
 
 #include "7zip/UI/Common/ArchiveExtractCallback.h"
+#include "FreeSpace.h" // 7zfm-qt
 #include "7zip/UI/Common/ArchiveOpenCallback.h"
 
 #ifndef Z7_NO_CRYPTO
@@ -193,6 +194,7 @@ class CExtractCallbackImp Z7_final:
   public IFolderExtractToStreamCallback,
   public ICompressProgressInfo,
   public IArchiveRequestMemoryUseCallback,
+  public IZ7QtFreeSpaceCallback, // 7zfm-qt
  #endif
  #ifndef Z7_NO_CRYPTO
   public ICryptoGetTextPassword,
@@ -206,6 +208,7 @@ class CExtractCallbackImp Z7_final:
   Z7_COM_QI_ENTRY(IFolderExtractToStreamCallback)
   Z7_COM_QI_ENTRY(ICompressProgressInfo)
   Z7_COM_QI_ENTRY(IArchiveRequestMemoryUseCallback)
+  Z7_COM_QI_ENTRY(IZ7QtFreeSpaceCallback)
  #endif
  #ifndef Z7_NO_CRYPTO
   Z7_COM_QI_ENTRY(ICryptoGetTextPassword)
@@ -223,6 +226,7 @@ class CExtractCallbackImp Z7_final:
   Z7_IFACE_COM7_IMP(IFolderExtractToStreamCallback)
   Z7_IFACE_COM7_IMP(ICompressProgressInfo)
   Z7_IFACE_COM7_IMP(IArchiveRequestMemoryUseCallback)
+  HRESULT AskFreeSpace(const FString &path, UInt64 size, UInt64 free) Z7_override;
  #endif
  #ifndef Z7_NO_CRYPTO
   Z7_IFACE_COM7_IMP(ICryptoGetTextPassword)
@@ -257,6 +261,7 @@ private:
 
   bool _remember;
   bool _skipArc;
+  bool _ignoreFreeSpace; // 7zfm-qt: the user chose to go on
 #endif
 
 public:
@@ -312,6 +317,7 @@ public:
 #ifndef Z7_SFX
     , _remember(false)
     , _skipArc(false)
+    , _ignoreFreeSpace(false)
 #endif
     , YesToAll(false)
     , TestMode(false)

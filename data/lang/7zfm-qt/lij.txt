@@ -22,3 +22,4 @@ Dispoxitivi a blocchi (dischi grezzi)
 Imposcibile creâ unna cartella temporannia
 Gestô d'archivi
 Arvi ògni archivio, inmagine de disco ò partiçion
+O spaçio libero o poriæ no bastâ pe sto file.

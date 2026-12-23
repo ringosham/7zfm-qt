@@ -22,3 +22,4 @@ Blokiniai įrenginiai (neapdoroti diskai)
 Nepavyko sukurti laikinojo aplanko
 Archyvų tvarkyklė
 Atverkite bet kurį archyvą, disko atvaizdą ar skaidinį
+Šiam failui gali neužtekti laisvos vietos.

@@ -22,3 +22,4 @@ Blok enjamlary (çig diskler)
 Wagtlaýyn bukja döredip bolmaýar
 Arhiw dolandyryjy
 Islendik arhiwi, disk keşbini ýa-da bölümi açyň
+Bu faýl üçin boş ýer ýeterlik bolmazlygy mümkin.

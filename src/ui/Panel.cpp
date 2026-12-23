@@ -1368,8 +1368,12 @@ void Panel::OpenItemInArchive(unsigned index, bool tryInternal, bool tryExternal
       if (!tryExternal)
         return;
       tryAsArchive = false;
-      if (virtFileSystemSpec->FlushToDisk(true) != S_OK)
+      const HRESULT flushRes = virtFileSystemSpec->FlushToDisk(true);
+      if (flushRes != S_OK)
+      {
+        MessageBox_Error_HRESULT(flushRes); // 7zfm-qt: upstream says nothing
         return;
+      }
     }
   }
 

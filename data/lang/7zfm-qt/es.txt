@@ -14,7 +14,7 @@ Mantener las barras invertidas como parte de los nombres de archivo
 Se encontraron barras invertidas (\\) en las rutas de este archivo comprimido, por lo que se muestran como carpetas.
 Hay archivos de este archivo comprimido abiertos en otros programas. Vuelva a abrir el archivo comprimido para mantener sus barras invertidas en los nombres.
 {0} objeto(s)
-Estos elementos no se pueden mover a la papelera:\n{0}\n\n¿Eliminarlos permanentemente?
+Estos elementos no se pueden mover a la papelera de reciclaje:\n{0}\n\n¿Eliminarlos permanentemente?
 No se puede encontrar el archivo:
 No se pueden cargar los códecs
 Una adaptación a Qt del Administrador de archivos de 7-Zip.
@@ -22,3 +22,4 @@ Dispositivos de bloques (discos sin formato)
 No se puede crear una carpeta temporal
 Gestor de archivos comprimidos
 Abra cualquier archivo comprimido, imagen de disco o partición
+Puede que no haya suficiente espacio libre para este archivo.

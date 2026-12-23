@@ -22,3 +22,4 @@ Blokaparati (kruda diski)
 Ne povas krear provizora dosiero
 Arkivo-administrilo
 Apertez irga arkivo, disko-imajo o partisuro
+Posible ne esas suficanta libera spaco por ica arkivo.

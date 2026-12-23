@@ -16,6 +16,7 @@
 #include "7zip/UI/GUI/ExtractRes.h"
 
 #include "IconProvider.h"
+#include "LangIds.h"
 #include "ListFormat.h"
 #include "QtConv.h"
 #include "UiLang.h"
@@ -164,4 +165,41 @@ bool RunMemDialog(QWidget *parent, CMemUseQuestion &q)
   q.NeedSave = save->isChecked();
   q.Remember = q.ShowRemember && remember->isChecked();
   return true;
+}
+
+bool RunFreeSpaceDialog(QWidget *parent, const UString &path, UInt64 size, UInt64 free)
+{
+  QDialog d(parent);
+  d.setWindowTitle(QStringLiteral("7-Zip"));
+  auto *lay = new QVBoxLayout(&d);
+  auto addText = [&](const QString &s) {
+    auto *l = new QLabel(s);
+    l->setTextFormat(Qt::PlainText);
+    l->setWordWrap(true);
+    lay->addWidget(l);
+  };
+  addText(Lq(IDS_Z7QT_NO_FREE_SPACE));
+  addText(ToQ(path));
+  auto line = [](UInt32 id, const char *name, UInt64 value) {
+    UString u;
+    AddSizeValue(u, value);
+    return Lq(id, name) + QLatin1String(": ") + ToQ(u);
+  };
+  addText(line(IDS_PROP_SIZE, "Size", size) + QLatin1Char('\n')
+      + line(IDS_PROP_FREE_SPACE, "Free Space", free));
+
+  auto *buttons = new QDialogButtonBox;
+  // 402: as in RunOverwriteDialog. Cancel is the default: it leaves the
+  // volume with its free space.
+  QPushButton *go = buttons->addButton(Lq(IDS_CONTINUE, "&Continue"), QDialogButtonBox::AcceptRole);
+  QPushButton *stop = buttons->addButton(Lq(402, "Cancel"), QDialogButtonBox::RejectRole);
+  go->setAutoDefault(false);
+  stop->setDefault(true);
+  stop->setFocus();
+  QObject::connect(buttons, &QDialogButtonBox::accepted, &d, &QDialog::accept);
+  QObject::connect(buttons, &QDialogButtonBox::rejected, &d, &QDialog::reject);
+  lay->addWidget(buttons);
+  lay->setSizeConstraint(QLayout::SetMinimumSize);
+  d.resize(qMax(420, d.sizeHint().width()), d.sizeHint().height());
+  return d.exec() == QDialog::Accepted;
 }

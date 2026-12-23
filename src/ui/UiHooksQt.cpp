@@ -76,6 +76,13 @@ bool UiHooksQt::AskMemoryUse(CMemUseQuestion &q)
   return ok;
 }
 
+bool UiHooksQt::AskFreeSpace(const UString &path, UInt64 size, UInt64 free)
+{
+  bool ok = false;
+  RunOnGuiThread([&]() { ok = RunFreeSpaceDialog(DialogParent(), path, size, free); });
+  return ok;
+}
+
 void UiHooksQt::ShowPropertyList(const UString &title, const UStringVector &names, const UStringVector &values)
 {
   RunOnGuiThread([&]() {

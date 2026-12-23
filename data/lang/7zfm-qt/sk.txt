@@ -22,3 +22,4 @@ Blokové zariadenia (surové disky)
 Nemožno vytvoriť dočasný priečinok
 Správca archívov
 Otvorte akýkoľvek archív, obraz disku alebo oddiel
+Pre tento súbor možno nie je dostatok voľného miesta.

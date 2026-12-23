@@ -22,3 +22,4 @@ Périphériques en mode bloc (disques bruts)
 Impossible de créer un dossier temporaire
 Gestionnaire d'archives
 Ouvrez toute archive, image disque ou partition
+L'espace libre est peut-être insuffisant pour ce fichier.

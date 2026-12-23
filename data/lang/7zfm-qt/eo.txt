@@ -22,3 +22,4 @@ Blokaparatoj (krudaj diskoj)
 Ne eblas krei provizoran dosierujon
 Arĥivadministrilo
 Malfermu ajnan arĥivon, diskobildon aŭ subdiskon
+Eble ne estas sufiĉe da libera spaco por ĉi tiu dosiero.

@@ -22,3 +22,4 @@ Blokkeiningar (rå diskar)
 Kan ikkje oppretta ei mellombels mappe
 Arkivhandsamar
 Opna kva arkiv, diskbilete eller partisjon som helst
+Det er kanskje ikkje nok ledig plass til denne fila.

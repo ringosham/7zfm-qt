@@ -14,7 +14,7 @@ Manter as barras invertidas como parte dos nomes de ficheiro
 Foram encontradas barras invertidas (\\) nos caminhos deste arquivo, pelo que são mostradas como pastas.
 Há ficheiros deste arquivo abertos noutros programas. Abra novamente o arquivo para manter as barras invertidas nos nomes.
 {0} objeto(s)
-Estes itens não podem ser movidos para o lixo:\n{0}\n\nEliminá-los permanentemente?
+Estes itens não podem ser movidos para a Reciclagem:\n{0}\n\nEliminá-los permanentemente?
 Não é possível encontrar o ficheiro:
 Não é possível carregar os codecs
 Uma adaptação para Qt do Gestor de Ficheiros do 7-Zip.
@@ -22,3 +22,4 @@ Dispositivos de blocos (discos em bruto)
 Não é possível criar uma pasta temporária
 Gestor de arquivos
 Abra qualquer arquivo, imagem de disco ou partição
+Pode não haver espaço livre suficiente para este ficheiro.

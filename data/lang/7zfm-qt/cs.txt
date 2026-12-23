@@ -22,3 +22,4 @@ Bloková zařízení (surové disky)
 Nelze vytvořit dočasnou složku
 Správce archivů
 Otevřete jakýkoli archiv, obraz disku nebo oddíl
+Pro tento soubor možná není dostatek volného místa.

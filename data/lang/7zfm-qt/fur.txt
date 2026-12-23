@@ -22,3 +22,4 @@ Dispositîfs a blocs (discs crûts)
 Impussibil creâ une cartele temporanie
 Gjestôr di archivis
 Vierç ogni archivi, imagjin di disc o partizion
+Al podarès no jessi avonde spazi libar par chest file.

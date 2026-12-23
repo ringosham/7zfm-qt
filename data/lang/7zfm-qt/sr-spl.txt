@@ -14,7 +14,7 @@ Zadrži obrnute kose crte kao deo naziva datoteka
 U putanjama ove arhive pronađene su obrnute kose crte (\\), pa su prikazane kao fascikle.
 Datoteke iz ove arhive su otvorene u drugim programima. Ponovo otvorite arhivu da biste zadržali obrnute kose crte u nazivima.
 Objekata: {0}
-Ove stavke se ne mogu premestiti u smeće:\n{0}\n\nTrajno ih obrisati?
+Ove stavke se ne mogu premestiti u korpu za otpatke:\n{0}\n\nTrajno ih obrisati?
 Nije moguće pronaći datoteku:
 Nije moguće učitati kodeke
 Qt verzija 7-Zip upravnika datoteka.
@@ -22,3 +22,4 @@ Blok uređaji (sirovi diskovi)
 Nije moguće napraviti privremenu fasciklu
 Upravnik arhiva
 Otvorite bilo koju arhivu, otisak diska ili particiju
+Možda nema dovoljno slobodnog prostora za ovu datoteku.

@@ -22,3 +22,4 @@ Blokktæki (hrádiskar)
 Get ekki búið til tímabundna möppu
 Safnastjóri
 Opnaðu hvaða safn, diskmynd eða disksneið sem er
+Hugsanlega er ekki nóg laust pláss fyrir þessa skrá.

@@ -22,3 +22,4 @@ Blokapparaten (ruwe schijven)
 Kan geen tijdelijke map maken
 Archiefbeheer
 Open elk archief, schijfkopie of partitie
+Er is mogelijk niet genoeg beschikbare ruimte voor dit bestand.

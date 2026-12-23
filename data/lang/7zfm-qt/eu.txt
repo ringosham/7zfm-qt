@@ -22,3 +22,4 @@ Bloke-gailuak (disko gordinak)
 Ezin da aldi baterako karpeta sortu
 Artxibo-kudeatzailea
 Ireki edozein artxibo, disko-irudi edo partizio
+Baliteke fitxategi honentzat behar adina leku libre ez egotea.

@@ -22,3 +22,4 @@ Dispositivus de bloquis (discus en brutu)
 Nu se puei creal una carpeta temporal
 Alministraol d'archivus
 Abri cualisquiel archivu, imagin de discu o partición
+Pué que nu aiga bastanti espaciu libri pa esti archivu.

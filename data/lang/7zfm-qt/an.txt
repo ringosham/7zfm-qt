@@ -22,3 +22,4 @@ Dispositivos de bloques (discos en cru)
 No se puede creyar una carpeta temporal
 Administrador d'archivos
 Ubre cualsiquier archivo, imachen de disco u partición
+Puede que no bi haiga prou espacio libre ta iste fichero.

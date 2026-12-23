@@ -22,3 +22,4 @@ Lohkolaitteet (raakalevyt)
 Väliaikaista kansiota ei voi luoda
 Arkistonhallinta
 Avaa mikä tahansa arkisto, levykuva tai osio
+Tälle tiedostolle ei ehkä ole riittävästi vapaata tilaa.

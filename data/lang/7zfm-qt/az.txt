@@ -22,3 +22,4 @@ Blok qurğuları (xam disklər)
 Müvəqqəti qovluq yaradıla bilmədi
 Arxiv meneceri
 İstənilən arxivi, disk təsvirini və ya bölməni açın
+Bu fayl üçün kifayət qədər boş yer olmaya bilər.

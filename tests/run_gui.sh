@@ -560,6 +560,37 @@ else
   echo "SKIP: GUI UPX (upx not installed)"
 fi
 
+# a file larger than the free space is asked about before it is written
+# (core/FreeSpace.h; Z7QT_FREE_SPACE stands in for the volume's)
+S="$WORK/space"
+mkdir -p "$S/in" "$S/keep" "$S/fits" && head -c 200000 /dev/urandom > "$S/in/big.bin" && echo small > "$S/in/a.txt"
+(cd "$S/in" && "$SEVENZZ" a -bd ../s.7z a.txt big.bin >/dev/null 2>&1)
+space() { n=$1; free=$2; shift 2; Z7QT_FREE_SPACE=$free run --screenshot "$S/$n.png" "$@"; }
+DESC="Free space: a file that doesn't fit is asked about, and not yet created"
+check space ask 100000 --keys "@wait,@wait" x "$S/s.7z" "-o$S/o1"
+check grep -qF "There may not be enough free space for this file." "$S/ask.png.txt"
+check grep -qF "Free Space: 100000 bytes" "$S/ask.png.txt"
+check test ! -e "$S/o1/big.bin"
+# (a canceled 7zG command exits with 255)
+canceled() { r=0; "$@" || r=$?; [ $r = 255 ]; }
+DESC="Free space: Cancel (the default) leaves no part of the file"
+check canceled space cancel 100000 --keys "@wait,@wait,Return,@wait" x "$S/s.7z" "-o$S/o2"
+check test ! -e "$S/o2/big.bin"
+DESC="Free space: Continue extracts it anyway"
+check space go 100000 --keys "@wait,@wait,Alt+C,@wait" x "$S/s.7z" "-o$S/o3"
+check cmp -s "$S/in/big.bin" "$S/o3/big.bin"
+DESC="Free space: Cancel keeps the file that would be replaced"
+echo old > "$S/keep/big.bin"
+check canceled space keep 100000 --keys "@wait,@wait,Return,@wait" x "$S/s.7z" "-o$S/keep" -aoa
+check grep -qx old "$S/keep/big.bin"
+DESC="Free space: what a replaced file gives back counts"
+head -c 200000 /dev/zero | tr '\0' x > "$S/fits/big.bin"
+check space fits 100000 --keys "@wait,@wait" x "$S/s.7z" "-o$S/fits" -aoa
+check cmp -s "$S/in/big.bin" "$S/fits/big.bin"
+DESC="Free space: nothing is asked when the file fits"
+check space room 200000 --keys "@wait,@wait" x "$S/s.7z" "-o$S/o4"
+check cmp -s "$S/in/big.bin" "$S/o4/big.bin"
+
 DESC="GUI: temp folders are removed on exit"
 check sh -c "[ -z \"\$(find '$WORK/cache' -mindepth 2 -maxdepth 3 -name '7zO*' 2>/dev/null)\" ]"
 exit $fail

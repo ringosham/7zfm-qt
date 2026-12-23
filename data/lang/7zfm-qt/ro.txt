@@ -14,7 +14,7 @@ Păstrează barele oblice inverse ca parte a numelor de fișiere
 În căile acestei arhive au fost găsite bare oblice inverse (\\), așa că sunt afișate ca dosare.
 Fișiere din această arhivă sunt deschise în alte programe. Redeschideți arhiva pentru a păstra barele oblice inverse în nume.
 {0} obiect(e)
-Aceste elemente nu pot fi mutate în coșul de gunoi:\n{0}\n\nLe ștergeți definitiv?
+Aceste elemente nu pot fi mutate în Coșul de reciclare:\n{0}\n\nLe ștergeți definitiv?
 Fișierul nu poate fi găsit:
 Codecurile nu pot fi încărcate
 O adaptare Qt a Managerului de fișiere 7-Zip.
@@ -22,3 +22,4 @@ Dispozitive bloc (discuri brute)
 Nu se poate crea un dosar temporar
 Manager de arhive
 Deschideți orice arhivă, imagine de disc sau partiție
+Este posibil să nu existe suficient spațiu liber pentru acest fișier.

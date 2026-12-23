@@ -22,3 +22,4 @@ Preseos de bloques (discos en bruto)
 Nun pue crease una carpeta temporal
 Xestor d'archivos
 Abri cualquier archivu, imaxe de discu o partición
+Seique nun heba espaciu llibre abondo pa esti ficheru.

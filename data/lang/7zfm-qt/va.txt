@@ -14,7 +14,7 @@ Mantín les barres inverses com a part dels noms de fitxer
 S'han trobat barres inverses (\\) en els camins d'este arxiu, per això es mostren com a carpetes.
 Hi ha fitxers d'este arxiu oberts en altres programes. Torneu a obrir l'arxiu per a mantindre'n les barres inverses en els noms.
 {0} objecte(s)
-Estos elements no es poden moure a la paperera:\n{0}\n\nVoleu eliminar-los permanentment?
+Estos elements no es poden moure a la paperera de reciclatge:\n{0}\n\nVoleu eliminar-los permanentment?
 No es pot trobar el fitxer:
 No es poden carregar els còdecs
 Una adaptació a Qt del Gestor de fitxers del 7-Zip.
@@ -22,3 +22,4 @@ Dispositius de blocs (discos en brut)
 No es pot crear una carpeta temporal
 Gestor d'arxius
 Obriu qualsevol arxiu, imatge de disc o partició
+És possible que no hi haja prou espai lliure per a este fitxer.

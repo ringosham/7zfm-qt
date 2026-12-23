@@ -22,3 +22,4 @@ Blokkenheter (rå disker)
 Kan ikke opprette en midlertidig mappe
 Arkivbehandler
 Åpne ethvert arkiv, diskbilde eller partisjon
+Det er kanskje ikke nok ledig plass til denne filen.

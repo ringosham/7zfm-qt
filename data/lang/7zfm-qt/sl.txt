@@ -22,3 +22,4 @@ Bločne naprave (surovi diski)
 Začasne mape ni mogoče ustvariti
 Upravljalnik arhivov
 Odprite kateri koli arhiv, odtis diska ali razdelek
+Za to datoteko morda ni dovolj prostega prostora.

@@ -79,6 +79,9 @@ struct IUiHooks
   virtual EOverwriteAnswer AskOverwrite(const COverwriteFileInfo &oldFile, const COverwriteFileInfo &newFile) = 0;
   // false: stop the operation
   virtual bool AskMemoryUse(CMemUseQuestion &q) = 0;
+  // (path), to be extracted, is larger than the free space (7zfm-qt's own).
+  // false: stop the operation
+  virtual bool AskFreeSpace(const UString &path, UInt64 size, UInt64 free) = 0;
 
   // upstream CExtractDialog: true = OK
   virtual bool RunExtractDialog(CExtractDialog &dialog) = 0;

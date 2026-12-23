@@ -22,3 +22,4 @@ Bloku ierīces (neapstrādāti diski)
 Nevar izveidot pagaidu mapi
 Arhīvu pārvaldnieks
 Atveriet jebkuru arhīvu, diska attēlu vai nodalījumu
+Šim failam, iespējams, nepietiek brīvas vietas.

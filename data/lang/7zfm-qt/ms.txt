@@ -22,3 +22,4 @@ Peranti blok (cakera mentah)
 Tidak dapat mencipta folder sementara
 Pengurus arkib
 Buka sebarang arkib, imej cakera atau partisyen
+Ruang kosong mungkin tidak mencukupi untuk fail ini.

@@ -22,3 +22,4 @@ Dispositivi a blocchi (dischi grezzi)
 Impossibile creare una cartella temporanea
 Gestore di archivi
 Apri qualsiasi archivio, immagine disco o partizione
+Lo spazio libero potrebbe non essere sufficiente per questo file.

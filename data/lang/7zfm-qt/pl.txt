@@ -22,3 +22,4 @@ Urządzenia blokowe (surowe dyski)
 Nie można utworzyć folderu tymczasowego
 Menedżer archiwów
 Otwieraj dowolne archiwum, obraz dysku lub partycję
+Może brakować wolnego miejsca na ten plik.

@@ -22,3 +22,4 @@ Dispositivos de bloco (discos brutos)
 Não é possível criar uma pasta temporária
 Gerenciador de arquivos compactados
 Abra qualquer arquivo compactado, imagem de disco ou partição
+Talvez não haja espaço livre suficiente para este arquivo.

@@ -22,3 +22,4 @@ Blockgeräte (Rohdatenträger)
 Temporärer Ordner kann nicht erstellt werden
 Archivverwaltung
 Beliebige Archive, Datenträgerabbilder und Partitionen öffnen
+Der freie Speicherplatz reicht für diese Datei möglicherweise nicht aus.

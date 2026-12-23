@@ -14,7 +14,7 @@ Pertahankan garis miring terbalik sebagai bagian dari nama berkas
 Ditemukan garis miring terbalik (\\) pada jalur arsip ini, sehingga ditampilkan sebagai folder.
 Berkas dari arsip ini sedang terbuka di program lain. Buka ulang arsip untuk mempertahankan garis miring terbalik pada nama.
 {0} objek
-Item berikut tidak dapat dipindahkan ke tempat sampah:\n{0}\n\nHapus secara permanen?
+Item berikut tidak dapat dipindahkan ke Keranjang Sampah:\n{0}\n\nHapus secara permanen?
 Tidak dapat menemukan berkas:
 Tidak dapat memuat codec
 Versi Qt dari Pengelola Berkas 7-Zip.
@@ -22,3 +22,4 @@ Perangkat blok (diska mentah)
 Tidak dapat membuat folder sementara
 Pengelola arsip
 Buka arsip, citra disk, atau partisi apa pun
+Ruang kosong mungkin tidak cukup untuk berkas ini.

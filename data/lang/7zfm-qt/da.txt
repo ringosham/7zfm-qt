@@ -22,3 +22,4 @@ Blokenheder (rå diske)
 Kan ikke oprette en midlertidig mappe
 Arkivhåndtering
 Åbn ethvert arkiv, diskaftryk eller partition
+Der er muligvis ikke nok ledig plads til denne fil.

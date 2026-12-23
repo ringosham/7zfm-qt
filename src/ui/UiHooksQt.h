@@ -22,6 +22,7 @@ public:
   void ShowError(const UString &message) override;
   EOverwriteAnswer AskOverwrite(const COverwriteFileInfo &oldFile, const COverwriteFileInfo &newFile) override;
   bool AskMemoryUse(CMemUseQuestion &q) override;
+  bool AskFreeSpace(const UString &path, UInt64 size, UInt64 free) override;
   bool RunExtractDialog(CExtractDialog &dialog) override;
   void ShowPropertyList(const UString &title, const UStringVector &names, const UStringVector &values) override;
 

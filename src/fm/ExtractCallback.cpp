@@ -1,6 +1,7 @@
 // ExtractCallback.cpp -- copied from upstream FileManager/ExtractCallback.cpp.
 // 7zfm-qt changes: the overwrite / password / memory-limit dialogs go
 // through IUiHooks (Qt); GetOpenArcErrorMessage lives in Messages.cpp.
+// AskFreeSpace is 7zfm-qt's own (core/FreeSpace.h).
 
 
 #include "Common/ComTry.h"
@@ -1065,6 +1066,19 @@ Z7_COM7F_IMF(CExtractCallbackImp::RequestMemoryUse(
   if ((flags & NRequestMemoryUseFlags::k_IsReport) == 0)
     *answerFlags |= NRequestMemoryAnswerFlags::k_Limit_Exceeded;
 */
+  return S_OK;
+}
+
+
+// 7zfm-qt: a file larger than the volume's free space (core/FreeSpace.h).
+// Asked once: going on covers the rest of the operation.
+HRESULT CExtractCallbackImp::AskFreeSpace(const FString &path, UInt64 size, UInt64 free)
+{
+  if (_ignoreFreeSpace || g_DisableUserQuestions)
+    return S_OK;
+  if (!ProgressDialog->Ui->AskFreeSpace(fs2us(path), size, free))
+    return E_ABORT;
+  _ignoreFreeSpace = true;
   return S_OK;
 }
 
