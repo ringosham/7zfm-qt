@@ -8,6 +8,8 @@ Below are the list of additional formats supported that differs from the origina
 | ------ | ---- | ----------- |
 | zstd | ZStandard compression | Write support for .zst and .tar.zst. Updating a .zst replaces its file, as with .gz and .xz |
 | lzip | Lzip decompression | |
+| lz4 | LZ4 decompression (.lz4, .tar.lz4) | Also the legacy format, as in Linux kernel images. Not files that need a dictionary |
+| asar | Electron application archives (.asar) | Files kept beside it in the .asar.unpacked folder are included, SHA-256 checked |
 | ACE | WinAce ACE 1.0 / 2.0 | Solid, self-extracting and encrypted (Blowfish) archives; .c00 volumes |
 
 
@@ -15,6 +17,7 @@ Below are the list of additional formats supported that differs from the origina
 
 | Format | Name | Notes |
 | ------ | ---- | ----------- |
+| SquashFS | SquashFS with LZ4 compression | 7-Zip reads the other compression methods |
 | exFAT | exFAT filesystem | Expecting raw partition files or block device |
 | FAT | FAT12 / FAT16 / FAT32 (.img, .ima, floppy images) | Write support. Long names (VFAT) with Windows-style 8.3 names. FAT partitions within images are not supported. |
 
@@ -56,6 +59,9 @@ Below are the list of additional formats supported that differs from the origina
 | RPGMV | RPG Maker MV / MZ encrypted files (.rpgmvp, .png_ ...) | Images decrypt by themselves; audio with a key found before, or asked |
 | DxArchive | WOLF RPG Editor (.wolf) and other DxLib games (.dxa) | Versions 1 to 4 and 6; usually no password needed, else asked. Not WOLF RPG Editor 3's version 8 |
 | XP3 | KiriKiri archives (.xp3), also inside a game's .exe | Files a game encrypts its own way come out as stored |
+| VPK | Valve Source engine packs (.vpk) | Versions 1 and 2. Open the _dir.vpk; the numbered files must be beside it. Not Titanfall's or Apex Legends' |
+| Quake pak | Quake, Quake II, Half-Life (.pak) and SiN | |
+| WAD | Doom engine (IWAD, PWAD) and Quake / Half-Life textures (WAD2, WAD3) | Maps, sprites and flats show as folders. Contents come out as stored |
 | BSA / BA2 | Bethesda archives, Morrowind to Starfield | BA2 textures get their DDS header back, as DirectXTex writes it |
 
 These already open as the formats they are made of: id Tech 3 `.pk3`, LÖVE `.love` and zip-based `.phar` (zip); Unity `.unitypackage` and `.ipk` (gzip, then the tar inside).

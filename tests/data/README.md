@@ -22,5 +22,14 @@ hold. The CHDs were made by MAME's `chdman` 0.276 (Debian `mame-tools`).
   at `-9`; `multi.txt.lz` is two members (its first 100000 bytes, then the
   rest with a 64 KiB dictionary) concatenated; `empty.lz` an empty file;
   `hello.tar.lz` a tar of `lzip-hello.txt` ("hello from a tar.lz").
+- `lz4/`: made by lz4 1.10 (Debian and Arch `lz4`) from `seq 1 30000`:
+  `seq.txt.lz4` as it comes, `options.txt.lz4` with `-9 --content-size -B4
+  -BD -BX`, `legacy.txt.lz4` with `-l`; `frames.txt.lz4` a frame of its first
+  100000 bytes, a skippable frame and a legacy one of the rest;
+  `empty.lz4`; `hello.tar.lz4` a tar of `lz4-hello.txt`. `tree-lz4.squashfs`
+  and `tree-lz4hc.squashfs`: `mksquashfs game/tree -comp lz4`, and `-Xhc`.
+- `asar/`: `asar pack app app.asar --unpack "*.node"` (`@electron/asar`
+  4.3.4) of `game/tree`, a link `tree/data/link` to `sub/text.txt`, an
+  executable `run.sh` and `native/addon.node`.
 - `zst/hello.txt.zst`: made by zstd 1.5.7 (`zstd -19`) from `hello.txt`
   ("hello from zstd"), the archive the .zst update tests start from.

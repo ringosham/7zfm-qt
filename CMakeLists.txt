@@ -54,6 +54,7 @@ list(REMOVE_ITEM Z7QT_CORE_SOURCES
   ${SEVENZIP_DIR}/CPP/7zip/Archive/Iso/IsoIn.cpp
   ${SEVENZIP_DIR}/CPP/7zip/Archive/Iso/IsoRegister.cpp
   ${SEVENZIP_DIR}/CPP/7zip/Archive/FatHandler.cpp
+  ${SEVENZIP_DIR}/CPP/7zip/Archive/SquashfsHandler.cpp
   ${SEVENZIP_DIR}/CPP/7zip/Archive/ZstdHandler.cpp)
 add_library(7zcore OBJECT
   ${Z7QT_CORE_SOURCES}
@@ -71,11 +72,17 @@ add_library(7zcore OBJECT
   src/formats/ZstdEncode.cpp
   src/formats/ExFatHandler.cpp
   src/formats/LzipHandler.cpp
+  src/formats/Lz4Handler.cpp
+  src/formats/SquashfsHandler.cpp
+  src/formats/AsarHandler.cpp
   src/formats/AceHandler.cpp
   src/formats/WinPathZip.cpp
   src/formats/UpxWrap.cpp
   src/formats/common/ItemArchive.cpp
   src/formats/game/GodotPck.cpp
+  src/formats/game/ValveVpk.cpp
+  src/formats/game/QuakePak.cpp
+  src/formats/game/DoomWad.cpp
   src/formats/game/RpaHandler.cpp
   src/formats/game/RpgMaker.cpp
   src/formats/game/Xp3Handler.cpp

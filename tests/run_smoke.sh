@@ -142,6 +142,47 @@ DESC="lzip: a damaged file is an error"
 python3 -I -c 'import sys; b = bytearray(open(sys.argv[1], "rb").read()); b[len(b) // 2] ^= 0x10; open(sys.argv[2], "wb").write(b)' "$SRC/tests/data/lzip/seq.txt.lz" lzip-bad.txt.lz
 check sh -c "rm -rf lzip-out; '$S' x lzip-bad.txt.lz lzip-out >/dev/null 2>&1; [ \$? -ne 0 ]"
 
+# LZ4 (src/formats/Lz4Handler.cpp), files made by lz4 1.10
+seq 1 30000 > lz4-seq.txt
+L4="$SRC/tests/data/lz4"
+rm -rf lz4-in && mkdir lz4-in && cp "$L4"/*.lz4 lz4-in/
+# a Linux kernel image is a legacy frame and its unpacked size
+(cat "$L4/legacy.txt.lz4"; printf '\000\000\000\002') > lz4-in/kernel.txt.lz4
+for f in seq options legacy kernel frames; do
+  DESC="LZ4: $f.txt.lz4 decompresses"
+  check sh -c "rm -rf lz4-out && '$S' x lz4-in/$f.txt.lz4 lz4-out >/dev/null && cmp -s lz4-out/$f.txt lz4-seq.txt"
+done
+DESC="LZ4: the size is shown when the frame has it"
+check sh -c "'$S' ls '$L4/options.txt.lz4' | cut -f2 | grep -qx \$(wc -c < lz4-seq.txt)"
+DESC="LZ4: an empty file decompresses"
+check sh -c "rm -rf lz4-out && '$S' x '$L4/empty.lz4' lz4-out >/dev/null && test -f lz4-out/empty && ! test -s lz4-out/empty"
+DESC="LZ4: damaged, cut and dictionary files are errors (CRC, unexpected end, unsupported)"
+python3 -I -c 'import sys
+b = open(sys.argv[1], "rb").read()
+d = bytearray(b); d[len(d) // 2] ^= 0x10; open("lz4-bad.lz4", "wb").write(d)
+open("lz4-cut.lz4", "wb").write(b[:len(b) // 2])
+# the header of a frame that needs dictionary 7
+open("lz4-dict.lz4", "wb").write(bytes.fromhex("04224d186550070000001a") + b[7:])
+d = bytearray(b); d[-1] ^= 1; open("lz4-crc.lz4", "wb").write(d)' "$L4/seq.txt.lz4"
+check sh -c "! '$S' t lz4-bad.lz4 >/dev/null 2>&1"
+check sh -c "'$S' t lz4-cut.lz4 2>&1 | grep -q 'result 5'"
+check sh -c "'$S' t lz4-crc.lz4 2>&1 | grep -q 'result 3'"
+check sh -c "'$S' t lz4-dict.lz4 2>&1 | grep -q 'result 1'"
+DESC="SquashFS: LZ4 blocks (mksquashfs -comp lz4, and -Xhc)"
+for f in lz4 lz4hc; do
+  check sh -c "rm -rf lz4-out && '$S' x '$L4/tree-$f.squashfs' lz4-out >/dev/null && diff -r '$SRC/tests/data/game/tree' lz4-out"
+done
+
+# Electron archives (src/formats/AsarHandler.cpp), packed by @electron/asar
+AS="$SRC/tests/data/asar"
+DESC="asar: extracts, with the file kept beside it, the link and the executable bit; SHA-256 checked"
+check sh -c "rm -rf asar-out && '$S' x '$AS/app.asar' asar-out >/dev/null && grep -qx native asar-out/native/addon.node && test -x asar-out/run.sh && ! test -x asar-out/tree/readme.txt && [ \"\$(readlink asar-out/tree/data/link)\" = sub/text.txt ] && rm asar-out/tree/data/link && diff -r '$SRC/tests/data/game/tree' asar-out/tree"
+DESC="asar: without its .unpacked folder, only that file is missing"
+check sh -c "mkdir -p asar-lone && cp '$AS/app.asar' asar-lone/ && '$S' t asar-lone/app.asar > asar.log 2>&1; grep -q 'native/addon.node: operation result 4' asar.log && grep -q 'errors: 1$' asar.log"
+DESC="asar: a changed byte fails its SHA-256"
+python3 -I -c 'import sys; b = bytearray(open(sys.argv[1], "rb").read()); b[-5] ^= 1; open("asar-bad.asar", "wb").write(b)' "$AS/app.asar"
+check sh -c "'$S' t asar-bad.asar 2>&1 | grep -q 'result 3'"
+
 # zip paths with '\' (src/formats/WinPathZip.cpp): folders, also when made
 # on Unix, where the panel says so and can keep them as names (its Revert;
 # CORE_SMOKE_KEEP_BACKSLASHES=1 here)
@@ -304,6 +345,17 @@ DESC="DxLib: an archive with a password extracts with it"
 check dx_tree "$G/dxlib-v2-password.wolf" wolfpass
 DESC="DxLib: an archive with a password doesn't open with a wrong one"
 check sh -c "! CORE_SMOKE_PASSWORD=wrong '$S' ls '$G/dxlib-v2-password.wolf' >/dev/null 2>&1"
+
+for f in valve1.vpk valve2_dir.vpk quake.pak sin.pak; do
+  DESC="Valve and id: $f extracts"
+  check same_tree "$G/$f"
+done
+DESC="Valve: a .vpk without its archives keeps what it has itself"
+check sh -c "mkdir -p '$T/v' && cp '$G/valve2_dir.vpk' '$T/v/' && '$S' t '$T/v/valve2_dir.vpk' > '$T/v.log' 2>&1; grep -q 'data/numbers.bin: operation result 4' '$T/v.log' && grep -q 'errors: 2$' '$T/v.log'"
+DESC="Doom: maps, sprites and flats are folders"
+check sh -c "rm -rf '$T/g' && '$S' x '$G/doom.wad' '$T/g' >/dev/null 2>&1 && cd '$T/g' && [ \"\$(find . -type f | LC_ALL=C sort | tr '\n' ' ')\" = './DEMO1 ./F_START/F1_START/STEP1 ./F_START/SKY ./MAP01/BEHAVIOR ./MAP01/LINEDEFS ./MAP01/THINGS ./MAP02/LINEDEFS ./MAP02/THINGS ./MAP03/TEXTMAP ./MAP03/ZNODES ./PLAYPAL ./S_START/STEP1 ./S_START/VILE[1 ' ] && grep -qx 'things 2' MAP02/THINGS && grep -qx 'a flat' F_START/F1_START/STEP1"
+DESC="Half-Life: a WAD3 lists its textures"
+check sh -c "'$S' cat '$G/halflife.wad' '{FENCE.mip' | grep -qx see-through"
 
 for f in kirikiri.xp3 kirikiri-plain.xp3 kirikiriz.xp3 kirikiri-game.exe; do
   DESC="KiriKiri: $f extracts"

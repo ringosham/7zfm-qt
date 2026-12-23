@@ -26,11 +26,12 @@ It uses upstream 7-Zip 26.06 unmodified, and as much of upstream's own GUI code 
 **Additional format support compared to standard 7-Zip**
 - In general, we support the following categories of formats:
     - exFAT
-    - lzip
+    - lzip, LZ4
     - Uncommon optical disc images: CHD, CSO, ISZ, MDS/MDF
     - Raw block device files in /dev
     - Common Windows setup files
-    - Common game engine archives (Unity, Unreal, Godot, etc.)
+    - Common game engine archives (Unity, Unreal, Godot, Source, Quake, Doom, etc.)
+    - Electron application archives
     - ACE archives
     - UPX packed executables
 - For an exhaustive list of supported formats, see [FORMATS.md](FORMATS.md)
@@ -122,13 +123,14 @@ We can then use upstream code unchanged for the original dialogs:
 - Link seams.
 
 **`src/formats`** holds additional format support (see `FORMATS.md`):
-- At root level, helpers for compressed tars (`TarCompound.cpp`) and support for exFAT, lzip and ACE.
+- At root level, helpers for compressed tars (`TarCompound.cpp`) and support for exFAT, lzip, LZ4, asar and ACE.
 - `common/ItemArchive.cpp`, the shared part of the formats that are a list of files.
 - `iso/`, upstream's ISO handler with update support (`IsoUpdate.cpp`). Files are added, deleted and renamed by appending new trees to the image, so boot records stay where they are. It also reads Rock Ridge over Joliet and follows Rock Ridge continuation areas.
 - `fat/`, upstream's FAT handler with update support (`FatUpdate.cpp`). Kept files stay in their clusters, and the FAT and directories are written again.
 - `game/`, decoders for archives from common game engines.
 - `installer/`, handlers for Inno Setup, InstallShield and ISSetup;
 - `disc/`, handlers for unusual optical disc images, such as CHD, CSO, ISZ and MDS/MDF.
+- `SquashfsHandler.cpp`, upstream's SquashFS handler with LZ4 added.
 - `ZstdHandler.cpp`, upstream's zstd handler with its update code built. Upstream doesn't ship the encoder, so `ZstdEncode.cpp` uses the system libzstd, for `.tar.zst` too.
 - `WinPathZip.cpp`, which handles `\` in zip files. In 99.9% of cases, this should be treated as a subdirectory, but we leave the option to treat that as the file name if the zip is made in UNIX-like environments. Upstream already treats backslashes as directories.
 - `UpxWrap.cpp`, which shows UPX-packed executables unpacked by the system's `upx`, when it is installed.
@@ -170,5 +172,7 @@ Some formats follow other projects and are also under their licenses:
 - `src/formats/AceHandler.cpp` is a port of acefile (Daniel Roethlisberger and contributors, BSD 2-clause license); see `src/formats/LICENSE.acefile`.
 - `src/formats/game/DxArchive.cpp` (WOLF RPG Editor's DxLib archives) follows GARbro (morkt, MIT license); see `src/formats/game/LICENSE.garbro`.
 - `src/formats/game/Oodle.cpp`, which decodes Unreal paks' Oodle blocks, is a port of oozextract (lvlvllvlvllvlvl and contributors, MIT license); see `src/formats/game/LICENSE.oozextract`.
+- `src/formats/game/ValveVpk.cpp` follows ValvePak (Rick and ValvePak contributors, MIT license); see `src/formats/game/LICENSE.valvepak`.
+- `src/formats/AsarHandler.cpp` follows Electron's asar (GitHub Inc., MIT license); see `src/formats/LICENSE.asar`.
 
 *As much as I want to make this CC0 because I didn't write any of it, the project is derived from 7-Zip. Hence it is bound by the same license.*

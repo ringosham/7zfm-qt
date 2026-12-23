@@ -4,6 +4,7 @@
 
 #include "Common/ComTry.h"
 #include "Common/StringConvert.h"
+#include "Common/UTFConvert.h"
 
 #include "Windows/PropVariantUtils.h"
 #include "Windows/TimeUtils.h"
@@ -17,6 +18,7 @@
 #include "C/7zCrc.h"
 #include "C/Alloc.h"
 #include "C/LzmaDec.h"
+#include "C/Sha256.h"
 
 #include <bzlib.h>
 #include <lz4.h>
@@ -40,7 +42,7 @@ UInt32 GetBe32(const Byte *p) { return ((UInt32)p[0] << 24) | ((UInt32)p[1] << 1
 // broken index
 static const UInt64 kMaxPieceSize = (UInt64)1 << 32;
 
-void CItem::AddPiece(UInt64 offset, UInt64 packSize, UInt64 size, Byte method, UInt64 aux, Byte stream)
+void CItem::AddPiece(UInt64 offset, UInt64 packSize, UInt64 size, Byte method, UInt64 aux, UInt32 stream)
 {
   CPiece p;
   p.Offset = offset;
@@ -77,6 +79,22 @@ const char *MethodName(Byte method)
     case kMethod_Bzip2: return "BZip2";
     default: return NULL;
   }
+}
+
+UString NameField(const Byte *p, size_t size, bool keepSlash)
+{
+  AString a;
+  a.SetFrom_CalcLen((const char *)p, (unsigned)size);
+  UString s;
+  if (!Check_UTF8_Buf(a, a.Len(), false) || !ConvertUTF8ToUnicode(a, s))
+  {
+    s.Empty();
+    for (unsigned i = 0; i < a.Len(); i++)
+      s += (wchar_t)(Byte)a[i];
+  }
+  if (!keepSlash)
+    s.Replace(L'/', L'_');
+  return s;
 }
 
 HRESULT ReadAt(IInStream *stream, UInt64 offset, void *data, size_t size)
@@ -329,7 +347,7 @@ Z7_COM7F_IMF(CItemStream::Read(void *data, UInt32 size, UInt32 *processedSize))
   IInStream *pieceStream = _arc->PieceStream(piece);
   if (!pieceStream && piece.Method != kMethod_Inline)
   {
-    Error = k_Hr_DataError;
+    Error = k_Hr_Unavailable;
     return E_FAIL;
   }
   if (piece.Method == kMethod_Stored)
@@ -469,6 +487,10 @@ Z7_COM7F_IMF(CHandlerBase::GetProperty(UInt32 index, PROPID propID, PROPVARIANT 
     case kpidMTime: if (item.MTime_Defined) prop = item.MTime; break;
     case kpidCRC: if (item.CheckType == kCheck_Crc32) prop = item.Check; break;
     case kpidEncrypted: if (item.Encrypted) prop = true; break;
+    // not in kProps: extraction asks for them, and they'd be empty columns
+    // for most formats
+    case kpidSymLink: if (!item.SymLink.IsEmpty()) prop = item.SymLink; break;
+    case kpidPosixAttrib: if (item.PosixAttrib != 0) prop = item.PosixAttrib; break;
     case kpidMethod:
       if (!item.Method.IsEmpty())
         prop = item.Method;
@@ -541,6 +563,8 @@ static Int32 OpResOf(HRESULT hr)
     return NExtract::NOperationResult::kUnsupportedMethod;
   if (hr == k_Hr_WrongPassword)
     return NExtract::NOperationResult::kWrongPassword;
+  if (hr == k_Hr_Unavailable)
+    return NExtract::NOperationResult::kUnavailable;
   return NExtract::NOperationResult::kDataError;
 }
 
@@ -595,6 +619,9 @@ Z7_COM7F_IMF(CHandlerBase::Extract(const UInt32 *indices, UInt32 numItems,
     spec->Init(this, &item, DataStream());
     UInt32 crc = CRC_INIT_VAL;
     uLong adler = adler32(0, NULL, 0);
+    CSha256 sha;
+    if (item.CheckType == kCheck_Sha256)
+      Sha256_Init(&sha);
     UInt64 got = 0;
     Int32 opRes = NExtract::NOperationResult::kOK;
     for (;;)
@@ -614,6 +641,8 @@ Z7_COM7F_IMF(CHandlerBase::Extract(const UInt32 *indices, UInt32 numItems,
         crc = CrcUpdate(crc, buf, n);
       else if (item.CheckType == kCheck_Adler32)
         adler = adler32(adler, buf, n);
+      else if (item.CheckType == kCheck_Sha256)
+        Sha256_Update(&sha, buf, n);
       if (outStream)
         RINOK(WriteStream(outStream, buf, n))
       got += n;
@@ -629,6 +658,13 @@ Z7_COM7F_IMF(CHandlerBase::Extract(const UInt32 *indices, UInt32 numItems,
         opRes = NExtract::NOperationResult::kCRCError;
       else if (item.CheckType == kCheck_Adler32 && (UInt32)adler != item.Check)
         opRes = NExtract::NOperationResult::kCRCError;
+      else if (item.CheckType == kCheck_Sha256)
+      {
+        Byte digest[SHA256_DIGEST_SIZE];
+        Sha256_Final(&sha, digest);
+        if (item.Sha256.Size() != sizeof(digest) || memcmp(digest, item.Sha256, sizeof(digest)) != 0)
+          opRes = NExtract::NOperationResult::kCRCError;
+      }
     }
     outStream.Release();
     RINOK(extractCallback->SetOperationResult(opRes))

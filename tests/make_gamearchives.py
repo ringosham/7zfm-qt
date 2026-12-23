@@ -1360,6 +1360,86 @@ def unreal_oodle(out):
         "%s  Game/%s\n" % (hashlib.sha256(f[4]).hexdigest(), f[0]) for f in files).encode())
 
 
+# ---------- Valve .vpk, Quake .pak, Doom and Half-Life .wad ----------
+
+def vpk(version, chunk_size=None):
+    """(the directory file, the archives beside it). With a chunk size, the
+    files' data is in archives; the first 100 bytes of each are preloaded"""
+    tree, data, chunks = b"", b"", []
+    exts = {}
+    for name, content in FILES:
+        folder, _, base = name.rpartition("/")
+        stem, _, ext = base.rpartition(".")
+        exts.setdefault(ext, {}).setdefault(folder or " ", []).append((stem, content))
+    for ext, folders in exts.items():
+        tree += ext.encode() + b"\0"
+        for folder, files in folders.items():
+            tree += folder.encode() + b"\0"
+            for stem, content in files:
+                pre, rest = (content[:100], content[100:]) if chunk_size else (b"", content)
+                index, offset = 0x7FFF, len(data)
+                if chunk_size and rest:
+                    if not chunks or len(chunks[-1]) + len(rest) > chunk_size:
+                        chunks.append(b"")
+                    index, offset = len(chunks) - 1, len(chunks[-1])
+                    chunks[-1] += rest
+                else:
+                    data += rest
+                tree += stem.encode() + b"\0" + struct.pack(
+                    "<IHHIIH", zlib.crc32(content), len(pre), index, offset, len(rest), 0xFFFF) + pre
+            tree += b"\0"
+        tree += b"\0"
+    tree += b"\0"
+    head = struct.pack("<III", 0x55AA1234, version, len(tree))
+    tail = b""
+    if version == 2:
+        # the MD5s of the tree, of the (empty) archive MD5s and of the file
+        md5s = hashlib.md5(tree).digest() + hashlib.md5(b"").digest()
+        head += struct.pack("<IIII", len(data), 0, 48, 0)
+        tail = md5s + hashlib.md5(head + tree + data + md5s).digest()
+    return head + tree + data + tail, chunks
+
+
+def quake_pak(magic=b"PACK", name_size=56):
+    body, directory = b"", b""
+    for name, content in FILES:
+        directory += name.encode().ljust(name_size, b"\0") + struct.pack("<II", 12 + len(body), len(content))
+        body += content
+    return magic + struct.pack("<II", 12 + len(body), len(directory)) + body + directory
+
+
+def doom_wad(magic, lumps):
+    body, directory = b"", b""
+    for name, content in lumps:
+        directory += struct.pack("<II8s", 12 + len(body), len(content), name.encode())
+        body += content
+    return magic + struct.pack("<II", len(lumps), 12 + len(body)) + body + directory
+
+
+def valve_id(out):
+    write(out, "valve1.vpk", vpk(1)[0])
+    directory, chunks = vpk(2, 8000)
+    write(out, "valve2_dir.vpk", directory)
+    for i, c in enumerate(chunks):
+        write(out, "valve2_%03d.vpk" % i, c)
+    write(out, "quake.pak", quake_pak())
+    write(out, "sin.pak", quake_pak(b"SPAK", 120))
+    write(out, "doom.wad", doom_wad(b"PWAD", [
+        ("PLAYPAL", b"palette"),
+        ("MAP01", b""), ("THINGS", b"things 1"), ("LINEDEFS", b"lines 1"), ("BEHAVIOR", b""),
+        ("MAP02", b""), ("THINGS", b"things 2"), ("LINEDEFS", b"lines 2"),
+        ("MAP03", b""), ("TEXTMAP", b"namespace"), ("ZNODES", b"nodes"), ("ENDMAP", b""),
+        ("S_START", b""), ("VILE[1", b"sprite"), ("STEP1", b"a sprite"), ("S_END", b""),
+        ("F_START", b""), ("F1_START", b""), ("STEP1", b"a flat"), ("F1_END", b""), ("SKY", b"sky"), ("F_END", b""),
+        ("DEMO1", b"demo")]))
+    lumps = [("WALL", 0x43, b"texture"), ("{FENCE", 0x43, b"see-through"), ("CONCHARS", 0x42, b"font")]
+    body, directory = b"", b""
+    for name, kind, content in lumps:
+        directory += struct.pack("<IIIBBH16s", 12 + len(body), len(content), len(content), kind, 0, 0, name.encode())
+        body += content
+    write(out, "halflife.wad", b"WAD3" + struct.pack("<II", len(lumps), 12 + len(body)) + body + directory)
+
+
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else "tests/data/game"
     os.makedirs(out, exist_ok=True)
@@ -1376,6 +1456,7 @@ def main():
     magiciso(out)
     unreal_oodle(out)
     dxlib(out)
+    valve_id(out)
 
 
 if __name__ == "__main__":

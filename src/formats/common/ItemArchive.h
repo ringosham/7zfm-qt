@@ -7,8 +7,8 @@
 // LZMA, bzip2), or bytes the handler holds itself (a header it rebuilt, a
 // prefix). Each item opens as a seekable stream (IInArchiveGetStream), so
 // an archive inside opens in place; a compressed piece is decoded whole
-// when the stream reaches it. Extract checks a CRC-32 or Adler-32 when the
-// index gives one.
+// when the stream reaches it. Extract checks a CRC-32, Adler-32 or SHA-256
+// when the index gives one.
 //
 // A handler with its own coding (a cipher, an XOR key, a method of its own)
 // overrides DecodePiece and/or TransformStored.
@@ -47,7 +47,8 @@ enum ECheck
 {
   kCheck_None,
   kCheck_Crc32,
-  kCheck_Adler32
+  kCheck_Adler32,
+  kCheck_Sha256       // CItem::Sha256
 };
 
 struct CPiece
@@ -56,7 +57,7 @@ struct CPiece
   UInt64 PackSize;
   UInt64 Size;        // unpacked
   Byte Method;
-  Byte Stream;        // 0: the data stream; n: the handler's _extraStreams[n - 1]
+  UInt32 Stream;      // 0: the data stream; n: the handler's _extraStreams[n - 1]
   UInt64 Aux;         // the handler's
 };
 
@@ -73,15 +74,18 @@ struct CItem
   FILETIME MTime;
   Byte CheckType;
   UInt32 Check;
+  CByteBuffer Sha256;
   AString Method;     // shown; if empty, the first piece's method
+  UString SymLink;    // a symbolic link's target, relative to its folder
+  UInt32 PosixAttrib; // st_mode; 0: the index doesn't say
   UInt64 Aux;         // the handler's
 
   CItem(): Size(0), PackSize(0), IsDir(false), Encrypted(false), MTime_Defined(false),
-      CheckType(kCheck_None), Check(0), Aux(0)
+      CheckType(kCheck_None), Check(0), PosixAttrib(0), Aux(0)
     { MTime.dwLowDateTime = MTime.dwHighDateTime = 0; }
 
   // adds a piece and counts it in Size and PackSize
-  void AddPiece(UInt64 offset, UInt64 packSize, UInt64 size, Byte method, UInt64 aux = 0, Byte stream = 0);
+  void AddPiece(UInt64 offset, UInt64 packSize, UInt64 size, Byte method, UInt64 aux = 0, UInt32 stream = 0);
   // a stored item: one piece
   void SetStored(UInt64 offset, UInt64 size) { Pieces.Clear(); Size = PackSize = 0; AddPiece(offset, size, size, kMethod_Stored); }
   void SetMTime_Unix(Int64 t);
@@ -91,6 +95,7 @@ struct CItem
 const HRESULT k_Hr_DataError = S_FALSE;
 const HRESULT k_Hr_Unsupported = E_NOTIMPL;
 const HRESULT k_Hr_WrongPassword = (HRESULT)0x8007FF01;
+const HRESULT k_Hr_Unavailable = (HRESULT)0x8007FF02;   // a file beside the archive is missing
 
 class CHandlerBase:
   public IInArchive,
@@ -144,6 +149,10 @@ UString GetArcName(IArchiveOpenCallback *callback);
 HRESULT OpenSiblingFile(IArchiveOpenCallback *callback, const UString &name, CMyComPtr<IInStream> &stream);
 // asks the opener for a password (S_FALSE: none given)
 HRESULT AskPassword(IArchiveOpenCallback *callback, UString &password);
+
+// a fixed-size name field, up to its NUL: UTF-8, or else as Latin-1; '/'
+// becomes '_' unless (keepSlash)
+UString NameField(const Byte *p, size_t size, bool keepSlash);
 
 UInt32 GetUi16(const Byte *p);
 UInt32 GetUi32(const Byte *p);

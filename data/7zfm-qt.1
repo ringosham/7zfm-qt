@@ -35,7 +35,7 @@ With no arguments, or with a
 it opens the file manager there: a folder, or an archive or image to browse.
 Without a path, each panel reopens the folder it showed last.
 A compressed tar (.tar.gz, .tar.bz2, .tar.xz, .tar.zst, .tar.Z, .tar.lzma,
-.tar.lz)
+\&.tar.lz, .tar.lz4)
 opens at the tar's contents rather than at the single .tar inside it.
 Disc images that upstream 7-Zip doesn't read open too: CUE/BIN, CCD/IMG,
 MDS/MDF, NRG, GDI, CDI and CHD show their tracks, data tracks as .iso and
@@ -43,7 +43,8 @@ audio tracks as .wav (one with only a data track opens at its files); CSO,
 ZSO, CISO and ISZ open at the image they hold, and ECM at its tracks; a zisofs
 file opens as the file it compresses. Testing a track image checks the
 error-detection code of every data sector.
-exFAT volumes and lzip files open as well, read only.
+exFAT volumes, lzip and LZ4 files and Electron's .asar archives open as well,
+read only.
 PowerISO DAA, gBurner GBI and MagicISO UIF images open at the image they hold.
 Files can be added to, deleted from and renamed in an existing ISO 9660 image
 (not one with a UDF file system); a bootable or hybrid image stays bootable.
@@ -51,7 +52,8 @@ The same goes for FAT12, FAT16 and FAT32 images, such as floppy images.
 ACE archives, Inno Setup and InstallShield installers (InstallShield 3's .z
 archives and disk sets, and single-file setup.exe too), and game archives
 (Unity, Unreal .pak, Godot .pck, Ren'Py .rpa, RPG Maker, WOLF RPG Editor
-.wolf, KiriKiri .xp3, Bethesda .bsa and .ba2) open read only too.
+\&.wolf, KiriKiri .xp3, Bethesda .bsa and .ba2, Valve .vpk, Quake .pak, Doom and
+Half-Life .wad) open read only too.
 With
 .BR upx (1)
 installed, an executable packed by UPX opens as the executable it unpacks to.
