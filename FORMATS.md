@@ -18,6 +18,7 @@ Below are the list of additional formats supported that differs from the origina
 | Format | Name | Notes |
 | ------ | ---- | ----------- |
 | SquashFS | SquashFS with LZ4 compression | 7-Zip reads the other compression methods |
+| EROFS | EROFS images (.erofs, .img), as in Android system partitions | LZ4, LZMA, Deflate and ZSTD compression. Not files kept on a second device |
 | exFAT | exFAT filesystem | Expecting raw partition files or block device |
 | FAT | FAT12 / FAT16 / FAT32 (.img, .ima, floppy images) | Write support. Long names (VFAT) with Windows-style 8.3 names. FAT partitions within images are not supported. |
 
@@ -25,6 +26,7 @@ Below are the list of additional formats supported that differs from the origina
 
 | Format | Name | Notes |
 | ------ | ---- | ----------- |
+| payload.bin | Android A/B update (payload.bin in an OTA zip) | Shows the partitions as images, SHA-256 checked. Full updates only: an incremental one needs the old partitions |
 | CHD | MAME CHD (Compressed Hunks of Data) | |
 | CSO | PlayStation Portable CSO (Compressed ISO) | |
 | ISZ | UltraISO ISZ (Inflated ISO) | |

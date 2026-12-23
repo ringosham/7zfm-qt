@@ -31,5 +31,16 @@ hold. The CHDs were made by MAME's `chdman` 0.276 (Debian `mame-tools`).
 - `asar/`: `asar pack app app.asar --unpack "*.node"` (`@electron/asar`
   4.3.4) of `game/tree`, a link `tree/data/link` to `sub/text.txt`, an
   executable `run.sh` and `native/addon.node`.
+- `erofs/`: made by mkfs.erofs 1.9.4 (Arch `erofs-utils`), then xz, of the
+  tree in `tree.tar.xz` (by `tar`, not from this reader): text, random data
+  and zeros, a sparse file, tails under a block, a link and a hard link.
+  `plain`; `chunks` `--chunksize=4096`; `lz4` `-zlz4hc -C16384
+  -Eztailpacking`; `lz4-old` `-zlz4hc -Elegacy-compress`; `lzma` `-zlzma
+  -C65536 -Efragments,dedupe`; `deflate` `-zdeflate -C8192`; `zstd` `-zzstd
+  -C65536 -Eall-fragments`; `extents` `-E48bit -zzstd -C65536`; `extfrag`
+  `-E48bit,fragments,dedupe -zlz4hc -C65536`; `metabox` `-m4096 -zlz4hc`;
+  `metabox48` `-E48bit,fragments -m4096 -zzstd -C65536`; `zdir` `--zD=1
+  -zlz4hc`. `lz4-ancient` is `lz4-old` with each cluster's padding moved
+  after its data by a script, as before Linux 5.4 (mkfs no longer writes it).
 - `zst/hello.txt.zst`: made by zstd 1.5.7 (`zstd -19`) from `hello.txt`
   ("hello from zstd"), the archive the .zst update tests start from.

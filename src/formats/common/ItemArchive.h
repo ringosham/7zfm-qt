@@ -11,7 +11,9 @@
 // when the index gives one.
 //
 // A handler with its own coding (a cipher, an XOR key, a method of its own)
-// overrides DecodePiece and/or TransformStored.
+// overrides DecodePiece and/or TransformStored. One whose items have long
+// maps (a file system) can leave Pieces empty, with Size and PackSize set,
+// and add them in LoadPieces when an item is read.
 
 #ifndef Z7QT_ITEM_ARCHIVE_H
 #define Z7QT_ITEM_ARCHIVE_H
@@ -32,6 +34,7 @@ enum EMethod
 {
   kMethod_Stored,
   kMethod_Inline,     // Offset is into CItem::Inline
+  kMethod_Zero,       // zeros: a hole
   kMethod_Zlib,
   kMethod_Deflate,    // raw
   kMethod_Lz4Block,
@@ -116,6 +119,16 @@ protected:
 
   virtual HRESULT Open2(IInStream *stream, IArchiveOpenCallback *callback) = 0;
   virtual void Close2() {}
+  // the item's pieces, if Open2 didn't add them: called before they are
+  // read. S_OK, or an error as from DecodePiece
+  virtual HRESULT LoadPieces(unsigned /* index */) { return S_OK; }
+  // the properties to list (the columns), and the values of those that
+  // CItem doesn't have
+  virtual void GetPropList(const Byte *&props, UInt32 &num) const;
+  virtual void GetMoreProp(const CItem & /* item */, PROPID /* propID */, NWindows::NCOM::CPropVariant & /* prop */) {}
+  // a stream of (item), which needs not be one of _items. For the
+  // handler's own use: it holds no reference to the handler
+  HRESULT CreateOwnStream(const CItem *item, CMyComPtr<IInStream> &stream);
 public:
   CHandlerBase(): _phySize(0), _errorFlags(0) {}
   virtual ~CHandlerBase() {}

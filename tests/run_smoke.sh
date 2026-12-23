@@ -183,6 +183,34 @@ DESC="asar: a changed byte fails its SHA-256"
 python3 -I -c 'import sys; b = bytearray(open(sys.argv[1], "rb").read()); b[-5] ^= 1; open("asar-bad.asar", "wb").write(b)' "$AS/app.asar"
 check sh -c "'$S' t asar-bad.asar 2>&1 | grep -q 'result 3'"
 
+# EROFS images (src/formats/ErofsHandler.cpp), made by mkfs.erofs: one for
+# each way of storing files
+mkdir -p erofs-in erofs-want
+xz -dc "$SRC/tests/data/erofs/tree.tar.xz" | tar -xf - -C erofs-want
+for f in plain chunks lz4 lz4-old lz4-ancient lzma deflate zstd extents extfrag metabox metabox48 zdir; do
+  xz -dc "$SRC/tests/data/erofs/$f.erofs.xz" > erofs-in/$f.erofs
+  DESC="EROFS: $f image extracts"
+  check sh -c "rm -rf erofs-out && '$S' x erofs-in/$f.erofs erofs-out >/dev/null && diff -r erofs-want erofs-out"
+done
+DESC="EROFS: the link, the hard link, the executable bit and the time are kept"
+check sh -c "[ \"\$(readlink erofs-out/dir/link)\" = sub/again.txt ] && test erofs-out/hello.txt -ef erofs-out/dir/hard && test -x erofs-out/hello.txt && ! test -x erofs-out/text.txt && [ \$(stat -c %Y erofs-out/text.txt) = 1772600767 ]"
+DESC="EROFS: damaged compressed data is an error"
+python3 -I -c 'b = bytearray(open("erofs-in/zstd.erofs", "rb").read())
+i = b.index(bytes.fromhex("28b52ffd")); b[i + 4] |= 8; open("erofs-bad.erofs", "wb").write(b)'
+check sh -c "'$S' t erofs-bad.erofs 2>&1 | grep -q 'result 2'"
+
+# Android updates (src/formats/AndroidPayload.cpp), by tests/make_payload.py
+mkdir -p payload
+python3 -I "$SRC/tests/make_payload.py" payload erofs-in/lz4.erofs
+DESC="payload.bin: partitions extract (stored, xz, bzip2, zeros, out of order, holes)"
+check sh -c "rm -rf payload-out && '$S' x payload/payload.bin payload-out >/dev/null && for n in boot system vbmeta vendor; do cmp payload-out/\$n.img payload/\$n.want || exit 1; done"
+DESC="payload.bin: an EROFS partition opens in place"
+check sh -c "'$S' cat payload/payload.bin vendor.img/dir/tail.txt | cmp - erofs-want/dir/tail.txt"
+DESC="payload.bin: a changed byte fails the partition's SHA-256"
+check sh -c "'$S' t payload/damaged.bin 2>&1 | grep -q 'boot.img: operation result 3'"
+DESC="payload.bin: an incremental update's patched partitions are unsupported, the others extract"
+check sh -c "rm -rf payload-out && '$S' x payload/delta.bin payload-out > payload.log 2>&1; grep -q 'system.img: operation result 1' payload.log && grep -q 'errors: 1$' payload.log && cmp payload-out/boot.img payload/boot.want"
+
 # zip paths with '\' (src/formats/WinPathZip.cpp): folders, also when made
 # on Unix, where the panel says so and can keep them as names (its Revert;
 # CORE_SMOKE_KEEP_BACKSLASHES=1 here)

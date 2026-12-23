@@ -43,8 +43,8 @@ audio tracks as .wav (one with only a data track opens at its files); CSO,
 ZSO, CISO and ISZ open at the image they hold, and ECM at its tracks; a zisofs
 file opens as the file it compresses. Testing a track image checks the
 error-detection code of every data sector.
-exFAT volumes, lzip and LZ4 files and Electron's .asar archives open as well,
-read only.
+exFAT volumes, EROFS images, lzip and LZ4 files, Electron's .asar archives and
+the payload.bin of Android updates open as well, read only.
 PowerISO DAA, gBurner GBI and MagicISO UIF images open at the image they hold.
 Files can be added to, deleted from and renamed in an existing ISO 9660 image
 (not one with a UDF file system); a bootable or hybrid image stays bootable.

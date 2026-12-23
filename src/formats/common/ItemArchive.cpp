@@ -68,6 +68,7 @@ const char *MethodName(Byte method)
   switch (method)
   {
     case kMethod_Stored:
+    case kMethod_Zero:
     case kMethod_Inline: return "Copy";
     case kMethod_Zlib: return "Deflate";
     case kMethod_Deflate: return "Deflate";
@@ -290,16 +291,29 @@ class CItemStream Z7_final:
   CMyComPtr<IInStream> _stream;
   CRecordVector<UInt64> _starts;   // of the pieces in the item
   UInt64 _pos;
-  int _cachedPiece;
-  CByteBuffer _cache;
+  // the last pieces decoded: an archive inside goes back and forth between
+  // its index and its data
+  struct CCached
+  {
+    int Piece;            // -1: none
+    UInt32 LastUse;
+    CByteBuffer Data;
+  };
+  enum { kNumCached = 8 };
+  static const size_t kMaxCached = (size_t)1 << 26;   // of all but the newest
+  CCached _cached[kNumCached];
+  UInt32 _useCount;
   CByteBuffer _packed;
+
+  HRESULT GetDecoded(unsigned index, IInStream *pieceStream, const Byte *&data);
 public:
   HRESULT Error;                    // a DecodePiece result, once it failed
 
-  void Init(CHandlerBase *arc, const CItem *item, IInStream *stream)
+  void Init(CHandlerBase *arc, const CItem *item, IInStream *stream, bool addRef = true)
   {
     _arc = arc;
-    _arcRef = arc;
+    if (addRef)
+      _arcRef = arc;
     _item = item;
     _stream = stream;
     UInt64 start = 0;
@@ -309,10 +323,67 @@ public:
       start += item->Pieces[i].Size;
     }
     _pos = 0;
-    _cachedPiece = -1;
+    _useCount = 0;
+    for (CCached &c: _cached)
+    {
+      c.Piece = -1;
+      c.LastUse = 0;
+    }
     Error = S_OK;
   }
 };
+
+// sets Error if it fails
+HRESULT CItemStream::GetDecoded(unsigned index, IInStream *pieceStream, const Byte *&data)
+{
+  CCached *slot = _cached;
+  size_t total = 0;
+  _useCount++;
+  for (CCached &c: _cached)
+  {
+    if (c.Piece == (int)index)
+    {
+      c.LastUse = _useCount;
+      data = c.Data;
+      return S_OK;
+    }
+    total += c.Data.Size();
+    if (c.LastUse < slot->LastUse)
+      slot = &c;
+  }
+  const CPiece &piece = _item->Pieces[index];
+  slot->Piece = -1;
+  if (piece.Size > kMaxPieceSize || piece.PackSize > kMaxPieceSize)
+  {
+    Error = k_Hr_DataError;
+    return E_FAIL;
+  }
+  if (total - slot->Data.Size() + piece.Size > kMaxCached)
+    for (CCached &c: _cached)
+    {
+      c.Piece = -1;
+      c.LastUse = 0;
+      c.Data.Free();
+    }
+  _packed.Alloc((size_t)piece.PackSize);
+  const HRESULT r = ReadAt(pieceStream, piece.Offset, _packed, (size_t)piece.PackSize);
+  if (r != S_OK)
+  {
+    Error = (r == S_FALSE) ? k_Hr_DataError : r;
+    return E_FAIL;
+  }
+  slot->Data.Alloc((size_t)piece.Size);
+  const HRESULT d = _arc->DecodePiece(*_item, piece, _packed, slot->Data);
+  if (d != S_OK)
+  {
+    Error = d;
+    return E_FAIL;
+  }
+  slot->Piece = (int)index;
+  slot->LastUse = _useCount;
+  data = slot->Data;
+  return S_OK;
+}
 
 Z7_COM7F_IMF(CItemStream::Read(void *data, UInt32 size, UInt32 *processedSize))
 {
@@ -345,21 +416,31 @@ Z7_COM7F_IMF(CItemStream::Read(void *data, UInt32 size, UInt32 *processedSize))
     size = (UInt32)rem;
 
   IInStream *pieceStream = _arc->PieceStream(piece);
-  if (!pieceStream && piece.Method != kMethod_Inline)
+  if (!pieceStream && piece.Method != kMethod_Inline && piece.Method != kMethod_Zero)
   {
     Error = k_Hr_Unavailable;
     return E_FAIL;
   }
   if (piece.Method == kMethod_Stored)
   {
-    RINOK(InStream_SeekSet(pieceStream, piece.Offset + inPiece))
     UInt32 got = 0;
-    RINOK(pieceStream->Read(data, size, &got))
+    HRESULT r = InStream_SeekSet(pieceStream, piece.Offset + inPiece);
+    if (r == S_OK)
+      r = pieceStream->Read(data, size, &got);
+    if (r != S_OK)
+    {
+      // a stream made here (CreateOwnStream) fails when its data is damaged
+      if (piece.Stream != 0)
+        Error = k_Hr_DataError;
+      return r;
+    }
     if (got == 0)
       return S_OK;
     _arc->TransformStored(*_item, lo, inPiece, (Byte *)data, got);
     size = got;
   }
+  else if (piece.Method == kMethod_Zero)
+    memset(data, 0, size);
   else if (piece.Method == kMethod_Inline)
   {
     if (piece.Offset + piece.Size > _item->Inline.Size())
@@ -371,31 +452,9 @@ Z7_COM7F_IMF(CItemStream::Read(void *data, UInt32 size, UInt32 *processedSize))
   }
   else
   {
-    if (_cachedPiece != (int)lo)
-    {
-      _cachedPiece = -1;
-      if (piece.Size > kMaxPieceSize || piece.PackSize > kMaxPieceSize)
-      {
-        Error = k_Hr_DataError;
-        return E_FAIL;
-      }
-      _packed.Alloc((size_t)piece.PackSize);
-      const HRESULT r = ReadAt(pieceStream, piece.Offset, _packed, (size_t)piece.PackSize);
-      if (r != S_OK)
-      {
-        Error = (r == S_FALSE) ? k_Hr_DataError : r;
-        return E_FAIL;
-      }
-      _cache.Alloc((size_t)piece.Size);
-      const HRESULT d = _arc->DecodePiece(*_item, piece, _packed, _cache);
-      if (d != S_OK)
-      {
-        Error = d;
-        return E_FAIL;
-      }
-      _cachedPiece = (int)lo;
-    }
-    memcpy(data, (const Byte *)_cache + (size_t)inPiece, size);
+    const Byte *decoded;
+    RINOK(GetDecoded(lo, pieceStream, decoded))
+    memcpy(data, decoded + (size_t)inPiece, size);
   }
   _pos += size;
   if (processedSize)
@@ -423,9 +482,20 @@ Z7_COM7F_IMF(CItemStream::Seek(Int64 offset, UInt32 seekOrigin, UInt64 *newPosit
 HRESULT CHandlerBase::GetItemStream(unsigned index, CMyComPtr<IInStream> &stream)
 {
   stream.Release();
+  RINOK(LoadPieces(index))
   CItemStream *s = new CItemStream;
   CMyComPtr<IInStream> ref = s;
   s->Init(this, &_items[index], DataStream());
+  stream = ref;
+  return S_OK;
+}
+
+HRESULT CHandlerBase::CreateOwnStream(const CItem *item, CMyComPtr<IInStream> &stream)
+{
+  stream.Release();
+  CItemStream *s = new CItemStream;
+  CMyComPtr<IInStream> ref = s;
+  s->Init(this, item, DataStream(), false);
   stream = ref;
   return S_OK;
 }
@@ -451,9 +521,34 @@ static const Byte kArcProps[] =
 
 // upstream's macros name the class CHandler
 #define CHandler CHandlerBase
-IMP_IInArchive_Props
 IMP_IInArchive_ArcProps
 #undef CHandler
+
+void CHandlerBase::GetPropList(const Byte *&props, UInt32 &num) const
+{
+  props = kProps;
+  num = Z7_ARRAY_SIZE(kProps);
+}
+
+Z7_COM7F_IMF(CHandlerBase::GetNumberOfProperties(UInt32 *numProps))
+{
+  const Byte *props;
+  GetPropList(props, *numProps);
+  return S_OK;
+}
+
+Z7_COM7F_IMF(CHandlerBase::GetPropertyInfo(UInt32 index, BSTR *name, PROPID *propID, VARTYPE *varType))
+{
+  const Byte *props;
+  UInt32 num;
+  GetPropList(props, num);
+  if (index >= num)
+    return E_INVALIDARG;
+  *propID = props[index];
+  *varType = k7z_PROPID_To_VARTYPE[props[index]];
+  *name = NULL;
+  return S_OK;
+}
 
 Z7_COM7F_IMF(CHandlerBase::GetArchiveProperty(PROPID propID, PROPVARIANT *value))
 {
@@ -466,6 +561,17 @@ Z7_COM7F_IMF(CHandlerBase::GetArchiveProperty(PROPID propID, PROPVARIANT *value)
     case kpidError: if (!_error.IsEmpty()) prop = _error; break;
     case kpidWarning: if (!_warning.IsEmpty()) prop = _warning; break;
     case kpidComment: if (!_comment.IsEmpty()) prop = _comment; break;
+    case kpidINode:
+    {
+      // extraction makes hard links of items with one inode if this says so
+      const Byte *props;
+      UInt32 num;
+      GetPropList(props, num);
+      for (UInt32 i = 0; i < num; i++)
+        if (props[i] == kpidINode)
+          prop = true;
+      break;
+    }
     default: break;
   }
   prop.Detach(value);
@@ -501,7 +607,7 @@ Z7_COM7F_IMF(CHandlerBase::GetProperty(UInt32 index, PROPID propID, PROPVARIANT 
           prop = s;
       }
       break;
-    default: break;
+    default: GetMoreProp(item, propID, prop); break;
   }
   prop.Detach(value);
   return S_OK;
@@ -551,7 +657,11 @@ Z7_COM7F_IMF(CHandlerBase::GetStream(UInt32 index, ISequentialInStream **stream)
   if (index >= _items.Size() || _items[index].IsDir)
     return S_FALSE;
   CMyComPtr<IInStream> s;
-  RINOK(GetItemStream(index, s))
+  const HRESULT res = GetItemStream(index, s);
+  // no stream: the opener extracts the item instead, and gets the reason
+  if (res == k_Hr_Unsupported || res == k_Hr_Unavailable)
+    return S_FALSE;
+  RINOK(res)
   *stream = s.Detach();
   return S_OK;
   COM_TRY_END
@@ -614,6 +724,18 @@ Z7_COM7F_IMF(CHandlerBase::Extract(const UInt32 *indices, UInt32 numItems,
       continue;
     }
     RINOK(extractCallback->PrepareOperation(askMode))
+    {
+      const HRESULT r = LoadPieces(index);
+      if (r != S_OK)
+      {
+        if (r != k_Hr_DataError && r != k_Hr_Unsupported && r != k_Hr_Unavailable)
+          return r;
+        done += item.Size;
+        outStream.Release();
+        RINOK(extractCallback->SetOperationResult(OpResOf(r)))
+        continue;
+      }
+    }
     CItemStream *spec = new CItemStream;
     CMyComPtr<IInStream> in = spec;
     spec->Init(this, &item, DataStream());

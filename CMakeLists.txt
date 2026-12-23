@@ -75,6 +75,8 @@ add_library(7zcore OBJECT
   src/formats/Lz4Handler.cpp
   src/formats/SquashfsHandler.cpp
   src/formats/AsarHandler.cpp
+  src/formats/ErofsHandler.cpp
+  src/formats/AndroidPayload.cpp
   src/formats/AceHandler.cpp
   src/formats/WinPathZip.cpp
   src/formats/UpxWrap.cpp

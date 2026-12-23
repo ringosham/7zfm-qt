@@ -123,7 +123,7 @@ We can then use upstream code unchanged for the original dialogs:
 - Link seams.
 
 **`src/formats`** holds additional format support (see `FORMATS.md`):
-- At root level, helpers for compressed tars (`TarCompound.cpp`) and support for exFAT, lzip, LZ4, asar and ACE.
+- At root level, helpers for compressed tars (`TarCompound.cpp`) and support for exFAT, EROFS, lzip, LZ4, asar, Android's payload.bin and ACE.
 - `common/ItemArchive.cpp`, the shared part of the formats that are a list of files.
 - `iso/`, upstream's ISO handler with update support (`IsoUpdate.cpp`). Files are added, deleted and renamed by appending new trees to the image, so boot records stay where they are. It also reads Rock Ridge over Joliet and follows Rock Ridge continuation areas.
 - `fat/`, upstream's FAT handler with update support (`FatUpdate.cpp`). Kept files stay in their clusters, and the FAT and directories are written again.
@@ -174,5 +174,6 @@ Some formats follow other projects and are also under their licenses:
 - `src/formats/game/Oodle.cpp`, which decodes Unreal paks' Oodle blocks, is a port of oozextract (lvlvllvlvllvlvl and contributors, MIT license); see `src/formats/game/LICENSE.oozextract`.
 - `src/formats/game/ValveVpk.cpp` follows ValvePak (Rick and ValvePak contributors, MIT license); see `src/formats/game/LICENSE.valvepak`.
 - `src/formats/AsarHandler.cpp` follows Electron's asar (GitHub Inc., MIT license); see `src/formats/LICENSE.asar`.
+- `src/formats/ErofsHandler.cpp` follows erofs-utils (Gao Xiang and contributors, used under its MIT license); see `src/formats/LICENSE.erofs-utils`.
 
 *As much as I want to make this CC0 because I didn't write any of it, the project is derived from 7-Zip. Hence it is bound by the same license.*
