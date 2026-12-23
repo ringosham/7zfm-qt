@@ -87,6 +87,11 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/%{name}.desktop
 %{_libexecdir}/thunar-archive-plugin/%{name}.tap
 
 %changelog
+* Wed Dec 23 2026 Ringo Sham <ringosham@gmail.com> - 0.8.2-1
+- Extracting a file larger than the free space asks first, instead of filling the disk and leaving a cut-off file.
+- Opening a file from an archive while the cache folder's disk is full shows an error; nothing happened before.
+- 7zfm-qt's own strings use Microsoft's terms in Chinese and other languages.
+
 * Thu Dec 10 2026 Ringo Sham <ringosham@gmail.com> - 0.8.1-1
 - Opening a file that can't be read, such as a block device without permission, shows the error once instead of twice.
 - With no display, or one that can't be reached, 7zfm-qt says so and exits instead of crashing in Qt.
