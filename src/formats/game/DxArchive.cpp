@@ -46,7 +46,6 @@
 
 #include "../common/ItemArchive.h"
 
-#include <iconv.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -115,43 +114,6 @@ static void KeyFromPassword(const AString &password, Byte *key)
 
 static void SetUi32(Byte *p, UInt32 v) { for (unsigned i = 0; i < 4; i++) p[i] = (Byte)(v >> (8 * i)); }
 
-// ---------- names ----------
-
-static UString FromCodePage(const AString &a, unsigned codePage)
-{
-  UString u;
-  if (codePage == 65001 && ConvertUTF8ToUnicode(a, u))
-    return u;
-  bool ascii = true;
-  for (unsigned i = 0; i < a.Len(); i++)
-    if ((Byte)a[i] >= 0x80)
-      ascii = false;
-  if (!ascii)
-  {
-    char cp[16];
-    snprintf(cp, sizeof(cp), "CP%u", codePage);
-    const iconv_t cd = iconv_open("UTF-8", cp);
-    if (cd != (iconv_t)-1)
-    {
-      CByteBuffer out((size_t)a.Len() * 4 + 4);
-      char *in = const_cast<char *>(a.Ptr());
-      size_t inLeft = a.Len();
-      char *o = (char *)(Byte *)out;
-      size_t outLeft = out.Size() - 1;
-      const size_t r = iconv(cd, &in, &inLeft, &o, &outLeft);
-      iconv_close(cd);
-      if (r != (size_t)-1 && inLeft == 0)
-      {
-        *o = 0;
-        AString utf((const char *)(const Byte *)out);
-        if (ConvertUTF8ToUnicode(utf, u))
-          return u;
-      }
-    }
-  }
-  return MultiByteToUnicodeString(a, CP_ACP);
-}
-
 // ---------- the index ----------
 
 static UInt64 Get(const Byte *p, bool wide) { return wide ? GetUi64(p) : GetUi32(p); }
@@ -198,7 +160,7 @@ bool CHandler::ReadIndex(const Byte *index, size_t size, unsigned version, UInt6
     AString name;
     if (!GetName(index, size, Get(index + e, wide), name))
       return false;
-    root += FromCodePage(name, codePage);
+    root += NItemArc::FromCodePage(name, codePage);
     root += L'/';
   }
   const unsigned entrySize = wide ? 0x40 : (version >= 2 ? 0x2C : 0x28);
@@ -231,7 +193,7 @@ bool CHandler::ReadIndex(const Byte *index, size_t size, unsigned version, UInt6
     if (!GetName(index, size, nameOffset, name))
       return false;
     CItem item;
-    item.Path = root + FromCodePage(name, codePage);
+    item.Path = root + NItemArc::FromCodePage(name, codePage);
     const UInt64 dataPos = base + offset;
     // the key runs from the data's offset, or from version 6 its size
     item.Aux = wide ? fileSize : dataPos;

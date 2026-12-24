@@ -167,6 +167,9 @@ HRESULT AskPassword(IArchiveOpenCallback *callback, UString &password);
 // becomes '_' unless (keepSlash)
 UString NameField(const Byte *p, size_t size, bool keepSlash);
 
+// text in a Windows code page (932: Shift-JIS), or as the locale has it
+UString FromCodePage(const AString &a, unsigned codePage);
+
 UInt32 GetUi16(const Byte *p);
 UInt32 GetUi32(const Byte *p);
 UInt64 GetUi64(const Byte *p);

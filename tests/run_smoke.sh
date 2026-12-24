@@ -211,6 +211,79 @@ check sh -c "'$S' t payload/damaged.bin 2>&1 | grep -q 'boot.img: operation resu
 DESC="payload.bin: an incremental update's patched partitions are unsupported, the others extract"
 check sh -c "rm -rf payload-out && '$S' x payload/delta.bin payload-out > payload.log 2>&1; grep -q 'system.img: operation result 1' payload.log && grep -q 'errors: 1$' payload.log && cmp payload-out/boot.img payload/boot.want"
 
+# GameCube and Wii discs (src/formats/disc/DiscGameCube.cpp, DiscNintendo.cpp):
+# containers by dolphin-tool and wit of the disc tests/make_gcdisc.py writes
+GC="$SRC/tests/data/gamecube"
+mkdir -p gcdisc
+python3 -I "$SRC/tests/make_gcdisc.py" gcdisc/gc.iso
+python3 -I "$SRC/tests/make_gcdisc.py" gcdisc/pad.iso pad
+cp "$GC"/*.rvz "$GC"/*.wia "$GC"/*.gcz gcdisc/
+for f in gc-purge.wia gc.wbfs; do xz -dc "$GC/$f.xz" > gcdisc/$f; done
+DESC="GameCube: a disc's files extract"
+check sh -c "rm -rf gc-out && '$S' x gcdisc/gc.iso gc-out >/dev/null && diff -r gcdisc/gc.iso.tree gc-out"
+# image() <file> <item>: the image a container holds, on stdout
+image() { CORE_SMOKE_FORMAT='*' "$S" cat "$1" "$2"; }
+for f in gc.rvz gc-bzip2.wia gc-purge.wia gc.gcz; do
+  DESC="GameCube: $f holds the same image, and opens at its files"
+  image gcdisc/$f "${f%.*}.iso" > gcdisc/out.iso || :
+  check cmp -s gcdisc/out.iso gcdisc/gc.iso
+  check sh -c "'$S' cat gcdisc/$f files/data/a.bin | cmp -s - gcdisc/gc.iso.tree/files/data/a.bin"
+done
+DESC="GameCube: an RVZ's packed padding is made again"
+image gcdisc/pad.rvz pad.iso > gcdisc/out.iso || :
+check cmp -s gcdisc/out.iso gcdisc/pad.iso
+DESC="WBFS: the image, in whole blocks; also split"
+image gcdisc/gc.wbfs gc.iso | head -c $(wc -c < gcdisc/gc.iso) > gcdisc/out.iso || :
+check cmp -s gcdisc/out.iso gcdisc/gc.iso
+mkdir -p gcdisc/split
+head -c 2500000 gcdisc/gc.wbfs > gcdisc/split/gc.wbfs
+rm -f gcdisc/split/gc.wbf1
+check sh -c "! '$S' t gcdisc/split/gc.wbfs >/dev/null 2>&1"
+tail -c +2500001 gcdisc/gc.wbfs > gcdisc/split/gc.wbf1
+check sh -c "'$S' cat gcdisc/split/gc.wbfs files/z/last.txt | cmp -s - gcdisc/gc.iso.tree/files/z/last.txt"
+# with changed bytes in the partition, so hashes that aren't the data's
+for f in wii.rvz wii.wia; do
+  DESC="Wii: $f gives the encrypted disc back (hashes, exceptions, padding)"
+  check sh -c "[ \"\$(CORE_SMOKE_FORMAT='*' '$S' cat gcdisc/$f wii.iso | sha256sum | cut -d' ' -f1)\" = 8cc3ad68928027938d49fae00c5591fcd483acd7b4c4ddebb2c10b989d943562 ]"
+done
+DESC="GCZ: a changed byte fails its block's checksum"
+python3 -I -c 'b = bytearray(open("gcdisc/gc.gcz", "rb").read()); b[-9] ^= 1; open("gcdisc/bad.gcz", "wb").write(b)'
+check sh -c "CORE_SMOKE_FORMAT='*' '$S' t gcdisc/bad.gcz 2>&1 | grep -q 'result 2'"
+
+# forensic images (src/formats/disc/DiscEwf.cpp), by libewf's tools
+EW="$SRC/tests/data/ewf"
+mkdir -p ewf ewf/part
+cp "$EW"/*.?01 ewf/
+for f in set.E01 set.E02 set.E03 set.E04 disk.raw; do xz -dc "$EW/$f.xz" > ewf/$f; done
+for f in disk.E01 set.E01 smart.s01; do
+  DESC="E01: $f holds the disk, and its MD5 is right"
+  image ewf/$f "${f%.*}.img" > ewf/out.raw || :
+  check cmp -s ewf/out.raw ewf/disk.raw
+  check sh -c "CORE_SMOKE_FORMAT='*' '$S' t ewf/$f >/dev/null 2>&1"
+done
+DESC="E01: opens at the disk's partition"
+check sh -c "'$S' ls ewf/disk.E01 | grep -q 'hello.txt'"
+DESC="E01: a missing file of the set is unavailable data"
+cp ewf/set.E01 ewf/set.E02 ewf/part/
+check sh -c "CORE_SMOKE_FORMAT='*' '$S' t ewf/part/set.E01 2>&1 | grep -q 'result 4'"
+DESC="E01: a damaged table is read from its copy; a damaged chunk and a wrong MD5 are errors"
+python3 -I -c '
+import struct, zlib
+d = open("ewf/disk.E01", "rb").read()
+def save(name, *at):
+    b = bytearray(d)
+    for i in at: b[i] ^= 1
+    return b
+t = d.index(b"table\0") + 76 + 24 + 8
+open("ewf/table.E01", "wb").write(save("table", t))
+open("ewf/tables.E01", "wb").write(save("tables", t, d.index(b"table2\0") + 76 + 24 + 8))
+h = d.index(b"hash\0") + 76
+b = save("md5", h); b[h + 32:h + 36] = struct.pack("<I", zlib.adler32(bytes(b[h:h + 32])))
+open("ewf/md5.E01", "wb").write(b)'
+check sh -c "CORE_SMOKE_FORMAT='*' '$S' t ewf/table.E01 >/dev/null 2>&1"
+check sh -c "CORE_SMOKE_FORMAT='*' '$S' t ewf/tables.E01 2>&1 | grep -q 'result 2'"
+check sh -c "CORE_SMOKE_FORMAT='*' '$S' t ewf/md5.E01 2>&1 | grep -q 'result 3'"
+
 # zip paths with '\' (src/formats/WinPathZip.cpp): folders, also when made
 # on Unix, where the panel says so and can keep them as names (its Revert;
 # CORE_SMOKE_KEEP_BACKSLASHES=1 here)

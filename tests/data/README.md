@@ -42,5 +42,16 @@ hold. The CHDs were made by MAME's `chdman` 0.276 (Debian `mame-tools`).
   `metabox48` `-E48bit,fragments -m4096 -zzstd -C65536`; `zdir` `--zD=1
   -zlz4hc`. `lz4-ancient` is `lz4-old` with each cluster's padding moved
   after its data by a script, as before Linux 5.4 (mkfs no longer writes it).
+- `gamecube/`: made by `dolphin-tool` 2503 and Wiimms ISO Tools 3.01a
+  (Debian `dolphin-emu`, `wit`) from the disc `make_gcdisc.py` writes:
+  `gc.rvz` (LZMA2, 32 KiB blocks), `gc-bzip2.wia`, `gc.gcz`, `gc-purge.wia`
+  and `gc.wbfs` (both xz-compressed here); `pad.rvz` (Zstandard, 128 KiB) of
+  its `pad` form. `wii.rvz` and `wii.wia` (LZMA) are a disc `wit` composed of
+  made-up files, fake signed, its partition moved to 0x50000 and some of its
+  bytes changed; the test has the SHA-256 of the image they were made from.
+- `ewf/`: a 3 MiB disk (`disk.raw`) with a FAT12 partition holding
+  `hello.txt` and `seq 1 20000`, by libewf 20140816 (Debian `ewf-tools`):
+  `disk.E01` (`ewfacquirestream -c best -d sha1`), `set.E01` to `.E04` (`-c
+  none -S 1048576`), `smart.s01` (`ewfexport`, SMART format).
 - `zst/hello.txt.zst`: made by zstd 1.5.7 (`zstd -19`) from `hello.txt`
   ("hello from zstd"), the archive the .zst update tests start from.

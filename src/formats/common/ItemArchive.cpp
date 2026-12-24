@@ -21,11 +21,13 @@
 #include "C/Sha256.h"
 
 #include <bzlib.h>
+#include <iconv.h>
 #include <lz4.h>
 #include <lz4frame.h>
 #include <zlib.h>
 #include <zstd.h>
 
+#include <stdio.h>
 #include <string.h>
 
 using namespace NWindows;
@@ -80,6 +82,41 @@ const char *MethodName(Byte method)
     case kMethod_Bzip2: return "BZip2";
     default: return NULL;
   }
+}
+
+UString FromCodePage(const AString &a, unsigned codePage)
+{
+  UString u;
+  if (codePage == 65001 && ConvertUTF8ToUnicode(a, u))
+    return u;
+  bool ascii = true;
+  for (unsigned i = 0; i < a.Len(); i++)
+    if ((Byte)a[i] >= 0x80)
+      ascii = false;
+  if (!ascii)
+  {
+    char cp[16];
+    snprintf(cp, sizeof(cp), "CP%u", codePage);
+    const iconv_t cd = iconv_open("UTF-8", cp);
+    if (cd != (iconv_t)-1)
+    {
+      CByteBuffer out((size_t)a.Len() * 4 + 4);
+      char *in = const_cast<char *>(a.Ptr());
+      size_t inLeft = a.Len();
+      char *o = (char *)(Byte *)out;
+      size_t outLeft = out.Size() - 1;
+      const size_t r = iconv(cd, &in, &inLeft, &o, &outLeft);
+      iconv_close(cd);
+      if (r != (size_t)-1 && inLeft == 0)
+      {
+        *o = 0;
+        AString utf((const char *)(const Byte *)out);
+        if (ConvertUTF8ToUnicode(utf, u))
+          return u;
+      }
+    }
+  }
+  return MultiByteToUnicodeString(a, CP_ACP);
 }
 
 UString NameField(const Byte *p, size_t size, bool keepSlash)

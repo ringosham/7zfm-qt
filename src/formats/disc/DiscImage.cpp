@@ -14,6 +14,9 @@
 #include "7zip/Compress/CopyCoder.h"
 #include "7zip/PropID.h"
 
+#include "C/Md5.h"
+#include "C/Sha1.h"
+
 #include <zlib.h>
 
 #include <stdio.h>
@@ -886,7 +889,31 @@ Z7_COM7F_IMF(CBlockStream::Seek(Int64 offset, UInt32 seekOrigin, UInt64 *newPosi
 }
 
 static const Byte kBlockProps[] = { kpidPath, kpidSize, kpidPackSize, kpidMethod };
-static const Byte kBlockArcProps[] = { kpidClusterSize };
+static const Byte kBlockArcProps[] = { kpidClusterSize, kpidComment };
+
+// passes on what it gets (to no stream too), and hashes it
+Z7_CLASS_IMP_NOQIB_1(CHashOutStream, ISequentialOutStream)
+public:
+  CMyComPtr<ISequentialOutStream> Stream;
+  bool UseMd5, UseSha1;
+  CMd5 Md5;
+  CSha1 Sha1;
+};
+
+Z7_COM7F_IMF(CHashOutStream::Write(const void *data, UInt32 size, UInt32 *processedSize))
+{
+  if (Stream)
+  {
+    RINOK(WriteStream(Stream, data, size))
+  }
+  if (UseMd5)
+    Md5_Update(&Md5, (const Byte *)data, size);
+  if (UseSha1)
+    Sha1_Update(&Sha1, (const Byte *)data, size);
+  if (processedSize)
+    *processedSize = size;
+  return S_OK;
+}
 
 Z7_COM7F_IMF(CBlockHandler::GetNumberOfProperties(UInt32 *numProps))
 {
@@ -945,6 +972,11 @@ Z7_COM7F_IMF(CBlockHandler::Close())
   _phySize = 0;
   _name.Empty();
   _dataError = false;
+  _comment.Empty();
+  _errorFlags = 0;
+  _unavailable = false;
+  _md5.Free();
+  _sha1.Free();
   _extras.Clear();
   return S_OK;
 }
@@ -963,6 +995,8 @@ Z7_COM7F_IMF(CBlockHandler::GetArchiveProperty(PROPID propID, PROPVARIANT *value
     case kpidPhySize: prop = _phySize; break;
     case kpidClusterSize: prop = _blockSize; break;
     case kpidMainSubfile: prop = (UInt32)0; break;
+    case kpidComment: if (!_comment.IsEmpty()) prop = _comment; break;
+    case kpidErrorFlags: if (_errorFlags != 0) prop = _errorFlags; break;
     default: break;
   }
   prop.Detach(value);
@@ -1074,15 +1108,42 @@ Z7_COM7F_IMF(CBlockHandler::Extract(const UInt32 *indices, UInt32 numItems,
   NCompress::CCopyCoderBase copyCoder;
   CMyComPtr2_Create<ICompressProgressInfo, CLocalProgress> lps;
   lps->Init(extractCallback, false);
-  const HRESULT res = copyCoder.Code(in, outStream, NULL, lps);
+  _unavailable = false;
+  CHashOutStream *hash = new CHashOutStream;
+  CMyComPtr<ISequentialOutStream> hashRef = hash;
+  hash->UseMd5 = _md5.Size() == MD5_DIGEST_SIZE;
+  hash->UseSha1 = _sha1.Size() == SHA1_DIGEST_SIZE;
+  Md5_Init(&hash->Md5);
+  Sha1_Init(&hash->Sha1);
+  hash->Stream = outStream;
+  const HRESULT res = copyCoder.Code(in, hashRef, NULL, lps);
   if (res != S_OK && res != S_FALSE)
     return res;
+  hash->Stream.Release();
   outStream.Release();
   Int32 opRes = NExtract::NOperationResult::kOK;
   if (spec->DataError)
-    opRes = NExtract::NOperationResult::kDataError;
+    opRes = _unavailable ?
+        NExtract::NOperationResult::kUnavailable :
+        NExtract::NOperationResult::kDataError;
   else if (copyCoder.TotalSize != _size)
     opRes = NExtract::NOperationResult::kUnexpectedEnd;
+  else
+  {
+    Byte digest[SHA1_DIGEST_SIZE];
+    if (hash->UseMd5)
+    {
+      Md5_Final(&hash->Md5, digest);
+      if (memcmp(digest, _md5, MD5_DIGEST_SIZE) != 0)
+        opRes = NExtract::NOperationResult::kCRCError;
+    }
+    if (hash->UseSha1)
+    {
+      Sha1_Final(&hash->Sha1, digest);
+      if (memcmp(digest, _sha1, SHA1_DIGEST_SIZE) != 0)
+        opRes = NExtract::NOperationResult::kCRCError;
+    }
+  }
   return extractCallback->SetOperationResult(opRes);
   COM_TRY_END
 }

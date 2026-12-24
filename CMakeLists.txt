@@ -110,6 +110,9 @@ add_library(7zcore OBJECT
   src/formats/disc/DiscChd.cpp
   src/formats/disc/DiscPowerIso.cpp
   src/formats/disc/DiscUif.cpp
+  src/formats/disc/DiscEwf.cpp
+  src/formats/disc/DiscNintendo.cpp
+  src/formats/disc/DiscGameCube.cpp
 )
 # Same defines as upstream 7zip_gcc.mak (formats linked statically, no
 # Z7_EXTERNAL_CODECS, RAR enabled).

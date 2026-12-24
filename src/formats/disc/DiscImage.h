@@ -198,6 +198,11 @@ protected:
   UString _name;          // the item's
   const char *_method;
   bool _dataError;
+  UString _comment;
+  UInt32 _errorFlags;     // kpv_ErrorFlags_*
+  bool _unavailable;      // set by ReadBlock with S_FALSE: a file is missing
+  CByteBuffer _md5;       // of the image, checked when it's read whole
+  CByteBuffer _sha1;
   // small files that go with the image (a .cue), held whole: items 1, 2 ...
   struct CExtra
   {
@@ -209,7 +214,8 @@ protected:
   virtual HRESULT Open2(IInStream *stream, IArchiveOpenCallback *callback) = 0;
   virtual void Close2() {}
 public:
-  CBlockHandler(): _size(0), _blockSize(0), _phySize(0), _method(NULL), _dataError(false) {}
+  CBlockHandler(): _size(0), _blockSize(0), _phySize(0), _method(NULL), _dataError(false),
+      _errorFlags(0), _unavailable(false) {}
   virtual ~CBlockHandler() {}
   // block (index) of the image, _blockSize bytes (less for the last one);
   // S_FALSE for data that doesn't decode

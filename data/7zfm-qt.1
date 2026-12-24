@@ -45,7 +45,9 @@ file opens as the file it compresses. Testing a track image checks the
 error-detection code of every data sector.
 exFAT volumes, EROFS images, lzip and LZ4 files, Electron's .asar archives and
 the payload.bin of Android updates open as well, read only.
-PowerISO DAA, gBurner GBI and MagicISO UIF images open at the image they hold.
+PowerISO DAA, gBurner GBI and MagicISO UIF images open at the image they hold,
+and so do forensic .E01 images, and GameCube and Wii discs in .rvz, .wia, .gcz
+and .wbfs files; a GameCube disc shows its files, a Wii disc is encrypted.
 Files can be added to, deleted from and renamed in an existing ISO 9660 image
 (not one with a UDF file system); a bootable or hybrid image stays bootable.
 The same goes for FAT12, FAT16 and FAT32 images, such as floppy images.

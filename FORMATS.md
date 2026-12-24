@@ -19,6 +19,7 @@ Below are the list of additional formats supported that differs from the origina
 | ------ | ---- | ----------- |
 | SquashFS | SquashFS with LZ4 compression | 7-Zip reads the other compression methods |
 | EROFS | EROFS images (.erofs, .img), as in Android system partitions | LZ4, LZMA, Deflate and ZSTD compression. Not files kept on a second device |
+| GameCube | GameCube discs (.iso, .gcm) | Not Wii discs, which are encrypted |
 | exFAT | exFAT filesystem | Expecting raw partition files or block device |
 | FAT | FAT12 / FAT16 / FAT32 (.img, .ima, floppy images) | Write support. Long names (VFAT) with Windows-style 8.3 names. FAT partitions within images are not supported. |
 
@@ -34,8 +35,12 @@ Below are the list of additional formats supported that differs from the origina
 | DAA | PowerISO DAA (Direct Access Archive) | Versions 0x100 and 0x110, split .partNN.daa volumes, password protected |
 | GBI | gBurner image | Same format as DAA, also split and password protected |
 | UIF | MagicISO UIF (Universal Image Format) | ISO images, and mixed-mode CD images (BIN/CUE, MDS, NRG) as the image file with its sheet. Also password protected |
-| CISO | GameCube / Wii compact ISO (.ciso) | Equivalent to CSO. Opens at the disc image; its GameCube / Wii file system isn't read |
-| CHD (GameCube / Wii) | GameCube / Wii discs in a CHD (chdman createdvd) | Equivalent to CHD. Opens at the disc image; its GameCube / Wii file system isn't read |
+| CISO | GameCube / Wii compact ISO (.ciso) | Equivalent to CSO. A GameCube disc opens at its files, a Wii disc at the image |
+| RVZ / WIA | Dolphin and Wiimms ISO Tools images (.rvz, .wia) | Same as above. Wii discs come out encrypted, as they were |
+| GCZ | Dolphin GCZ (.gcz) | Same as above |
+| WBFS | Wii Backup File System (.wbfs, .wbf1 ...) | Same as above. The image ends at the last block stored |
+| CHD (GameCube / Wii) | GameCube / Wii discs in a CHD (chdman createdvd) | Equivalent to CHD. A GameCube disc opens at its files, a Wii disc at the image |
+| E01 | EnCase / FTK Imager forensic images (.E01, .E02 ...) and SMART (.s01) | Opens at the disk's partitions. Chunk checksums, MD5 and SHA-1 checked. Not .Ex01 or .L01 |
 | ISO | Standard ISO 9660 | Write support while preserving bootable (Joliet/Rock Ridge). UDF not supported |
 
 
