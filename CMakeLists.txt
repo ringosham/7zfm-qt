@@ -113,6 +113,9 @@ add_library(7zcore OBJECT
   src/formats/disc/DiscEwf.cpp
   src/formats/disc/DiscNintendo.cpp
   src/formats/disc/DiscGameCube.cpp
+  src/formats/stuffit/StuffItHandler.cpp
+  src/formats/stuffit/SitCodecs.cpp
+  src/formats/stuffit/SitxCodecs.cpp
 )
 # Same defines as upstream 7zip_gcc.mak (formats linked statically, no
 # Z7_EXTERNAL_CODECS, RAR enabled).
@@ -122,6 +125,10 @@ target_compile_definitions(7zcore PUBLIC
   # 7zfm-qt: upstream's language files (src/core/LangUtils.cpp, data/lang)
   Z7_LANG)
 include(GNUInstallDirs)
+# StuffIt X's word list goes into the program as it is (.incbin)
+set_source_files_properties(src/formats/stuffit/SitxCodecs.cpp PROPERTIES
+  COMPILE_DEFINITIONS "Z7QT_SITX_ENGLISH_FILE=\"${CMAKE_CURRENT_SOURCE_DIR}/src/formats/stuffit/SitxEnglish.ppmd\""
+  OBJECT_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/formats/stuffit/SitxEnglish.ppmd)
 set_source_files_properties(src/core/LangUtils.cpp PROPERTIES COMPILE_DEFINITIONS
   "Z7QT_LANG_INSTALL_DIR=\"${CMAKE_INSTALL_FULL_DATADIR}/7zfm-qt/lang\";Z7QT_LANG_SOURCE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/data/lang\"")
 target_include_directories(7zcore PUBLIC

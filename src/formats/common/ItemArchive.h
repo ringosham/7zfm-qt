@@ -51,7 +51,8 @@ enum ECheck
   kCheck_None,
   kCheck_Crc32,
   kCheck_Adler32,
-  kCheck_Sha256       // CItem::Sha256
+  kCheck_Sha256,      // CItem::Sha256
+  kCheck_Crc16        // CRC-16/ARC
 };
 
 struct CPiece
@@ -122,6 +123,10 @@ protected:
   // the item's pieces, if Open2 didn't add them: called before they are
   // read. S_OK, or an error as from DecodePiece
   virtual HRESULT LoadPieces(unsigned /* index */) { return S_OK; }
+  // before items are extracted ((indices) is NULL: all): to ask for a
+  // password that wasn't needed to open. Not S_OK stops the extraction
+  virtual HRESULT BeforeExtract(const UInt32 * /* indices */, UInt32 /* numItems */,
+      IArchiveExtractCallback * /* callback */) { return S_OK; }
   // the properties to list (the columns), and the values of those that
   // CItem doesn't have
   virtual void GetPropList(const Byte *&props, UInt32 &num) const;
@@ -160,15 +165,20 @@ HRESULT GetStreamSize(IInStream *stream, UInt64 &size);
 UString GetArcName(IArchiveOpenCallback *callback);
 // a file next to the archive, by name (no stream if there is none)
 HRESULT OpenSiblingFile(IArchiveOpenCallback *callback, const UString &name, CMyComPtr<IInStream> &stream);
-// asks the opener for a password (S_FALSE: none given)
-HRESULT AskPassword(IArchiveOpenCallback *callback, UString &password);
+// asks the opener (or the extraction's callback) for a password (S_FALSE:
+// none given)
+HRESULT AskPassword(IUnknown *callback, UString &password);
 
 // a fixed-size name field, up to its NUL: UTF-8, or else as Latin-1; '/'
 // becomes '_' unless (keepSlash)
 UString NameField(const Byte *p, size_t size, bool keepSlash);
 
-// text in a Windows code page (932: Shift-JIS), or as the locale has it
+// text in a Windows code page (932: Shift-JIS, 10000: Mac Roman), or as the
+// locale has it
 UString FromCodePage(const AString &a, unsigned codePage);
+
+// CRC-16/ARC: starts at 0
+UInt32 Crc16Update(UInt32 crc, const Byte *data, size_t size);
 
 UInt32 GetUi16(const Byte *p);
 UInt32 GetUi32(const Byte *p);

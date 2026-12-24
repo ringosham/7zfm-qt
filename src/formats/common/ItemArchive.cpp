@@ -40,6 +40,27 @@ UInt32 GetUi32(const Byte *p) { return GetUi16(p) | (GetUi16(p + 2) << 16); }
 UInt64 GetUi64(const Byte *p) { return GetUi32(p) | ((UInt64)GetUi32(p + 4) << 32); }
 UInt32 GetBe32(const Byte *p) { return ((UInt32)p[0] << 24) | ((UInt32)p[1] << 16) | ((UInt32)p[2] << 8) | p[3]; }
 
+UInt32 Crc16Update(UInt32 crc, const Byte *data, size_t size)
+{
+  static const struct CTable
+  {
+    UInt16 T[256];
+    CTable()
+    {
+      for (unsigned i = 0; i < 256; i++)
+      {
+        unsigned r = i;
+        for (unsigned j = 0; j < 8; j++)
+          r = (r >> 1) ^ (0xA001 & (0 - (r & 1)));
+        T[i] = (UInt16)r;
+      }
+    }
+  } table;
+  for (size_t i = 0; i < size; i++)
+    crc = table.T[(crc ^ data[i]) & 0xFF] ^ (crc >> 8);
+  return crc;
+}
+
 // a piece decoded whole must fit in memory; anything claiming more is a
 // broken index
 static const UInt64 kMaxPieceSize = (UInt64)1 << 32;
@@ -96,7 +117,7 @@ UString FromCodePage(const AString &a, unsigned codePage)
   if (!ascii)
   {
     char cp[16];
-    snprintf(cp, sizeof(cp), "CP%u", codePage);
+    snprintf(cp, sizeof(cp), codePage == 10000 ? "MACINTOSH" : "CP%u", codePage);
     const iconv_t cd = iconv_open("UTF-8", cp);
     if (cd != (iconv_t)-1)
     {
@@ -183,7 +204,7 @@ HRESULT OpenSiblingFile(IArchiveOpenCallback *callback, const UString &name, CMy
   return S_OK;
 }
 
-HRESULT AskPassword(IArchiveOpenCallback *callback, UString &password)
+HRESULT AskPassword(IUnknown *callback, UString &password)
 {
   password.Empty();
   if (!callback)
@@ -628,7 +649,10 @@ Z7_COM7F_IMF(CHandlerBase::GetProperty(UInt32 index, PROPID propID, PROPVARIANT 
     case kpidSize: if (!item.IsDir) prop = item.Size; break;
     case kpidPackSize: if (!item.IsDir) prop = item.PackSize; break;
     case kpidMTime: if (item.MTime_Defined) prop = item.MTime; break;
-    case kpidCRC: if (item.CheckType == kCheck_Crc32) prop = item.Check; break;
+    case kpidCRC:
+      if (item.CheckType == kCheck_Crc32 || item.CheckType == kCheck_Crc16)
+        prop = item.Check;
+      break;
     case kpidEncrypted: if (item.Encrypted) prop = true; break;
     // not in kProps: extraction asks for them, and they'd be empty columns
     // for most formats
@@ -724,6 +748,7 @@ Z7_COM7F_IMF(CHandlerBase::Extract(const UInt32 *indices, UInt32 numItems,
     numItems = _items.Size();
   if (numItems == 0)
     return S_OK;
+  RINOK(BeforeExtract(allFilesMode ? NULL : indices, numItems, extractCallback))
   UInt64 totalSize = 0;
   for (UInt32 i = 0; i < numItems; i++)
   {
@@ -765,7 +790,7 @@ Z7_COM7F_IMF(CHandlerBase::Extract(const UInt32 *indices, UInt32 numItems,
       const HRESULT r = LoadPieces(index);
       if (r != S_OK)
       {
-        if (r != k_Hr_DataError && r != k_Hr_Unsupported && r != k_Hr_Unavailable)
+        if (r != k_Hr_DataError && r != k_Hr_Unsupported && r != k_Hr_Unavailable && r != k_Hr_WrongPassword)
           return r;
         done += item.Size;
         outStream.Release();
@@ -777,6 +802,7 @@ Z7_COM7F_IMF(CHandlerBase::Extract(const UInt32 *indices, UInt32 numItems,
     CMyComPtr<IInStream> in = spec;
     spec->Init(this, &item, DataStream());
     UInt32 crc = CRC_INIT_VAL;
+    UInt32 crc16 = 0;
     uLong adler = adler32(0, NULL, 0);
     CSha256 sha;
     if (item.CheckType == kCheck_Sha256)
@@ -798,6 +824,8 @@ Z7_COM7F_IMF(CHandlerBase::Extract(const UInt32 *indices, UInt32 numItems,
         break;
       if (item.CheckType == kCheck_Crc32)
         crc = CrcUpdate(crc, buf, n);
+      else if (item.CheckType == kCheck_Crc16)
+        crc16 = Crc16Update(crc16, buf, n);
       else if (item.CheckType == kCheck_Adler32)
         adler = adler32(adler, buf, n);
       else if (item.CheckType == kCheck_Sha256)
@@ -814,6 +842,8 @@ Z7_COM7F_IMF(CHandlerBase::Extract(const UInt32 *indices, UInt32 numItems,
       if (got != item.Size)
         opRes = NExtract::NOperationResult::kUnexpectedEnd;
       else if (item.CheckType == kCheck_Crc32 && CRC_GET_DIGEST(crc) != item.Check)
+        opRes = NExtract::NOperationResult::kCRCError;
+      else if (item.CheckType == kCheck_Crc16 && crc16 != item.Check)
         opRes = NExtract::NOperationResult::kCRCError;
       else if (item.CheckType == kCheck_Adler32 && (UInt32)adler != item.Check)
         opRes = NExtract::NOperationResult::kCRCError;

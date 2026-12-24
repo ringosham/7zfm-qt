@@ -11,6 +11,7 @@ Below are the list of additional formats supported that differs from the origina
 | lz4 | LZ4 decompression (.lz4, .tar.lz4) | Also the legacy format, as in Linux kernel images. Not files that need a dictionary |
 | asar | Electron application archives (.asar) | Files kept beside it in the .asar.unpacked folder are included, SHA-256 checked |
 | ACE | WinAce ACE 1.0 / 2.0 | Solid, self-extracting and encrypted (Blowfish) archives; .c00 volumes |
+| StuffIt | StuffIt 1.5 to 8 (.sit) and StuffIt X (.sitx), also self-extracting (.sea, .exe) and in MacBinary (.bin) or AppleSingle | A file's resource fork comes out as `._name` beside it, in AppleDouble form as macOS writes it. Password protected .sit. Not encrypted .sitx, .sitx with recovery data, or files StuffIt X recompressed as JPEG |
 
 
 ## Filesystems

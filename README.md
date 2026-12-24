@@ -130,6 +130,7 @@ We can then use upstream code unchanged for the original dialogs:
 - `game/`, decoders for archives from common game engines.
 - `installer/`, handlers for Inno Setup, InstallShield and ISSetup;
 - `disc/`, handlers for unusual optical disc images, such as CHD, CSO, ISZ, MDS/MDF, E01, and GameCube and Wii discs.
+- `stuffit/`, StuffIt .sit and .sitx archives.
 - `SquashfsHandler.cpp`, upstream's SquashFS handler with LZ4 added.
 - `ZstdHandler.cpp`, upstream's zstd handler with its update code built. Upstream doesn't ship the encoder, so `ZstdEncode.cpp` uses the system libzstd, for `.tar.zst` too.
 - `WinPathZip.cpp`, which handles `\` in zip files. In 99.9% of cases, this should be treated as a subdirectory, but we leave the option to treat that as the file name if the zip is made in UNIX-like environments. Upstream already treats backslashes as directories.
@@ -176,5 +177,6 @@ Some formats follow other projects and are also under their licenses:
 - `src/formats/AsarHandler.cpp` follows Electron's asar (GitHub Inc., MIT license); see `src/formats/LICENSE.asar`.
 - `src/formats/ErofsHandler.cpp` follows erofs-utils (Gao Xiang and contributors, used under its MIT license); see `src/formats/LICENSE.erofs-utils`.
 - `src/formats/disc/DiscNintendo.cpp` and `DiscGameCube.cpp` follow nod (Luke Street, used under its MIT license); see `src/formats/disc/LICENSE.nod`.
+- `src/formats/stuffit` follows XADMaster, The Unarchiver's library (MacPaw, LGPL-2.1-or-later); see `src/formats/stuffit/LICENSE.xadmaster`. `SitxEnglish.ppmd` is its StuffIt X word list.
 
 *As much as I want to make this CC0 because I didn't write any of it, the project is derived from 7-Zip. Hence it is bound by the same license.*

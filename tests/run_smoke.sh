@@ -723,6 +723,36 @@ for f in pass.ace pass-solid.ace; do
   check sh -c "! CORE_SMOKE_PASSWORD=wrong '$S' t '$AC/$f' >/dev/null 2>&1"
 done
 
+# StuffIt (src/formats/stuffit): see tests/data/stuffit/README.md
+SI="$SRC/tests/data/stuffit"
+# sit_files <dir>: the files are the samples' sources; for ._name, its fork
+sit_files() {
+  while read -r sum name; do
+    case "$name" in
+      ._*) got=$(tail -c +83 "$1/$name" | sha256sum) ;;
+      *) got=$(sha256sum < "$1/$name") ;;
+    esac
+    [ "${got%% *}" = "$sum" ] || return 1
+  done < "$SI/sources.sha256"
+}
+for f in classic.sit sit5.sit sitx.sitx; do
+  DESC="StuffIt: $f extracts, resource forks as ._name"
+  check sh -c "rm -rf '$T/s'; '$S' x '$SI/$f' '$T/s' >/dev/null 2>&1"
+  check sit_files "$T/s"
+done
+for f in classic-password.sit.bin sit5-password.sit; do
+  DESC="StuffIt: $f with its password"
+  check sh -c "rm -rf '$T/s'; CORE_SMOKE_PASSWORD=password '$S' x '$SI/$f' '$T/s' >/dev/null 2>&1"
+  check sit_files "$T/s"
+  DESC="StuffIt: $f with a wrong password fails"
+  check sh -c "! CORE_SMOKE_PASSWORD=wrong '$S' t '$SI/$f' >/dev/null 2>&1"
+done
+DESC="StuffIt: win2009.sitx: Iron and RC4 copy extract, the JPEG one is unsupported"
+check sh -c "'$S' t '$SI/win2009.sitx' 2>&1 | grep -q 'files: 3, errors: 1' && '$S' cat '$SI/win2009.sitx' sources/testfile.png | sha256sum | grep -q '^$(grep testfile.png "$SI/sources.sha256" | cut -d' ' -f1) '"
+seq 1 800 > "$T/seq"
+DESC="StuffIt: RLE, LZW, Huffman, LZMW, installer and StuffIt X Deflate"
+check sh -c "rm -rf '$T/s'; '$S' x '$SI/methods.sit' '$T/s' >/dev/null 2>&1 && '$S' x '$SI/deflate.sitx' '$T/s' >/dev/null 2>&1 && for f in rle lzw huffman lzmw installer deflate; do cmp -s '$T/seq' \"$T/s/\$f\" || exit 1; done"
+
 # UPX (src/formats/UpxWrap.cpp): only with upx installed
 if command -v upx >/dev/null 2>&1; then
   cp "$S" "$T/packed"
