@@ -89,6 +89,13 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/%{name}.desktop
 %{_libexecdir}/thunar-archive-plugin/%{name}.tap
 
 %changelog
+* Sun Dec 27 2026 Ringo Sham <ringosham@gmail.com> - 0.10.0-1
+- Btrfs volumes open, read only: zlib, LZO and ZSTD compression, with subvolumes and snapshots as folders. Data is checked against its checksums.
+- XFS volumes open, read only, versions 4 and 5.
+- ext4 volumes with encrypted folders open; they didn't before. The encrypted files are listed, but decryption is not supported.
+- LUKS encrypted volumes say that decryption is not supported.
+- An archive that opens with an error and an empty list shows the error at once.
+
 * Sun Dec 27 2026 Ringo Sham <ringosham@gmail.com> - 0.9.0-1
 - StuffIt archives open: .sit, .sitx and self-extracting ones, also with a password (.sit). Resource forks come out as ._name files.
 - LZ4 files, Electron's .asar, and SquashFS with LZ4 open.
