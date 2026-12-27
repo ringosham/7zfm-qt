@@ -7,10 +7,23 @@
 // handling the URLs. 7zfm-qt exports the same object, so a drop out of an
 // archive is a plain copy, as in 7zFM. Other drop targets still use the URLs.
 
+// The destination may be a network folder that Dolphin shows by its address
+// (smb://, sftp:// ...). KioFuseLocalPath gets a local path for it.
+
 #pragma once
 
 #include <QObject>
 #include <QString>
+
+class QUrl;
+
+// The path where KDE's kio-fuse shows (url), a folder; it is started if
+// needed. Waits for the server, with the window blocked: anything may have
+// happened to the caller's objects meanwhile. Empty: (error) says why not
+QString KioFuseLocalPath(const QUrl &url, QString &error);
+// has KDE's file managers list (url) again: they can't watch a network
+// folder, and kio-fuse doesn't tell them about new files
+void NotifyKdeFilesAdded(const QUrl &url);
 
 class DndExtract : public QObject
 {

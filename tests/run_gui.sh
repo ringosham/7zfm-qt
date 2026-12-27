@@ -208,6 +208,21 @@ if command -v dbus-run-session >/dev/null 2>&1; then
   check dbus-run-session -- sh -c 'timeout 60 "$@" >/dev/null 2>&1' sh "$APP" "$WORK/add/content.7z/content/" \
     --select drop.txt --action "dnd:$WORK/dnd" --keys "@wait,@wait" --screenshot "$WORK/d1.png"
   check grep -q dropped "$WORK/dnd/drop.txt"
+
+  # a network folder comes by its address: kio-fuse has a local path for it
+  N="$WORK/netdrop"
+  mkdir -p "$N/data/dbus-1/services" "$N/root/sub dir #1 50%"
+  printf '[D-BUS Service]\nName=org.kde.KIOFuse\nExec=%s\n' "$FAKE_KIOFUSE" > "$N/data/dbus-1/services/org.kde.KIOFuse.service"
+  netdrop() {
+    env XDG_DATA_HOME="$N/data" FAKE_KIOFUSE_ROOT="$N/root" dbus-run-session -- sh -c 'timeout 60 "$@" >/dev/null 2>&1' sh \
+      "$APP" "$WORK/add/content.7z/content/" --select drop.txt --action "dnd:$1" --keys "@wait,@wait" --screenshot "$2"
+  }
+  DESC="GUI: drop on a network folder (smb://) extracts there through kio-fuse"
+  check netdrop 'smb://server/share/sub dir %231 50%25' "$N/s1.png"
+  check grep -q dropped "$N/root/sub dir #1 50%/drop.txt"
+  DESC="GUI: drop on a network folder kio-fuse can't reach says so"
+  check netdrop 'smb://other/share' "$N/s2.png"
+  check grep -q 'failed to mount smb://other/share' "$N/s2.png.txt"
 else
   echo "SKIP: drag-out D-Bus check (no dbus-run-session)"
 fi

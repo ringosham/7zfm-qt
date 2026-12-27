@@ -2,7 +2,55 @@
 
 #include "DndExtract.h"
 
+#include <QApplication>
 #include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
+#include <QEventLoop>
+#include <QFileInfo>
+#include <QUrl>
+
+QString KioFuseLocalPath(const QUrl &url, QString &error)
+{
+  // long enough to type a password, which KDE asks for if it has none
+  const int kTimeoutMs = 120 * 1000;
+  QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.kde.KIOFuse"),
+      QStringLiteral("/org/kde/KIOFuse"), QStringLiteral("org.kde.KIOFuse.VFS"),
+      QStringLiteral("mountUrl"));
+  m.setArguments({url.toString(QUrl::FullyEncoded)});
+  QDBusPendingCallWatcher watcher(QDBusConnection::sessionBus().asyncCall(m, kTimeoutMs));
+  if (!watcher.isFinished())
+  {
+    QEventLoop loop;
+    QObject::connect(&watcher, &QDBusPendingCallWatcher::finished, &loop, &QEventLoop::quit);
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    loop.exec(QEventLoop::ExcludeUserInputEvents);
+    QApplication::restoreOverrideCursor();
+  }
+  const QDBusPendingReply<QString> reply = watcher;
+  if (reply.isError())
+  {
+    error = QStringLiteral("kio-fuse: ") + reply.error().message();
+    return QString();
+  }
+  const QString path = reply.value();
+  if (!path.startsWith(QLatin1Char('/')) || !QFileInfo(path).isDir())
+  {
+    error = QStringLiteral("kio-fuse: ") + path;
+    return QString();
+  }
+  return path;
+}
+
+void NotifyKdeFilesAdded(const QUrl &url)
+{
+  // as KIO's OrgKdeKDirNotifyInterface::emitFilesAdded
+  QDBusMessage m = QDBusMessage::createSignal(QStringLiteral("/"),
+      QStringLiteral("org.kde.KDirNotify"), QStringLiteral("FilesAdded"));
+  m.setArguments({url.toString()});
+  QDBusConnection::sessionBus().send(m);
+}
 
 DndExtract::DndExtract(QObject *parent): QObject(parent)
 {

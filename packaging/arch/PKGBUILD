@@ -14,6 +14,7 @@ makedepends_x86_64=('uasm')  # 7-Zip's assembly LZMA decoder
 checkdepends=('dbus' 'dosfstools' 'mtools' 'e2fsprogs' 'qemu-img' 'util-linux' 'xz')
 optdepends=('qt6-wayland: native Wayland windows'
             "qt6-translations: Qt's own dialogs and buttons in your language"
+            'kio-fuse: drag files to network folders in Dolphin'
             'upx: open UPX-packed executables'
             'xdg-utils: View (F3) with the default application')
 options=('!lto')

@@ -23,8 +23,12 @@ add_test(NAME core_smoke
           ${CMAKE_BINARY_DIR}/fixtures ${PROJECT_SOURCE_DIR})
 
 if(BUILD_GUI)
+  # stands in for KDE's kio-fuse, so that no server is needed
+  find_package(Qt6 6.5 REQUIRED COMPONENTS DBus)
+  add_executable(fake_kiofuse fake_kiofuse.cpp)
+  target_link_libraries(fake_kiofuse PRIVATE Qt6::DBus)
   add_test(NAME gui_offscreen
-    COMMAND env SEVENZZ=$<TARGET_FILE:7zz> ${CMAKE_CURRENT_SOURCE_DIR}/run_gui.sh $<TARGET_FILE:7zfm-qt>
+    COMMAND env SEVENZZ=$<TARGET_FILE:7zz> FAKE_KIOFUSE=$<TARGET_FILE:fake_kiofuse> ${CMAKE_CURRENT_SOURCE_DIR}/run_gui.sh $<TARGET_FILE:7zfm-qt>
             ${CMAKE_BINARY_DIR}/fixtures ${PROJECT_SOURCE_DIR} ${CMAKE_BINARY_DIR}/gui-test)
 endif()
 

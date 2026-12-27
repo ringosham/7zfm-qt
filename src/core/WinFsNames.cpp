@@ -89,6 +89,12 @@ bool Z7Qt_IsWindowsFileSystem(const FString &pathIn)
   for (const char *t : kTypes)
     if (bestType == t)
       return true;
+  // an SMB share through KDE's kio-fuse: .../kio-fuse-XXXXXX/smb/server/share
+  const size_t slash = bestMount.rfind('/');
+  if (bestType.compare(0, 4, "fuse") == 0 && slash != std::string::npos
+      && bestMount.compare(slash + 1, 9, "kio-fuse-") == 0
+      && IsUnder(real, bestMount + "/smb"))
+    return true;
   return false;
 }
 

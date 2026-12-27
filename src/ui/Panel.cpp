@@ -2121,16 +2121,37 @@ void Panel::CopyDraggedFilesTo(const QString &dest)
   }
   // KIO passes a local path, or a URL for other destinations
   QString dir = dest;
+  QUrl network;
   if (!dir.startsWith(QLatin1Char('/')))
   {
     const QUrl url(dest);
-    if (!url.isLocalFile())
+    if (url.isLocalFile())
+      dir = url.toLocalFile();
+    else
     {
-      MessageBox_Error(LangString(IDS_OPERATION_IS_NOT_SUPPORTED) + L"\n" + ToU(dest));
-      return;
+      // a network folder, shown by its address
+      const QPointer<Panel> self(this);
+      QString error;
+      dir = url.isValid() && !url.scheme().isEmpty() ? KioFuseLocalPath(url, error) : QString();
+      if (!self)
+        return;
+      if (dir.isEmpty())
+      {
+        UString s = LangString(IDS_OPERATION_IS_NOT_SUPPORTED) + L"\n" + ToU(dest);
+        if (!error.isEmpty())
+          s += L"\n\n" + ToU(error);
+        MessageBox_Error(s);
+        return;
+      }
+      network = url;
     }
-    dir = url.toLocalFile();
   }
+  // when the copy is over, whatever came of it
+  struct CNotify
+  {
+    const QUrl &Url;
+    ~CNotify() { if (!Url.isEmpty()) NotifyKdeFilesAdded(Url); }
+  } notify = {network};
   CCopyToOptions options;
   options.folder = ToU(dir);
   NName::NormalizeDirPathPrefix(options.folder);
