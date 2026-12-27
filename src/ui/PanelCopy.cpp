@@ -164,6 +164,7 @@ HRESULT Panel::CopyTo(CCopyToOptions &options,
   extracter.options = &options;
   extracter.ExtractCallbackSpec->ProgressDialog = &extracter;
   extracter.CompressingMode = false;
+  extracter.WaitMode = options.waitMode;
 
   extracter.ExtractCallbackSpec->StreamMode = options.streamMode;
 
@@ -228,7 +229,12 @@ HRESULT Panel::CopyTo(CCopyToOptions &options,
   extracter.ExtractCallbackSpec->PasswordIsDefined = usePassword;
   extracter.ExtractCallbackSpec->Password = password;
 
-  RINOK(extracter.Create(title, NULL))
+  if (options.syncPtr)
+    *options.syncPtr = &extracter.Sync;
+  const HRESULT createRes = extracter.Create(title, NULL);
+  if (options.syncPtr)
+    *options.syncPtr = NULL;
+  RINOK(createRes)
 
   if (messages)
     *messages = extracter.Sync.Messages;

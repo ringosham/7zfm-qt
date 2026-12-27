@@ -66,6 +66,7 @@
 #include <QHeaderView>
 #include <QInputDialog>
 #include <QKeyEvent>
+#include <QLibraryInfo>
 #include <QLineEdit>
 #include <QListView>
 #include <QMenu>
@@ -77,6 +78,7 @@
 #include <QTreeView>
 #include <QUrl>
 #include <QVBoxLayout>
+#include <QVersionNumber>
 
 #include <dlfcn.h>
 
@@ -1888,6 +1890,9 @@ public:
 protected:
   QVariant retrieveData(const QString &format, QMetaType type) const override
   {
+    // Qt (6.12) offers this for the URLs by itself, and asks for them next
+    if (_panel && format == QLatin1String("application/vnd.portal.filetransfer"))
+      _panel->DragPortalRequested();
     if (_lazy.contains(format))
       return _panel ? _panel->DragFileData(format) : QVariant();
     return QMimeData::retrieveData(format, type);
@@ -1976,6 +1981,29 @@ static RegisterSpyFunc SpyRegistrar()
 
 static bool g_watchingDragSignals;
 static bool g_waylandDropPerformed;
+static CProgressSync *g_dragSync;   // the extraction that a drag waits for
+
+// Whether the drag is over a window of ours: then it's Qt and our own widgets
+// that ask for the data, not another program.
+class CDragOverSelf : public QObject
+{
+public:
+  static bool Over;
+  CDragOverSelf() { Over = true; qApp->installEventFilter(this); }
+  ~CDragOverSelf() override { qApp->removeEventFilter(this); }
+  bool eventFilter(QObject *obj, QEvent *ev) override
+  {
+    if (obj->isWindowType())
+    {
+      if (ev->type() == QEvent::DragEnter || ev->type() == QEvent::DragMove)
+        Over = true;
+      else if (ev->type() == QEvent::DragLeave)
+        Over = false;
+    }
+    return false;
+  }
+};
+bool CDragOverSelf::Over;
 
 // the spy gets the signal index, which counts only the signals
 static QMetaMethod SignalByIndex(const QMetaObject *mo, int signalIndex)
@@ -1995,6 +2023,24 @@ static void WatchDragSignals(QObject *sender, int signalIndex, void **argv)
   // dndDropped(bool accepted, Qt::DropAction action)
   if (m.name() == "dndDropped" && argv && argv[1] && *static_cast<bool *>(argv[1]))
     g_waylandDropPerformed = true;
+  // let go where nothing takes it: the files aren't needed any more
+  else if (m.name() == "cancelled" && g_dragSync)
+    g_dragSync->Set_Stopped(true);
+}
+
+// Wayland: Thunar, Nemo and Caja (GTK 3) read the URLs when the drag enters
+// their window and don't ask again after the drop, so the files must be there
+// by then. Dolphin reads them too, but calls DndExtract on a drop: it gets no
+// files early. Qt 6.12 tells them apart: Qt's programs ask through the portal
+// that it offers. With an older Qt, it is Dolphin if this is KDE's desktop.
+bool Panel::HoverNeedsFiles() const
+{
+  if (!_inDrag || CDragOverSelf::Over || _dragPortalRequest || !g_watchingDragSignals
+      || !QGuiApplication::platformName().startsWith(QLatin1String("wayland")))
+    return false;
+  static const bool canTell = QLibraryInfo::version() >= QVersionNumber(6, 12)
+      || !qEnvironmentVariable("XDG_CURRENT_DESKTOP").contains(QLatin1String("KDE"));
+  return canTell;
 }
 
 bool Panel::DropHasHappened() const
@@ -2031,9 +2077,17 @@ bool Panel::DropHasHappened() const
 QVariant Panel::DragFileData(const QString &format)
 {
   // the files must exist once the drop reads the URLs
-  if (DropHasHappened() && _dragFiles.IsEmpty() && !_dragExtracting)
+  const bool dropped = DropHasHappened();
+  const bool hover = !dropped && HoverNeedsFiles();
+  _dragPortalRequest = false;
+  if (hover && (_dragExtracting || _dragExtractFailed))
+    return QVariant();
+  if ((dropped || hover) && _dragFiles.IsEmpty() && !_dragExtracting)
     if (!ExtractDragItemsToTemp())
+    {
+      _dragExtractFailed = true;
       return QVariant();
+    }
   if (format == QLatin1String("text/uri-list"))
   {
     QVariantList list;
@@ -2054,6 +2108,10 @@ bool Panel::ExtractDragItemsToTemp()
   CCopyToOptions options;
   options.folder = dir;
   options.showErrorMessages = true;
+  // the window would take the focus, which closes a menu that the target
+  // shows on the drop (PCManFM-Qt)
+  options.waitMode = true;
+  options.syncPtr = &g_dragSync;
   bool usePassword = false;
   UString password;
   if (!_parentFolders.isEmpty())
@@ -2100,7 +2158,12 @@ void Panel::StartDrag()
   if (watch)
     watch(&spy);
   _inDrag = true;
-  drag->exec(Qt::CopyAction, Qt::CopyAction);
+  _dragExtractFailed = false;
+  _dragPortalRequest = false;
+  {
+    CDragOverSelf overSelf;
+    drag->exec(Qt::CopyAction, Qt::CopyAction);
+  }
   _inDrag = false;
   if (watch)
     watch(nullptr);

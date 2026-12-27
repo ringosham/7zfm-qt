@@ -66,6 +66,8 @@ struct CFolderLink: public CTempFileInfo
 
 class CVirtFileSystem;
 
+class CProgressSync;
+
 // upstream CCopyToOptions
 struct CCopyToOptions
 {
@@ -75,6 +77,9 @@ struct CCopyToOptions
   bool includeAltStreams = true;
   bool replaceAltStreamChars = false;
   bool showErrorMessages = false;
+
+  bool waitMode = false;            // no progress window for the first 0.5 s
+  CProgressSync **syncPtr = NULL;   // set while it runs: to stop it
 
   UString folder;
   UStringVector hashMethods;
@@ -289,9 +294,12 @@ private:
   // Drag out of an archive. Like 7zFM, nothing is extracted when the drag
   // starts: KDE file managers call DndExtract on the drop and the items are
   // extracted straight to the destination; other targets get temp-folder
-  // URLs, filled once the drop asks for them (DragFileData).
+  // URLs, filled once the drop asks for them, or earlier for those that
+  // don't ask again after it (DragFileData, HoverNeedsFiles).
   friend class DragMimeData;
   QVariant DragFileData(const QString &format);
+  void DragPortalRequested() { _dragPortalRequest = true; }
+  bool HoverNeedsFiles() const;
   bool DropHasHappened() const;
   bool ExtractDragItemsToTemp();
   void CopyDraggedFilesTo(const QString &dest);
@@ -302,6 +310,8 @@ private:
   QList<QUrl> _dragUrls;        // where the items are, or will be once extracted
   UStringVector _dragFiles;     // the temp copies, once extracted
   bool _dragExtracting = false;
+  bool _dragExtractFailed = false;      // in this drag: not tried again on hover
+  bool _dragPortalRequest = false;      // the next request is the portal's
   bool _inDrag = false;
   QStringList _pendingDrops;    // drops reported while QDrag::exec still runs
 

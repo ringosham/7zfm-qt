@@ -156,7 +156,10 @@ We can then use upstream code unchanged for the original dialogs:
 - **Language** follows the desktop's language, or the locale if unknown. You can override this in Options > Language. Translations come from 7-Zip's own translations in `data/lang`. Translations for some of Qt's buttons and dialogs come from Qt's own. 7zfm-qt's own strings are in `data/lang/7zfm-qt`, mostly machine-translated.
 - **Not applicable on Linux:** NTFS alternate streams, security descriptors, Mark-of-the-Web, large pages, junctions and WSL links. These are not implemented.
 - **View and Edit** with no program set in Options > Editor: F3 opens the file's default application and F4 the desktop's default text editor. Upstream uses Notepad for both.
-- **Drag and drop** to extract works with Dolphin, Thunar, Nemo, Caja and PCManFM-Qt, network folders included. It doesn't work with Nautilus or the GTK PCManFM. For Dolphin's network folders (`smb://`, `sftp://`), install `kio-fuse`; files extracted to `smb://` get the current date.
+- **Drag and drop** to extract works with Dolphin, Thunar, Nemo, Caja and PCManFM-Qt, network folders included. It doesn't work with Nautilus, or with the GTK PCManFM on X11.
+    - On Wayland, Thunar, Nemo and Caja need the files before you drop them, so extraction starts when the drag enters their window. Hold on until it's done.
+    - On Wayland, PCManFM-Qt only takes what extracts within a second.
+    - For Dolphin's network folders (`smb://`, `sftp://`), install `kio-fuse`; files extracted to `smb://` get the current date.
 
 ## License
 
