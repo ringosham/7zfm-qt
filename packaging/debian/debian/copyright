@@ -96,6 +96,37 @@ Copyright: 2017-2026 Daniel Roethlisberger and contributors (acefile)
 License: BSD-2-clause
 Comment: a port of acefile; the full notice is src/formats/LICENSE.acefile
 
+Files: src/formats/AsarHandler.cpp
+Copyright: 2014 GitHub Inc. (Electron's asar)
+License: Expat
+Comment: follows asar; the full notice is src/formats/LICENSE.asar
+
+Files: src/formats/ErofsHandler.cpp
+Copyright: 2018-2020 HUAWEI, Inc.
+           2008-2020 OPPO Mobile Comm Corp., Ltd.
+           2020 Gao Xiang and the other erofs-utils contributors
+License: Expat
+Comment: follows erofs-utils, used under its MIT license; the full notice is
+ src/formats/LICENSE.erofs-utils
+
+Files: src/formats/disc/DiscNintendo.cpp src/formats/disc/DiscGameCube.cpp
+Copyright: 2021 Luke Street (nod)
+License: Expat
+Comment: follows nod, used under its MIT license; the full notice is
+ src/formats/disc/LICENSE.nod
+
+Files: src/formats/game/ValveVpk.cpp
+Copyright: 2008 Rick
+           2016 ValvePak Contributors
+License: Expat
+Comment: follows ValvePak; the full notice is src/formats/game/LICENSE.valvepak
+
+Files: src/formats/stuffit/*
+Copyright: 2017-present MacPaw Way Ltd. (XADMaster)
+License: LGPL-2.1+
+Comment: follows XADMaster; the full notice is
+ src/formats/stuffit/LICENSE.xadmaster
+
 Files: external/7zip/C/Xxh64.c
 Copyright: 2012-2021 Yann Collet
            2023-2026 Igor Pavlov

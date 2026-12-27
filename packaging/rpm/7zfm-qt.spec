@@ -8,7 +8,7 @@ Name:           7zfm-qt
 Version:        %{z7ver}
 Release:        1%{?dist}
 Summary:        Qt port of the 7-Zip File Manager
-License:        LGPL-2.1-or-later AND BSD-3-Clause AND BSD-2-Clause AND LicenseRef-unRAR
+License:        LGPL-2.1-or-later AND BSD-3-Clause AND BSD-2-Clause AND MIT AND Zlib AND LicenseRef-unRAR
 URL:            https://github.com/ringosham/7zfm-qt
 Source0:        %{name}-%{version}.tar.gz
 
@@ -68,7 +68,7 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/%{name}.desktop
 %endif
 
 %files
-%license LICENSE external/7zip/DOC/unRarLicense.txt src/formats/disc/LICENSE.chd src/formats/installer/LICENSE.innoextract src/formats/installer/LICENSE.unshield src/formats/installer/LICENSE.isx src/formats/LICENSE.acefile src/formats/game/LICENSE.oozextract src/formats/game/LICENSE.garbro
+%license LICENSE external/7zip/DOC/unRarLicense.txt src/formats/disc/LICENSE.chd src/formats/installer/LICENSE.innoextract src/formats/installer/LICENSE.unshield src/formats/installer/LICENSE.isx src/formats/LICENSE.acefile src/formats/game/LICENSE.oozextract src/formats/game/LICENSE.garbro src/formats/LICENSE.asar src/formats/LICENSE.erofs-utils src/formats/disc/LICENSE.nod src/formats/game/LICENSE.valvepak src/formats/stuffit/LICENSE.xadmaster
 %doc README.md
 %{_bindir}/%{name}
 %{_mandir}/man1/%{name}.1*
@@ -89,6 +89,15 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/%{name}.desktop
 %{_libexecdir}/thunar-archive-plugin/%{name}.tap
 
 %changelog
+* Sun Dec 27 2026 Ringo Sham <ringosham@gmail.com> - 0.9.0-1
+- StuffIt archives open: .sit, .sitx and self-extracting ones, also with a password (.sit). Resource forks come out as ._name files.
+- LZ4 files, Electron's .asar, and SquashFS with LZ4 open.
+- Valve's .vpk, Quake's .pak and Doom's and Half-Life's .wad open.
+- Android's payload.bin updates and EROFS images open.
+- E01 forensic images, and GameCube and Wii discs in .rvz, .wia, .gcz and .wbfs, open.
+- Files can be dragged out to network folders (smb://, sftp://) in Dolphin, with kio-fuse installed.
+- On Wayland, files can be dragged out to Thunar, Nemo, Caja and PCManFM-Qt.
+
 * Wed Dec 23 2026 Ringo Sham <ringosham@gmail.com> - 0.8.2-1
 - Extracting a file larger than the free space asks first, instead of filling the disk and leaving a cut-off file.
 - Opening a file from an archive while the cache folder's disk is full shows an error; nothing happened before.

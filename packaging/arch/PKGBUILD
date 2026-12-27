@@ -1,8 +1,8 @@
 # Builds the tagged 7zfm-qt release from GitHub:  makepkg -si
 # Each GitHub release has this PKGBUILD attached, with pkgver and _tag set to it.
 pkgname=7zfm-qt
-pkgver=0.8.2
-_tag=v0.8.2-26.06  # the release's tag: the version, then 7-Zip's
+pkgver=0.9.0
+_tag=v0.9.0-26.06  # the release's tag: the version, then 7-Zip's
 pkgrel=1
 pkgdesc="Qt port of the 7-Zip File Manager: opens archives, disk images and partitions in place, including nested ones"
 arch=('x86_64' 'aarch64')
@@ -54,4 +54,9 @@ package() {
   install -Dm644 "$pkgname/src/formats/LICENSE.acefile" "$pkgdir/usr/share/licenses/$pkgname/LICENSE.acefile"
   install -Dm644 "$pkgname/src/formats/game/LICENSE.oozextract" "$pkgdir/usr/share/licenses/$pkgname/LICENSE.oozextract"
   install -Dm644 "$pkgname/src/formats/game/LICENSE.garbro" "$pkgdir/usr/share/licenses/$pkgname/LICENSE.garbro"
+  install -Dm644 "$pkgname/src/formats/LICENSE.asar" "$pkgdir/usr/share/licenses/$pkgname/LICENSE.asar"
+  install -Dm644 "$pkgname/src/formats/LICENSE.erofs-utils" "$pkgdir/usr/share/licenses/$pkgname/LICENSE.erofs-utils"
+  install -Dm644 "$pkgname/src/formats/disc/LICENSE.nod" "$pkgdir/usr/share/licenses/$pkgname/LICENSE.nod"
+  install -Dm644 "$pkgname/src/formats/game/LICENSE.valvepak" "$pkgdir/usr/share/licenses/$pkgname/LICENSE.valvepak"
+  install -Dm644 "$pkgname/src/formats/stuffit/LICENSE.xadmaster" "$pkgdir/usr/share/licenses/$pkgname/LICENSE.xadmaster"
 }

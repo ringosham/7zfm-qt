@@ -7,3 +7,8 @@ src/formats/installer/LICENSE.isx
 src/formats/LICENSE.acefile
 src/formats/game/LICENSE.oozextract
 src/formats/game/LICENSE.garbro
+src/formats/LICENSE.asar
+src/formats/LICENSE.erofs-utils
+src/formats/disc/LICENSE.nod
+src/formats/game/LICENSE.valvepak
+src/formats/stuffit/LICENSE.xadmaster
