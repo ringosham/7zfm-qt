@@ -80,11 +80,13 @@ add_library(7zcore OBJECT
   src/formats/AsarHandler.cpp
   src/formats/ErofsHandler.cpp
   src/formats/BtrfsHandler.cpp
+  src/formats/XfsHandler.cpp
   src/formats/AndroidPayload.cpp
   src/formats/AceHandler.cpp
   src/formats/WinPathZip.cpp
   src/formats/UpxWrap.cpp
   src/formats/common/ItemArchive.cpp
+  src/formats/common/Crc32c.cpp
   src/formats/game/GodotPck.cpp
   src/formats/game/ValveVpk.cpp
   src/formats/game/QuakePak.cpp

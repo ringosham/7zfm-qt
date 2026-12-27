@@ -57,6 +57,7 @@ package() {
   install -Dm644 "$pkgname/src/formats/LICENSE.asar" "$pkgdir/usr/share/licenses/$pkgname/LICENSE.asar"
   install -Dm644 "$pkgname/src/formats/LICENSE.erofs-utils" "$pkgdir/usr/share/licenses/$pkgname/LICENSE.erofs-utils"
   install -Dm644 "$pkgname/src/formats/LICENSE.haiku-btrfs" "$pkgdir/usr/share/licenses/$pkgname/LICENSE.haiku-btrfs"
+  install -Dm644 "$pkgname/src/formats/LICENSE.haiku-xfs" "$pkgdir/usr/share/licenses/$pkgname/LICENSE.haiku-xfs"
   install -Dm644 "$pkgname/src/formats/disc/LICENSE.nod" "$pkgdir/usr/share/licenses/$pkgname/LICENSE.nod"
   install -Dm644 "$pkgname/src/formats/game/LICENSE.valvepak" "$pkgdir/usr/share/licenses/$pkgname/LICENSE.valvepak"
   install -Dm644 "$pkgname/src/formats/stuffit/LICENSE.xadmaster" "$pkgdir/usr/share/licenses/$pkgname/LICENSE.xadmaster"

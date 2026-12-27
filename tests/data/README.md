@@ -64,5 +64,12 @@ hold. The CHDs were made by MAME's `chdman` 0.276 (Debian `mame-tools`).
   `hello.txt` and `seq 1 20000`, by libewf 20140816 (Debian `ewf-tools`):
   `disk.E01` (`ewfacquirestream -c best -d sha1`), `set.E01` to `.E04` (`-c
   none -S 1048576`), `smart.s01` (`ewfexport`, SMART format).
+- `xfs/`: made by `tests/make_xfs.sh` with Linux's own XFS (xfsprogs 7.3),
+  then xz, and `tree.sha256.xz`, their files' SHA-256 as Linux reads them:
+  text, random data, sparse and preallocated files, one in 700 fragments,
+  hard and symbolic links, and folders of each layout. `v5`: the defaults;
+  `v5small`: 1 KiB blocks and 4 KiB folder blocks; `v4`: version 4, 512-byte
+  blocks, no file types in folders; `rt`: `rt/file` is on a realtime device;
+  `inuse`: copied while mounted, `new.txt` only in its log.
 - `zst/hello.txt.zst`: made by zstd 1.5.7 (`zstd -19`) from `hello.txt`
   ("hello from zstd"), the archive the .zst update tests start from.

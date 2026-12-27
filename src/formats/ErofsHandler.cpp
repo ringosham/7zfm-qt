@@ -22,6 +22,7 @@
 #include "7zip/Common/RegisterArc.h"
 #include "7zip/Common/StreamUtils.h"
 
+#include "common/Crc32c.h"
 #include "common/ItemArchive.h"
 
 #include <lz4.h>
@@ -987,17 +988,6 @@ HRESULT CHandler::ReadDir(const CInode &dir, const UString &prefix, std::vector<
   return damaged ? S_FALSE : S_OK;
 }
 
-static UInt32 Crc32c(UInt32 crc, const Byte *p, size_t size)
-{
-  for (; size != 0; size--)
-  {
-    crc ^= *p++;
-    for (unsigned k = 0; k < 8; k++)
-      crc = (crc >> 1) ^ (0x82F63B78 & ((UInt32)0 - (crc & 1)));
-  }
-  return crc;
-}
-
 HRESULT CHandler::Open2(IInStream *stream, IArchiveOpenCallback *callback)
 {
   RINOK(GetStreamSize(stream, _fileSize))
@@ -1049,7 +1039,7 @@ HRESULT CHandler::Open2(IInStream *stream, IArchiveOpenCallback *callback)
     if (r == S_OK)
     {
       memset((Byte *)buf + 4, 0, 4);
-      if (Crc32c(0xFFFFFFFF, buf, size) != GetUi32(sb + 4))
+      if (~Crc32c(buf, size) != GetUi32(sb + 4))
         r = S_FALSE;
     }
     if (r != S_OK)

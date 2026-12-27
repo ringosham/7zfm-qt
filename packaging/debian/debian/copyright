@@ -119,6 +119,14 @@ License: Expat
 Comment: follows Haiku's Btrfs driver; the full notice is
  src/formats/LICENSE.haiku-btrfs
 
+Files: src/formats/XfsHandler.cpp
+Copyright: 2001-2017 Axel Dörfler
+           2020 Shubham Bhagat
+           2022 Raghav Sharma
+License: Expat
+Comment: follows Haiku's XFS driver; the full notice is
+ src/formats/LICENSE.haiku-xfs
+
 Files: src/formats/disc/DiscNintendo.cpp src/formats/disc/DiscGameCube.cpp
 Copyright: 2021 Luke Street (nod)
 License: Expat

@@ -68,7 +68,7 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/%{name}.desktop
 %endif
 
 %files
-%license LICENSE external/7zip/DOC/unRarLicense.txt src/formats/disc/LICENSE.chd src/formats/installer/LICENSE.innoextract src/formats/installer/LICENSE.unshield src/formats/installer/LICENSE.isx src/formats/LICENSE.acefile src/formats/game/LICENSE.oozextract src/formats/game/LICENSE.garbro src/formats/LICENSE.asar src/formats/LICENSE.erofs-utils src/formats/LICENSE.haiku-btrfs src/formats/disc/LICENSE.nod src/formats/game/LICENSE.valvepak src/formats/stuffit/LICENSE.xadmaster
+%license LICENSE external/7zip/DOC/unRarLicense.txt src/formats/disc/LICENSE.chd src/formats/installer/LICENSE.innoextract src/formats/installer/LICENSE.unshield src/formats/installer/LICENSE.isx src/formats/LICENSE.acefile src/formats/game/LICENSE.oozextract src/formats/game/LICENSE.garbro src/formats/LICENSE.asar src/formats/LICENSE.erofs-utils src/formats/LICENSE.haiku-btrfs src/formats/LICENSE.haiku-xfs src/formats/disc/LICENSE.nod src/formats/game/LICENSE.valvepak src/formats/stuffit/LICENSE.xadmaster
 %doc README.md
 %{_bindir}/%{name}
 %{_mandir}/man1/%{name}.1*

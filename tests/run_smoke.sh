@@ -237,6 +237,31 @@ check sh -c "'$S' t btrfs/bad.img > btrfs/bad.log 2>&1; grep -q 'random: operati
 DESC="Btrfs: over the limit, older snapshots are left empty, and the subvolume in use isn't"
 check sh -c "[ \"\$(Z7QT_BTRFS_MAX_ITEMS=1 '$S' cat btrfs/dup.img sub/changed.txt)\" = newest ] && [ -z \"\$(Z7QT_BTRFS_MAX_ITEMS=1 '$S' ls btrfs/dup.img snaps/first)\" ] && [ \"\$('$S' cat btrfs/dup.img snaps/first/changed.txt)\" = old ]"
 
+# XFS volumes (src/formats/XfsHandler.cpp), by tests/make_xfs.sh
+mkdir -p xfs
+for f in v5 v5small v4 rt inuse; do
+  xz -dc "$SRC/tests/data/xfs/$f.xfs.xz" > xfs/$f.img
+done
+xz -dc "$SRC/tests/data/xfs/tree.sha256.xz" > xfs/tree.sha256
+for f in v5 v5small v4; do
+  DESC="XFS: $f: every file is as Linux reads it"
+  check sh -c "rm -rf xfs/$f && '$S' x xfs/$f.img xfs/$f >/dev/null && cd xfs/$f && sha256sum --quiet -c ../tree.sha256 && [ \$(find . -type f | wc -l) = \$(wc -l < ../tree.sha256) ]"
+  DESC="XFS: $f: links, the executable bit and the time are kept"
+  check sh -c "cd xfs/$f && [ \"\$(readlink link)\" = hello.txt ] && [ \$(readlink dir/longlink | wc -c) = 801 ] && test links/a -ef dir/c && [ \$(stat -c %h links/b) = 3 ] && test -x hello.txt && [ \$(stat -c %Y text.txt) = 1772600767 ]"
+done
+DESC="XFS: a file on a realtime device is unavailable, the others extract"
+check sh -c "'$S' t xfs/rt.img > xfs/rt.log 2>&1; grep -q 'rt/file: operation result 4' xfs/rt.log && grep -q 'errors: 1$' xfs/rt.log && [ \$('$S' cat xfs/rt.img plain.txt) = plain ]"
+# the inode of random (found by its size) with one bit changed
+python3 -I - <<'PY'
+d = bytearray(open("xfs/v5.img", "rb").read()); size = (70000).to_bytes(8, "big")
+for o in range(0, len(d), 512):
+    if d[o:o + 2] == b"IN" and d[o + 56:o + 64] == size and d[o + 2] >> 4 == 8:
+        d[o + 190] ^= 1
+open("xfs/bad.img", "wb").write(d)
+PY
+DESC="XFS: a file whose inode fails its checksum is an error, and only it"
+check sh -c "'$S' t xfs/bad.img > xfs/bad.log 2>&1; grep -q 'random: operation result 2' xfs/bad.log && grep -q 'errors: 1$' xfs/bad.log"
+
 # encrypted volumes, which aren't decrypted (src/formats/ExtHandler.cpp,
 # LuksVolume.cpp)
 xz -dc "$SRC/tests/data/encrypted/fscrypt.img.xz" > fscrypt.img

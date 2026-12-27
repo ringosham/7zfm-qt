@@ -1795,7 +1795,7 @@ static CMyComPtr<IZ7QtZipBackslashes> Z7Qt_ZipBackslashes(IInArchive *archive)
   return zip;
 }
 
-// Btrfs warns of what isn't in the list (BtrfsHandler.cpp). Other formats'
+// Btrfs and XFS warn of what isn't in the list. Other formats'
 // warnings are in the properties window, as upstream's are
 UString CAgent::Z7Qt_GetWarning() const
 {
@@ -1803,8 +1803,12 @@ UString CAgent::Z7Qt_GetWarning() const
   if (!_archiveLink.Arcs.IsEmpty())
   {
     const CArc &arc = _archiveLink.Arcs.Back();
-    if (arc.FormatIndex >= 0 && StringsAreEqual_Ascii(g_CodecsObj->Formats[(unsigned)arc.FormatIndex].Name, "Btrfs"))
-      s = arc.ErrorInfo.WarningMessage;
+    if (arc.FormatIndex >= 0)
+    {
+      const UString &name = g_CodecsObj->Formats[(unsigned)arc.FormatIndex].Name;
+      if (StringsAreEqual_Ascii(name, "Btrfs") || StringsAreEqual_Ascii(name, "XFS"))
+        s = arc.ErrorInfo.WarningMessage;
+    }
   }
   return s;
 }
