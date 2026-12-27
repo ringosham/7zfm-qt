@@ -109,6 +109,16 @@ License: Expat
 Comment: follows erofs-utils, used under its MIT license; the full notice is
  src/formats/LICENSE.erofs-utils
 
+Files: src/formats/BtrfsHandler.cpp
+Copyright: 2001-2014 Axel Dörfler
+           2005-2007 Ingo Weinhold
+           2011 Jérôme Duval
+           2017 Chế Vũ Gia Hy
+           2019 Les De Ridder
+License: Expat
+Comment: follows Haiku's Btrfs driver; the full notice is
+ src/formats/LICENSE.haiku-btrfs
+
 Files: src/formats/disc/DiscNintendo.cpp src/formats/disc/DiscGameCube.cpp
 Copyright: 2021 Luke Street (nod)
 License: Expat

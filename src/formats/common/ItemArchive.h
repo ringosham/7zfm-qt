@@ -100,6 +100,7 @@ const HRESULT k_Hr_DataError = S_FALSE;
 const HRESULT k_Hr_Unsupported = E_NOTIMPL;
 const HRESULT k_Hr_WrongPassword = (HRESULT)0x8007FF01;
 const HRESULT k_Hr_Unavailable = (HRESULT)0x8007FF02;   // a file beside the archive is missing
+const HRESULT k_Hr_ChecksumError = (HRESULT)0x8007FF03; // from a stream of the handler's own
 
 class CHandlerBase:
   public IInArchive,
@@ -128,7 +129,7 @@ protected:
   virtual HRESULT BeforeExtract(const UInt32 * /* indices */, UInt32 /* numItems */,
       IArchiveExtractCallback * /* callback */) { return S_OK; }
   // the properties to list (the columns), and the values of those that
-  // CItem doesn't have
+  // CItem doesn't have (also kpidMethod, if neither Method nor Pieces say)
   virtual void GetPropList(const Byte *&props, UInt32 &num) const;
   virtual void GetMoreProp(const CItem & /* item */, PROPID /* propID */, NWindows::NCOM::CPropVariant & /* prop */) {}
   // a stream of (item), which needs not be one of _items. For the

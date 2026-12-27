@@ -957,7 +957,9 @@ static const Byte kArcProps[] =
 IMP_IInArchive_Props
 IMP_IInArchive_ArcProps
 
-static HRESULT LzoDecode(Byte *dest, SizeT *destLen, const Byte *src, SizeT *srcLen)
+// 7zfm-qt: not static, BtrfsHandler.cpp uses it too
+HRESULT LzoDecode(Byte *dest, SizeT *destLen, const Byte *src, SizeT *srcLen);
+HRESULT LzoDecode(Byte *dest, SizeT *destLen, const Byte *src, SizeT *srcLen)
 {
   SizeT destRem = *destLen;
   SizeT srcRem = *srcLen;

@@ -42,6 +42,13 @@ hold. The CHDs were made by MAME's `chdman` 0.276 (Debian `mame-tools`).
   `metabox48` `-E48bit,fragments -m4096 -zzstd -C65536`; `zdir` `--zD=1
   -zlz4hc`. `lz4-ancient` is `lz4-old` with each cluster's padding moved
   after its data by a script, as before Linux 5.4 (mkfs no longer writes it).
+- `btrfs/`: made by `tests/make_btrfs.sh` with Linux's own Btrfs (btrfs-progs
+  7.3), then xz, and `tree.sha256`, their files' SHA-256 as Linux reads them:
+  text compressed with each method, partly overwritten, punched or reflinked,
+  random data, sparse, preallocated and `chattr +C` files, links, and
+  subvolumes with snapshots. `dup`: two copies of everything; `nodes4k`: mixed
+  4 KiB nodes, BLAKE2; `nodes64k`: 64 KiB nodes, SHA-256; `raid0`: one of two
+  devices, XXH64; `inuse`: copied while mounted, `late.txt` only in its log.
 - `encrypted/`: `fscrypt.img.xz`, a 4 MiB ext4 volume by Linux's own ext4
   (in a VM, by `guestfish` and `xfs_io set_encpolicy`): `plain/p.txt`, and in
   the encrypted `enc` two short files, two with names of 200 letters, a

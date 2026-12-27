@@ -264,7 +264,8 @@ Panel::Panel(QWidget *parent): QWidget(parent)
       _folder.QueryInterface(IID_IArchiveFolderInternal, &afi);
     CAgentFolder *f = NULL;
     if (afi && afi->GetAgentFolder(&f) == S_OK && f)
-      f->_agentSpec->Z7Qt_BackslashNoticeClosed = true;
+      (_noticeRevert->isHidden() ? f->_agentSpec->Z7Qt_WarningNoticeClosed :
+          f->_agentSpec->Z7Qt_BackslashNoticeClosed) = true;
     _notice->hide();
   });
   auto *noticeLay = new QHBoxLayout(_notice);
@@ -289,7 +290,7 @@ Panel::Panel(QWidget *parent): QWidget(parent)
 void Panel::SetTexts()
 {
   _upButton->setToolTip(UiStringPlain(IDM_OPEN_PARENT_FOLDER) + QStringLiteral(" (Backspace)"));
-  _noticeText->setText(UiString(IDS_Z7QT_BACKSLASHES_SHOWN));
+  UpdateNotice();
   _noticeRevert->setText(UiString(IDS_Z7QT_REVERT));
   _noticeRevert->setToolTip(UiString(IDS_Z7QT_KEEP_BACKSLASHES));
   _noticeClose->setToolTip(UiStringPlain(IDS_CLOSE));
@@ -332,9 +333,16 @@ void Panel::UpdateNotice()
 {
   const CAgentFolder *f = AgentFolderOf(_folder);
   const CAgent *agent = f ? f->_agentSpec : NULL;
-  const bool show = agent && !agent->Z7Qt_KeepBackslashes
+  const bool backslashes = agent && !agent->Z7Qt_KeepBackslashes
       && !agent->Z7Qt_BackslashNoticeClosed && agent->Z7Qt_HasUnixBackslashes();
-  _notice->setVisible(show);
+  QString text;
+  if (backslashes)
+    text = UiString(IDS_Z7QT_BACKSLASHES_SHOWN);
+  else if (agent && !agent->Z7Qt_WarningNoticeClosed)
+    text = ToQ(agent->Z7Qt_GetWarning());
+  _noticeText->setText(text);
+  _noticeRevert->setVisible(backslashes);
+  _notice->setVisible(!text.isEmpty());
 }
 
 void Panel::KeepBackslashes()

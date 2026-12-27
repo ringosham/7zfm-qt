@@ -21,6 +21,7 @@ Below are the list of additional formats supported that differs from the origina
 | SquashFS | SquashFS with LZ4 compression | 7-Zip reads the other compression methods |
 | EROFS | EROFS images (.erofs, .img), as in Android system partitions | LZ4, LZMA, Deflate and ZSTD compression. Not files kept on a second device |
 | exFAT | exFAT filesystem | Expecting raw partition files or block device |
+| Btrfs | Btrfs volumes, as a partition, block device or image | zlib, LZO and ZSTD compression. Subvolumes and snapshots show as folders; older snapshots are left empty if there are over 2 million files. Data is checked against its checksums. For volumes on several disks, only what is on this one can be read |
 | ext2 / ext3 / ext4 | Extended file systems | Remains the same as upstream with some fixes, no support for fscrypt encrypted volumes/directories. Encrypted files are listed under encrypted names. Decryption is not supported |
 | LUKS | Linux unified key setup encrypted volumes | Recognized only. Decryption is not supported |
 | FAT | FAT12 / FAT16 / FAT32 (.img, .ima, floppy images) | Write support. Long names (VFAT) with Windows-style 8.3 names. FAT partitions within images are not supported. |

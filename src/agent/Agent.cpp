@@ -1616,6 +1616,7 @@ CAgent::CAgent():
     _isHashHandler(false),
     Z7Qt_KeepBackslashes(false),       // 7zfm-qt
     Z7Qt_BackslashNoticeClosed(false), // 7zfm-qt
+    Z7Qt_WarningNoticeClosed(false),   // 7zfm-qt
     _progress_ArchiveOpenCallback_for_Open(NULL),
     _progress_for_Open(NULL)
 {
@@ -1792,6 +1793,20 @@ static CMyComPtr<IZ7QtZipBackslashes> Z7Qt_ZipBackslashes(IInArchive *archive)
   if (archive)
     archive->QueryInterface(IID_IZ7QtZipBackslashes, (void **)&zip);
   return zip;
+}
+
+// Btrfs warns of what isn't in the list (BtrfsHandler.cpp). Other formats'
+// warnings are in the properties window, as upstream's are
+UString CAgent::Z7Qt_GetWarning() const
+{
+  UString s;
+  if (!_archiveLink.Arcs.IsEmpty())
+  {
+    const CArc &arc = _archiveLink.Arcs.Back();
+    if (arc.FormatIndex >= 0 && StringsAreEqual_Ascii(g_CodecsObj->Formats[(unsigned)arc.FormatIndex].Name, "Btrfs"))
+      s = arc.ErrorInfo.WarningMessage;
+  }
+  return s;
 }
 
 bool CAgent::Z7Qt_HasUnixBackslashes() const

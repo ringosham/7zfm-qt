@@ -199,6 +199,44 @@ python3 -I -c 'b = bytearray(open("erofs-in/zstd.erofs", "rb").read())
 i = b.index(bytes.fromhex("28b52ffd")); b[i + 4] |= 8; open("erofs-bad.erofs", "wb").write(b)'
 check sh -c "'$S' t erofs-bad.erofs 2>&1 | grep -q 'result 2'"
 
+# Btrfs volumes (src/formats/BtrfsHandler.cpp), by tests/make_btrfs.sh
+mkdir -p btrfs
+for f in dup nodes4k nodes64k raid0 inuse; do
+  xz -dc "$SRC/tests/data/btrfs/$f.btrfs.xz" > btrfs/$f.img
+done
+SUMS="$SRC/tests/data/btrfs/tree.sha256"
+for f in dup nodes4k nodes64k inuse; do
+  DESC="Btrfs: $f: every file is as Linux reads it, also in subvolumes and snapshots"
+  check sh -c "rm -rf btrfs/$f && '$S' x btrfs/$f.img btrfs/$f >/dev/null && cd btrfs/$f && sha256sum --quiet -c '$SUMS' && [ \$(find . -type f | wc -l) = \$(wc -l < '$SUMS') ]"
+done
+DESC="Btrfs: links, the executable bit and the time are kept; hard links stay in their subvolume"
+check sh -c "cd btrfs/dup && [ \"\$(readlink link)\" = hello.txt ] && test links/a -ef dir/c && [ \$(stat -c %h sub/in/a.txt) = 2 ] && test -x hello.txt && [ \$(stat -c %Y text.txt) = 1772600767 ] && ! test -e gone"
+DESC="Btrfs: with one device of two, what is on the other is unavailable, the rest is right"
+check sh -c "'$S' x btrfs/raid0.img btrfs/raid0 > btrfs/raid0.log 2>&1; grep -q 'random: operation result 4' btrfs/raid0.log && ! grep 'operation result [^4]' btrfs/raid0.log && cd btrfs/raid0 && sha256sum -c '$SUMS' 2>/dev/null | grep -c OK | grep -qx \$((\$(wc -l < '$SUMS') - \$(grep -c 'operation result' ../raid0.log)))"
+# the first of the two copies of each tree node and of a file's data, and
+# then both copies of the data
+python3 -I - "btrfs/dup/random" <<'PY'
+import sys
+d = bytearray(open("btrfs/dup.img", "rb").read()); r = open(sys.argv[1], "rb").read()[4096:4160]
+fsid = bytes(d[0x10020:0x10030]); seen = set(); pos = 0x100000
+while (pos := d.find(fsid, pos + 1)) >= 0:
+    if (pos - 32) % 4096 == 0 and pos - 32 != 0x4000000:
+        addr = bytes(d[pos + 16:pos + 24])
+        if addr not in seen:
+            seen.add(addr); d[pos + 200] ^= 1
+i = d.find(r); d[i] ^= 1
+d[0x10000 + 0x300] ^= 1
+open("btrfs/copy2.img", "wb").write(d)
+j = d.find(r); d[j] ^= 1
+open("btrfs/bad.img", "wb").write(d)
+PY
+DESC="Btrfs: the second copy is read when the first is damaged, the superblock's too"
+check sh -c "rm -rf btrfs/copy2 && '$S' x btrfs/copy2.img btrfs/copy2 >/dev/null && cd btrfs/copy2 && sha256sum --quiet -c '$SUMS'"
+DESC="Btrfs: with both copies damaged, the file fails its checksum, and only it"
+check sh -c "'$S' t btrfs/bad.img > btrfs/bad.log 2>&1; grep -q 'random: operation result 3' btrfs/bad.log && grep -q 'errors: 1$' btrfs/bad.log"
+DESC="Btrfs: over the limit, older snapshots are left empty, and the subvolume in use isn't"
+check sh -c "[ \"\$(Z7QT_BTRFS_MAX_ITEMS=1 '$S' cat btrfs/dup.img sub/changed.txt)\" = newest ] && [ -z \"\$(Z7QT_BTRFS_MAX_ITEMS=1 '$S' ls btrfs/dup.img snaps/first)\" ] && [ \"\$('$S' cat btrfs/dup.img snaps/first/changed.txt)\" = old ]"
+
 # encrypted volumes, which aren't decrypted (src/formats/ExtHandler.cpp,
 # LuksVolume.cpp)
 xz -dc "$SRC/tests/data/encrypted/fscrypt.img.xz" > fscrypt.img

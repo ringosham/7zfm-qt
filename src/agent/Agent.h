@@ -256,6 +256,9 @@ public:
   // keeps them as names, which ReadItems() applies again after an update.
   bool Z7Qt_KeepBackslashes;
   bool Z7Qt_BackslashNoticeClosed;
+  // a warning to show with the archive's list, and whether the user closed it
+  bool Z7Qt_WarningNoticeClosed;
+  UString Z7Qt_GetWarning() const;
   bool Z7Qt_HasUnixBackslashes() const;
   // keeps them as names and reads the items again; the folders (all this
   // agent's that are in use) stay where they were if that path still exists

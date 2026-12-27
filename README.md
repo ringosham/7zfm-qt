@@ -26,6 +26,7 @@ It uses upstream 7-Zip 26.06 unmodified, and as much of upstream's own GUI code 
 **Additional format support compared to standard 7-Zip**
 - In general, we support the following categories of formats:
     - exFAT
+    - Btrfs (read only)
     - lzip, LZ4
     - Uncommon optical disc images: CHD, CSO, ISZ, MDS/MDF
     - Raw block device files in /dev
@@ -123,7 +124,7 @@ We can then use upstream code unchanged for the original dialogs:
 - Link seams.
 
 **`src/formats`** holds additional format support (see `FORMATS.md`):
-- At root level, helpers for compressed tars (`TarCompound.cpp`) and support for exFAT, EROFS, lzip, LZ4, asar, Android's payload.bin and ACE.
+- At root level, helpers for compressed tars (`TarCompound.cpp`) and support for Btrfs, exFAT, EROFS, lzip, LZ4, asar, Android's payload.bin and ACE.
 - `common/ItemArchive.cpp`, the shared part of the formats that are a list of files.
 - `iso/`, upstream's ISO handler with update support (`IsoUpdate.cpp`). Files are added, deleted and renamed by appending new trees to the image, so boot records stay where they are. It also reads Rock Ridge over Joliet and follows Rock Ridge continuation areas.
 - `fat/`, upstream's FAT handler with update support (`FatUpdate.cpp`). Kept files stay in their clusters, and the FAT and directories are written again.
@@ -181,6 +182,7 @@ Some formats follow other projects and are also under their licenses:
 - `src/formats/game/ValveVpk.cpp` follows ValvePak (Rick and ValvePak contributors, MIT license); see `src/formats/game/LICENSE.valvepak`.
 - `src/formats/AsarHandler.cpp` follows Electron's asar (GitHub Inc., MIT license); see `src/formats/LICENSE.asar`.
 - `src/formats/ErofsHandler.cpp` follows erofs-utils (Gao Xiang and contributors, used under its MIT license); see `src/formats/LICENSE.erofs-utils`.
+- `src/formats/BtrfsHandler.cpp` follows Haiku's Btrfs driver (Haiku contributors, MIT license); see `src/formats/LICENSE.haiku-btrfs`.
 - `src/formats/disc/DiscNintendo.cpp` and `DiscGameCube.cpp` follow nod (Luke Street, used under its MIT license); see `src/formats/disc/LICENSE.nod`.
 - `src/formats/stuffit` follows XADMaster, The Unarchiver's library (MacPaw, LGPL-2.1-or-later); see `src/formats/stuffit/LICENSE.xadmaster`. `SitxEnglish.ppmd` is its StuffIt X word list.
 

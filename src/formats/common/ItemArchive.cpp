@@ -489,7 +489,7 @@ Z7_COM7F_IMF(CItemStream::Read(void *data, UInt32 size, UInt32 *processedSize))
     {
       // a stream made here (CreateOwnStream) fails when its data is damaged
       if (piece.Stream != 0)
-        Error = k_Hr_DataError;
+        Error = (r == k_Hr_Unavailable || r == k_Hr_ChecksumError) ? r : k_Hr_DataError;
       return r;
     }
     if (got == 0)
@@ -667,6 +667,8 @@ Z7_COM7F_IMF(CHandlerBase::GetProperty(UInt32 index, PROPID propID, PROPVARIANT 
         if (s)
           prop = s;
       }
+      else
+        GetMoreProp(item, propID, prop);
       break;
     default: GetMoreProp(item, propID, prop); break;
   }
@@ -736,6 +738,8 @@ static Int32 OpResOf(HRESULT hr)
     return NExtract::NOperationResult::kWrongPassword;
   if (hr == k_Hr_Unavailable)
     return NExtract::NOperationResult::kUnavailable;
+  if (hr == k_Hr_ChecksumError)
+    return NExtract::NOperationResult::kCRCError;
   return NExtract::NOperationResult::kDataError;
 }
 
