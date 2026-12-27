@@ -42,7 +42,7 @@ Below are the list of additional formats supported that differs from the origina
 | WBFS | Wii Backup File System (.wbfs, .wbf1 ...) | Same as above. The image ends at the last block stored |
 | CHD (GameCube / Wii) | GameCube / Wii discs in a CHD (chdman createdvd) | Equivalent to CHD. A GameCube disc opens at its files, a Wii disc at the image |
 | E01 | EnCase / FTK Imager forensic images (.E01, .E02 ...) and SMART (.s01) | Opens at the disk's partitions. Chunk checksums, MD5 and SHA-1 checked. Not .Ex01 or .L01 |
-| ISO | Standard ISO 9660 | Write support while preserving bootable (Joliet/Rock Ridge). UDF not supported |
+| ISO | Standard ISO 9660 | Adding write support while preserving old bootable discs (Joliet/Rock Ridge). UDF remains readonly |
 
 
 ## Executables and setup files
