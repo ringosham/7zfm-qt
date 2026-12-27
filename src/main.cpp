@@ -34,6 +34,7 @@
 #include <QKeyEvent>
 #include <QKeySequence>
 #include <QMessageBox>
+#include <QPlainTextEdit>
 #include <QTimer>
 #include <QtTest/QTest>
 
@@ -332,6 +333,10 @@ int main(int argc, char *argv[])
           for (const QLabel *l : top->findChildren<QLabel *>())
             if (l->isVisible() && !l->text().isEmpty())
               f.write((l->text() + QLatin1Char('\n')).toUtf8());
+          // the errors' list
+          for (const QPlainTextEdit *e : top->findChildren<QPlainTextEdit *>())
+            if (e->isVisible())
+              f.write((e->toPlainText() + QLatin1Char('\n')).toUtf8());
           // then the buttons' (Qt's own standard buttons among them)
           for (const QAbstractButton *b : top->findChildren<QAbstractButton *>())
             if (b->isVisible() && !b->text().isEmpty())

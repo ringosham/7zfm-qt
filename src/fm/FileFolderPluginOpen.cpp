@@ -261,6 +261,14 @@ HRESULT CFfpOpen::OpenFileFolderPlugin(IInStream *inStream,
     GetFolderError(folder, open_Errors, nonOpen_Errors);
     if (!nonOpen_Errors.IsEmpty())
       ErrorMessage = nonOpen_Errors;
+    else if (!open_Errors.IsEmpty())
+    {
+      // 7zfm-qt: upstream leaves these to the properties window; but an empty
+      // list needs its reason (an encrypted volume)
+      UInt32 numItems = 0;
+      if (folder->LoadItems() == S_OK && folder->GetNumberOfItems(&numItems) == S_OK && numItems == 0)
+        ErrorMessage = open_Errors;
+    }
   }
 
   Encrypted = openCallback->PasswordIsDefined;

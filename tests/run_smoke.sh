@@ -199,6 +199,18 @@ python3 -I -c 'b = bytearray(open("erofs-in/zstd.erofs", "rb").read())
 i = b.index(bytes.fromhex("28b52ffd")); b[i + 4] |= 8; open("erofs-bad.erofs", "wb").write(b)'
 check sh -c "'$S' t erofs-bad.erofs 2>&1 | grep -q 'result 2'"
 
+# encrypted volumes, which aren't decrypted (src/formats/ExtHandler.cpp,
+# LuksVolume.cpp)
+xz -dc "$SRC/tests/data/encrypted/fscrypt.img.xz" > fscrypt.img
+DESC="ext4: with an encrypted folder, the volume opens and the other files are read"
+check sh -c "'$S' cat fscrypt.img plain/p.txt | grep -qx 'plain text'"
+DESC="ext4: encrypted files are unsupported, not extracted as they are; long names are kept apart"
+check sh -c "'$S' t fscrypt.img > fscrypt.log 2>&1; [ \$(grep -c 'enc/.*: operation result 1 (encrypted)' fscrypt.log) = 6 ] && [ \$(cut -d: -f1 fscrypt.log | grep '^enc/' | sort -u | wc -l) = 6 ] && grep -q 'errors: 6$' fscrypt.log"
+DESC="LUKS: versions 1 and 2 are recognized, other versions aren't"
+printf 'LUKS\272\276\000\001' > luks1.img; printf 'LUKS\272\276\000\002' > luks2.img; printf 'LUKS\272\276\000\003' > luks3.img
+for i in 1 2 3; do head -c 4096 /dev/zero >> luks$i.img; done
+check sh -c "'$S' ls luks1.img && '$S' ls luks2.img && ! '$S' ls luks3.img 2>/dev/null"
+
 # Android updates (src/formats/AndroidPayload.cpp), by tests/make_payload.py
 mkdir -p payload
 python3 -I "$SRC/tests/make_payload.py" payload erofs-in/lz4.erofs

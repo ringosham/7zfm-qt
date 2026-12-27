@@ -23,6 +23,7 @@
 #include "7zip/UI/Common/ZipRegistry.h"
 #endif
 
+#include "7zip/UI/GUI/CompressDialogRes.h"
 #include "7zip/UI/GUI/ExtractRes.h"
 #include "7zip/UI/FileManager/resourceGui.h"
 
@@ -332,6 +333,17 @@ void SetExtractErrorMessage(Int32 opRes, Int32 encrypted, const wchar_t *fileNam
       messageID = IDS_EXTRACT_MESSAGE_UNKNOWN_ERROR;
       break;
     */
+  }
+
+  // 7zfm-qt: the encryption is what is unsupported (CArchiveExtractCallback)
+  if (encrypted == 2 && opRes == NArchive::NExtract::NOperationResult::kUnsupportedMethod)
+  {
+    AddLangString(s, IDS_OPEN_MSG_UNSUPPORTED_FEATURE);
+    s += " : ";
+    AddLangString(s, IDG_COMPRESS_ENCRYPTION);
+    s += " : ";
+    s += fileName;
+    return;
   }
 
   UString msg;

@@ -132,6 +132,8 @@ We can then use upstream code unchanged for the original dialogs:
 - `disc/`, handlers for unusual optical disc images, such as CHD, CSO, ISZ, MDS/MDF, E01, and GameCube and Wii discs.
 - `stuffit/`, StuffIt .sit and .sitx archives.
 - `SquashfsHandler.cpp`, upstream's SquashFS handler with LZ4 added.
+- `ExtHandler.cpp`, upstream's ext2/3/4 handler, which also opens volumes with encrypted folders. The encrypted files are unsupported.
+- `LuksVolume.cpp`, which says that LUKS volumes are encrypted and unsupported.
 - `ZstdHandler.cpp`, upstream's zstd handler with its update code built. Upstream doesn't ship the encoder, so `ZstdEncode.cpp` uses the system libzstd, for `.tar.zst` too.
 - `WinPathZip.cpp`, which handles `\` in zip files. In 99.9% of cases, this should be treated as a subdirectory, but we leave the option to treat that as the file name if the zip is made in UNIX-like environments. Upstream already treats backslashes as directories.
 - `UpxWrap.cpp`, which shows UPX-packed executables unpacked by the system's `upx`, when it is installed.

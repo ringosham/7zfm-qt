@@ -66,6 +66,17 @@ DESC="GUI: a .bin + .cue with audio tracks shows the tracks"
 check run "$C/cd.bin" --keys "F5,Return" --screenshot "$WORK/c2.png"
 check cmp -s "$C/Track01.iso" "$FX/small-fat.img"
 
+# encrypted volumes: the reason shows, instead of an empty list
+mkdir -p "$WORK/enc"
+{ printf 'LUKS\272\276\000\002'; head -c 4096 /dev/zero; } > "$WORK/enc/luks.img"
+xz -dc "$SRC/tests/data/encrypted/fscrypt.img.xz" > "$WORK/enc/fscrypt.img"
+DESC="GUI: a LUKS volume says that decryption isn't supported"
+check run "$WORK/enc/luks.img" --screenshot "$WORK/e1.png"
+check grep -q 'Decryption is not supported' "$WORK/e1.png.txt"
+DESC="GUI: ext4's encrypted files say that encryption isn't supported"
+check run "$WORK/enc/" --select fscrypt.img --action test --keys "@wait,@wait" --screenshot "$WORK/e2.png"
+check grep -q 'Unsupported feature : Encryption : enc/' "$WORK/e2.png.txt"
+
 DESC="GUI: Extract dialog extracts small-fat.tar.xz into a subfolder"
 check run "$WORK/out/" --select small-fat.tar.xz --action extract --keys "Return" --screenshot "$WORK/s4.png"
 check sh -c "xz -dc '$FX/small-fat.tar.xz' | cmp -s - '$WORK/out/small-fat.tar/small-fat.tar'"

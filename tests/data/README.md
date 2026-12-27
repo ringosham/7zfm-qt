@@ -42,6 +42,10 @@ hold. The CHDs were made by MAME's `chdman` 0.276 (Debian `mame-tools`).
   `metabox48` `-E48bit,fragments -m4096 -zzstd -C65536`; `zdir` `--zD=1
   -zlz4hc`. `lz4-ancient` is `lz4-old` with each cluster's padding moved
   after its data by a script, as before Linux 5.4 (mkfs no longer writes it).
+- `encrypted/`: `fscrypt.img.xz`, a 4 MiB ext4 volume by Linux's own ext4
+  (in a VM, by `guestfish` and `xfs_io set_encpolicy`): `plain/p.txt`, and in
+  the encrypted `enc` two short files, two with names of 200 letters, a
+  link, and one in a folder.
 - `gamecube/`: made by `dolphin-tool` 2503 and Wiimms ISO Tools 3.01a
   (Debian `dolphin-emu`, `wit`) from the disc `make_gcdisc.py` writes:
   `gc.rvz` (LZMA2, 32 KiB blocks), `gc-bzip2.wia`, `gc.gcz`, `gc-purge.wia`

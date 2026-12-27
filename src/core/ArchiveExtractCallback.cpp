@@ -2932,7 +2932,17 @@ Z7_COM7F_IMF(CArchiveExtractCallback::SetOperationResult(Int32 opRes))
 
   SET_OWNER
 
-  return _extractCallback2->SetOperationResult(opRes, BoolToInt(_encrypted));
+  // 7zfm-qt: 2 if it's the encryption that is unsupported: the item has no
+  // compression method (ext4's encrypted files)
+  Int32 encrypted = BoolToInt(_encrypted);
+  if (_encrypted && opRes == NArchive::NExtract::NOperationResult::kUnsupportedMethod)
+  {
+    NCOM::CPropVariant prop;
+    RINOK(_arc->Archive->GetProperty(_index, kpidMethod, &prop))
+    if (prop.vt == VT_EMPTY)
+      encrypted = 2;
+  }
+  return _extractCallback2->SetOperationResult(opRes, encrypted);
   
   COM_TRY_END
 }

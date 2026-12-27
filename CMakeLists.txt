@@ -53,6 +53,7 @@ list(REMOVE_ITEM Z7QT_CORE_SOURCES
   ${SEVENZIP_DIR}/CPP/7zip/Archive/Iso/IsoHandler.cpp
   ${SEVENZIP_DIR}/CPP/7zip/Archive/Iso/IsoIn.cpp
   ${SEVENZIP_DIR}/CPP/7zip/Archive/Iso/IsoRegister.cpp
+  ${SEVENZIP_DIR}/CPP/7zip/Archive/ExtHandler.cpp
   ${SEVENZIP_DIR}/CPP/7zip/Archive/FatHandler.cpp
   ${SEVENZIP_DIR}/CPP/7zip/Archive/SquashfsHandler.cpp
   ${SEVENZIP_DIR}/CPP/7zip/Archive/ZstdHandler.cpp)
@@ -74,6 +75,8 @@ add_library(7zcore OBJECT
   src/formats/LzipHandler.cpp
   src/formats/Lz4Handler.cpp
   src/formats/SquashfsHandler.cpp
+  src/formats/ExtHandler.cpp
+  src/formats/LuksVolume.cpp
   src/formats/AsarHandler.cpp
   src/formats/ErofsHandler.cpp
   src/formats/AndroidPayload.cpp
