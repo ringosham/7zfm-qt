@@ -260,9 +260,11 @@ def gen_fma(out, arc_types, english, langs):
         write(os.path.join(out, "fma", f"{action_id}.desktop"), text)
     for submenu, ids in menus.items():
         menu_id = f"{APP}-menu" if submenu == "7-Zip" else f"{APP}-menu-hash"
+        # the GTK PCManFM titles a submenu with its Tooltip, not its Name
         text = ("[Desktop Entry]\n"
                 "Type=Menu\n"
                 f"Name={submenu}\n"
+                f"Tooltip={submenu}\n"
                 f"Icon={APP}\n"
                 f"ItemsList={';'.join(ids)};\n")
         write(os.path.join(out, "fma", f"{menu_id}.desktop"), text)
