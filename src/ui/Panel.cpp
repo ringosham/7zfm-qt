@@ -1696,6 +1696,9 @@ void Panel::InitColumns()
   {
     visible[c] = GetColumnVisible(cols[c].ID, isFsFolder);
     width[c] = (int)GetColumnWidth(cols[c].ID);
+    // disk models and LVM names; "Block devices (raw disks)"
+    if (cols[c].ID == kpidType)
+      width[c] = IsFSDrivesFolder() ? 270 : IsRootFolder() ? 160 : width[c];
   }
   QVector<bool> placed(cols.size(), false);
   FOR_VECTOR (i, _listViewInfo.Columns)

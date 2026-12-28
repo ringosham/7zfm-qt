@@ -241,6 +241,9 @@ Z7_COM7F_IMF(CDevicesFolder::LoadItems())
     d.Name = ToU(disk);
     d.Size = ReadSysFile(base + QLatin1String("/size")).toULongLong() * 512;
     QString model = ReadSysFile(base + QLatin1String("/device/model"));
+    // LVM volumes, unlocked LUKS volumes and the like: the name in /dev/mapper
+    if (model.isEmpty())
+      model = ReadSysFile(base + QLatin1String("/dm/name"));
     if (model.isEmpty())
       model = QStringLiteral("Disk");
     d.Model = ToU(model);
