@@ -187,6 +187,13 @@ DESC="GUI: drop on a target reading the URLs extracts the items on request"
 mkdir -p "$WORK/dnduri"
 check run "$WORK/add/content.7z/content/" --select drop.txt --action "dnduri:$WORK/dnduri" --keys "@wait" --screenshot "$WORK/d2.png"
 check grep -q dropped "$WORK/dnduri/drop.txt"
+DESC="GUI: a target that asks again during the extraction gets no unfinished files"
+mkdir "$WORK/dndslow"
+seq 1 6000000 > "$WORK/dndslow/big.txt"
+"$SEVENZZ" a -m0=ppmd "$WORK/dndslow/big.7z" "$WORK/dndslow/big.txt" >/dev/null
+mkdir "$WORK/dndslow/out"
+check run "$WORK/dndslow/big.7z/" --select big.txt --action "dnduri:$WORK/dndslow/out" --keys "@wait" --screenshot "$WORK/d3.png"
+check sh -c "test -f '$WORK/dndslow/out/early.txt' && ! test -s '$WORK/dndslow/out/early.txt' && cmp '$WORK/dndslow/big.txt' '$WORK/dndslow/out/big.txt'"
 
 # "Show .. item" on: the ".." row goes up and is never one of the items
 D="$WORK/dots"
@@ -253,6 +260,11 @@ if command -v dbus-run-session >/dev/null 2>&1; then
   check dbus-run-session -- sh -c 'timeout 60 "$@" >/dev/null 2>&1' sh "$APP" "$WORK/add/content.7z/content/" \
     --select drop.txt --action "dnd:$WORK/dnd" --keys "@wait,@wait" --screenshot "$WORK/d1.png"
   check grep -q dropped "$WORK/dnd/drop.txt"
+  DESC="GUI: a KIO drop during the extraction for its URL request waits for that"
+  mkdir "$WORK/dndslow/kio"
+  check dbus-run-session -- sh -c 'timeout 60 "$@" >/dev/null 2>&1' sh "$APP" "$WORK/dndslow/big.7z/" \
+    --select big.txt --action "dndboth:$WORK/dndslow/kio" --keys "@wait,@wait" --screenshot "$WORK/d4.png"
+  check cmp "$WORK/dndslow/big.txt" "$WORK/dndslow/kio/big.txt"
 
   # a network folder comes by its address: kio-fuse has a local path for it
   N="$WORK/netdrop"

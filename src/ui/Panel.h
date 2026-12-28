@@ -303,6 +303,7 @@ private:
   bool DropHasHappened() const;
   bool ExtractDragItemsToTemp();
   void CopyDraggedFilesTo(const QString &dest);
+  void RunPendingDrops();
   DndExtract *_dndExtract = nullptr;
   CRecordVector<UInt32> _dragIndices;   // the dragged items of _dragFolder
   CMyComPtr<IFolderFolder> _dragFolder;

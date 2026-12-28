@@ -2091,9 +2091,12 @@ QVariant Panel::DragFileData(const QString &format)
   const bool dropped = DropHasHappened();
   const bool hover = !dropped && HoverNeedsFiles();
   _dragPortalRequest = false;
-  if (hover && (_dragExtracting || _dragExtractFailed))
+  // Asked again during the extraction: Qt's programs give up after 5 s on X11
+  // (1 s on Wayland), and PCManFM-Qt then retries. It would copy files that
+  // are only partly written.
+  if (_dragExtracting || (hover && _dragExtractFailed))
     return QVariant();
-  if ((dropped || hover) && _dragFiles.IsEmpty() && !_dragExtracting)
+  if ((dropped || hover) && _dragFiles.IsEmpty())
     if (!ExtractDragItemsToTemp())
     {
       _dragExtractFailed = true;
@@ -2134,6 +2137,14 @@ bool Panel::ExtractDragItemsToTemp()
   const CRecordVector<UInt32> indices = _dragIndices;
   const HRESULT res = CopyTo(options, indices, &messages, usePassword, password);
   _dragExtracting = false;
+  if (!_inDrag)
+  {
+    // a drop that was reported meanwhile
+    if (res == E_ABORT)
+      _pendingDrops.clear();
+    else
+      QTimer::singleShot(0, this, &Panel::RunPendingDrops);
+  }
   if (res != S_OK || !messages.IsEmpty())
     return false;
   if (!_parentFolders.isEmpty())
@@ -2179,6 +2190,11 @@ void Panel::StartDrag()
   if (watch)
     watch(nullptr);
   g_watchingDragSignals = false;
+  RunPendingDrops();
+}
+
+void Panel::RunPendingDrops()
+{
   const QStringList drops = _pendingDrops;
   _pendingDrops.clear();
   for (const QString &d : drops)
@@ -2187,9 +2203,12 @@ void Panel::StartDrag()
 
 void Panel::CopyDraggedFilesTo(const QString &dest)
 {
-  if (_inDrag)
+  if (_inDrag || _dragExtracting)
   {
-    // the copy runs a progress loop: not inside the drag's own loop
+    // The copy runs a progress loop: not inside the drag's own loop. Nor
+    // while the items are extracted to the temp folder, as both would read
+    // the archive at once: KIO on X11 asks for the URLs, gives up after 5 s
+    // and calls this.
     _pendingDrops << dest;
     return;
   }

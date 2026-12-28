@@ -272,12 +272,46 @@ int main(int argc, char *argv[])
               QDBusConnection::sessionBus().asyncCall(m);
             }
           }
+          else if (a.startsWith(QLatin1String("dndboth:")))
+          {
+            // a slow drop on KIO: it asks for the URLs, gives up, and calls
+            // the Ark DnD object while they are still extracted
+            std::unique_ptr<QMimeData> mime(w->GetPanel()->CreateDragData());
+            if (mime && mime->hasFormat(QLatin1String(DndExtract::ServiceMimeType())))
+            {
+              QTimer drop;
+              drop.setSingleShot(true);
+              QObject::connect(&drop, &QTimer::timeout, [&]() {
+                QDBusMessage m = QDBusMessage::createMethodCall(
+                    QString::fromUtf8(mime->data(QLatin1String(DndExtract::ServiceMimeType()))),
+                    QString::fromUtf8(mime->data(QLatin1String(DndExtract::PathMimeType()))),
+                    QStringLiteral("org.kde.ark.DndExtract"), QStringLiteral("extractSelectedFilesTo"));
+                m.setArguments({a.mid(8)});
+                QDBusConnection::sessionBus().asyncCall(m);
+              });
+              drop.start(0);
+              mime->urls();
+            }
+          }
           else if (a.startsWith(QLatin1String("dnduri:")))
           {
             // a drop on a target that reads the URLs: extracted on request
             std::unique_ptr<QMimeData> mime(w->GetPanel()->CreateDragData());
             if (mime && !w->GetPanel()->DragItemsExtracted())
             {
+              // the target asks again while the items are extracted: early.txt
+              // gets the URLs that it is given then
+              QTimer again;
+              again.setSingleShot(true);
+              QObject::connect(&again, &QTimer::timeout, [&]() {
+                QFile early(a.mid(7) + QLatin1String("/early.txt"));
+                if (early.open(QIODevice::WriteOnly))
+                  for (const QUrl &u : mime->urls())
+                    early.write(u.toLocalFile().toUtf8() + '\n');
+              });
+              again.start(0);
+              mime->urls();
+              again.stop();
               QFile list(a.mid(7) + QLatin1String("/urls.txt"));
               if (list.open(QIODevice::WriteOnly))
                 for (const QUrl &u : mime->urls())
