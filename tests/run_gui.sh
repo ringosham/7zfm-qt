@@ -183,17 +183,79 @@ DESC="GUI: Edit (F4) in an archive opens the desktop's text editor"
 check launch "$WORK/add/content.7z/content/" --select drop.txt --keys "F4,@wait" --screenshot "$WORK/v2.png"
 check grep -q "^fakeedit -b file:///.*/7zO.*/drop.txt$" "$L/log"
 
-DESC="GUI: drop on a target reading the URLs extracts the items on request"
-mkdir -p "$WORK/dnduri"
-check run "$WORK/add/content.7z/content/" --select drop.txt --action "dnduri:$WORK/dnduri" --keys "@wait" --screenshot "$WORK/d2.png"
-check grep -q dropped "$WORK/dnduri/drop.txt"
-DESC="GUI: a target that asks again during the extraction gets no unfinished files"
-mkdir "$WORK/dndslow"
-seq 1 6000000 > "$WORK/dndslow/big.txt"
+# dragging to other programs than KDE's: they copy from a FUSE folder, which
+# has the items extracted when they are first read
+mkdir -p "$WORK/dndslow" && seq 1 6000000 > "$WORK/dndslow/big.txt"
 "$SEVENZZ" a -m0=ppmd "$WORK/dndslow/big.7z" "$WORK/dndslow/big.txt" >/dev/null
-mkdir "$WORK/dndslow/out"
-check run "$WORK/dndslow/big.7z/" --select big.txt --action "dnduri:$WORK/dndslow/out" --keys "@wait" --screenshot "$WORK/d3.png"
-check sh -c "test -f '$WORK/dndslow/out/early.txt' && ! test -s '$WORK/dndslow/out/early.txt' && cmp '$WORK/dndslow/big.txt' '$WORK/dndslow/out/big.txt'"
+FUSE=
+if command -v fusermount3 >/dev/null 2>&1 && [ -c /dev/fuse ] && (: <> /dev/fuse) 2>/dev/null; then
+  FUSE=1
+  mkdir -m 700 "$WORK/run"
+  fuse() { env XDG_RUNTIME_DIR="$WORK/run" timeout 60 "$APP" "$@" >/dev/null 2>&1; }
+  DESC="GUI: drop on a target that copies from the paths extracts the items then"
+  mkdir -p "$WORK/dnduri/dir" "$WORK/dnduri/bz"
+  check fuse "$WORK/add/content.7z/content/" --select drop.txt --action "dnduri:$WORK/dnduri" \
+    --keys "@waitsame:$WORK/add/drop.txt;$WORK/dnduri/drop.txt" --screenshot "$WORK/d2.png"
+  check grep -q dropped "$WORK/dnduri/drop.txt"
+  DESC="GUI: the same for a folder"
+  mkdir -p "$WORK/dndtree/in/a/b/c" "$WORK/dndtree/out"
+  echo 1 > "$WORK/dndtree/in/a/1.txt"; echo 2 > "$WORK/dndtree/in/a/b/2 #é.txt"; ln -s 1.txt "$WORK/dndtree/in/a/link"
+  tar -C "$WORK/dndtree/in" -cf "$WORK/dndtree/t.tar" a
+  check fuse "$WORK/dndtree/t.tar" --select a --action "dnduri:$WORK/dndtree/out" \
+    --keys "@waitsame:$WORK/dndtree/in/a/b/2 #é.txt;$WORK/dndtree/out/a/b/2 #é.txt,@wait" --screenshot "$WORK/d2b.png"
+  check sh -c "diff -r --no-dereference '$WORK/dndtree/in/a' '$WORK/dndtree/out/a' && test -d '$WORK/dndtree/out/a/b/c'"
+  DESC="GUI: the same for an item whose size isn't known before"
+  bzip2 -k -c "$WORK/dndslow/big.txt" > "$WORK/dnduri/big.txt.bz2"
+  check fuse "$WORK/dnduri/big.txt.bz2" --select big.txt --action "dnduri:$WORK/dnduri/bz" \
+    --keys "@waitsame:$WORK/dndslow/big.txt;$WORK/dnduri/bz/big.txt" --screenshot "$WORK/d2c.png"
+  check cmp "$WORK/dndslow/big.txt" "$WORK/dnduri/bz/big.txt"
+  DESC="GUI: closing the window during such a copy lets it finish"
+  mkdir "$WORK/dndslow/out"
+  check fuse "$WORK/dndslow/big.7z/" --select big.txt --action "dnduri:$WORK/dndslow/out" --keys "@close" --screenshot "$WORK/d3.png"
+  check cmp "$WORK/dndslow/big.txt" "$WORK/dndslow/out/big.txt"
+  if command -v python3 >/dev/null 2>&1; then
+    # other ways to read, in archives that give their files in any order, or
+    # only in their own (solid). What is read in that order needs no temp file
+    R="$WORK/dndread"
+    mkdir -p "$R/in/d/sub" "$R/bin"
+    cp "$SRC/tests/drag_copy.py" "$R/bin/cp"
+    seq 1 2500000 > "$R/in/d/a.txt"; head -c 12000000 /dev/urandom > "$R/in/d/b.bin"
+    seq 1 9 > "$R/in/d/sub/c.txt"; : > "$R/in/d/empty"; ln -s a.txt "$R/in/d/0link"
+    echo done > "$R/done"
+    (cd "$R/in" && "$SEVENZZ" a -snl -mx1 -ms=on ../solid.7z d && "$SEVENZZ" a -snl -mx1 ../t.zip d && tar cf ../t.tar d) >/dev/null
+    read_drag() {
+      mkdir -p "$R/$1-$2" && mkdir -m 700 "$R/run-$1-$2"
+      env MODE="$2" PATH="$R/bin:$PATH" XDG_RUNTIME_DIR="$R/run-$1-$2" XDG_CONFIG_HOME="$R/cfg-$1-$2" timeout 60 "$APP" "$R/$1" --select d \
+        --action "dnduri:$R/$1-$2" --keys "@waitsame:$R/done;$R/$1-$2/done.txt,@spilled:$R/$1-$2.temp" --screenshot "$R/$1-$2.png" >/dev/null 2>&1
+    }
+    for a in solid.7z t.zip t.tar; do
+      for m in plain reverse sniff again backward; do read_drag $a $m & done; wait
+      for m in plain reverse sniff again backward; do
+        DESC="GUI: files dragged out of a $a are the same, read this way: $m"
+        check diff -r --no-dereference "$R/in/d" "$R/$a-$m/d"
+      done
+      DESC="GUI: and need no temp file if they are read in order"
+      check grep -qx 0 "$R/$a-plain.temp"
+    done
+    DESC="GUI: nor in any order, if the archive isn't solid"
+    check grep -qx 0 "$R/t.zip-reverse.temp"
+    DESC="GUI: a damaged file in a dragged folder is an error for the program that reads it"
+    python3 -I -c 'import sys, zipfile
+b = bytearray(open(sys.argv[1], "rb").read())
+i = zipfile.ZipFile(sys.argv[1]).getinfo("d/a.txt")
+b[i.header_offset + 1000000] ^= 0xff
+open(sys.argv[2], "wb").write(b)' "$R/t.zip" "$R/bad.zip"
+    mkdir "$R/bad" "$R/run-bad"; chmod 700 "$R/run-bad"
+    env PATH="$R/bin:$PATH" XDG_RUNTIME_DIR="$R/run-bad" timeout 60 "$APP" "$R/bad.zip" --select d --action "dnduri:$R/bad" \
+      --keys "@waitsame:$R/failed;$R/bad/done.txt" --screenshot "$R/bad.png" >/dev/null 2>&1 &
+    echo failed > "$R/failed"; wait
+    check sh -c "grep -q failed '$R/bad/done.txt' && cmp '$R/in/d/b.bin' '$R/bad/d/b.bin'"
+  fi
+  DESC="GUI: the FUSE folder is gone when the program ends"
+  check sh -c "! grep -q '$WORK/run' /proc/self/mountinfo && ! ls '$WORK/run' | grep -q 7zfm-qt"
+else
+  echo "SKIP: dragging through a FUSE folder (no FUSE here)"
+fi
 
 # "Show .. item" on: the ".." row goes up and is never one of the items
 D="$WORK/dots"
@@ -208,7 +270,7 @@ check dots "$D/top/sub/" --keys "Ctrl+A" --action "dnduri:$D/drag1" --screenshot
 check sh -c "sort '$D/drag1/urls.txt' | cmp -s - '$D/expect1'"
 DESC="GUI: with '..' shown, Select All and a drag in an archive give only its items"
 check dots "$WORK/add/content.7z/content/" --keys "Ctrl+A" --action "dnduri:$D/drag2" --screenshot "$WORK/dots2.png"
-check sh -c "test -s '$D/drag2/urls.txt' && ! grep -q '/[.][.]\$' '$D/drag2/urls.txt' && ! grep -qv '/7zO' '$D/drag2/urls.txt'"
+[ -z "$FUSE" ] || check sh -c "test -s '$D/drag2/urls.txt' && ! grep -q '/[.][.]\$' '$D/drag2/urls.txt' && ! grep -qv '/7zfm-qt[.]' '$D/drag2/urls.txt'"
 DESC="GUI: Enter on '..' goes up to the parent folder"
 check dots "$D/top/sub/" --keys "Home,Return,Ctrl+A" --action "dnduri:$D/drag3" --screenshot "$WORK/dots3.png"
 check sh -c "sort '$D/drag3/urls.txt' | cmp -s - '$D/expect3'"
@@ -220,7 +282,7 @@ if command -v python3 >/dev/null 2>&1; then
 with zipfile.ZipFile(sys.argv[1], "w") as z:
     z.writestr("../escape.txt", "x"); z.writestr("ok.txt", "x")' "$WORK/dotdot.zip"
   check run "$WORK/dotdot.zip" --select .. --action "dnduri:$WORK/dotdot" --keys "@wait" --screenshot "$WORK/d3.png"
-  check grep -q "/7zO[^/]*/_$" "$WORK/dotdot/urls.txt"
+  [ -z "$FUSE" ] || check grep -q "/7zfm-qt[.][^/]*/1/_$" "$WORK/dotdot/urls.txt"
 else
   echo "SKIP: drag of a '..' folder (no python3)"
 fi
@@ -260,12 +322,14 @@ if command -v dbus-run-session >/dev/null 2>&1; then
   check dbus-run-session -- sh -c 'timeout 60 "$@" >/dev/null 2>&1' sh "$APP" "$WORK/add/content.7z/content/" \
     --select drop.txt --action "dnd:$WORK/dnd" --keys "@wait,@wait" --screenshot "$WORK/d1.png"
   check grep -q dropped "$WORK/dnd/drop.txt"
-  DESC="GUI: a KIO drop during the extraction for its URL request waits for that"
-  mkdir "$WORK/dndslow/kio"
-  check dbus-run-session -- sh -c 'timeout 60 "$@" >/dev/null 2>&1' sh "$APP" "$WORK/dndslow/big.7z/" \
-    --select big.txt --action "dndboth:$WORK/dndslow/kio" \
-    --keys "@waitsame:$WORK/dndslow/big.txt;$WORK/dndslow/kio/big.txt" --screenshot "$WORK/d4.png"
-  check cmp "$WORK/dndslow/big.txt" "$WORK/dndslow/kio/big.txt"
+  if [ -n "$FUSE" ]; then
+    DESC="GUI: a KIO drop and a program that copies from the paths, at once"
+    mkdir -p "$WORK/dndslow/both/uri" "$WORK/dndslow/both/ark"
+    check env XDG_RUNTIME_DIR="$WORK/run" dbus-run-session -- sh -c 'timeout 60 "$@" >/dev/null 2>&1' sh "$APP" "$WORK/dndslow/big.7z/" \
+      --select big.txt --action "dndboth:$WORK/dndslow/both" \
+      --keys "@waitsame:$WORK/dndslow/big.txt;$WORK/dndslow/both/ark/big.txt,@waitsame:$WORK/dndslow/big.txt;$WORK/dndslow/both/uri/big.txt" --screenshot "$WORK/d4.png"
+    check sh -c "cmp '$WORK/dndslow/big.txt' '$WORK/dndslow/both/ark/big.txt' && cmp '$WORK/dndslow/big.txt' '$WORK/dndslow/both/uri/big.txt'"
+  fi
 
   # a network folder comes by its address: kio-fuse has a local path for it
   N="$WORK/netdrop"

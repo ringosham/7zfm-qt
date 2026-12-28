@@ -180,6 +180,17 @@ public:
   
 
 
+// 7zfm-qt: takes the files that are extracted, instead of a folder
+// (StreamMode)
+struct IZ7QtFileFeed
+{
+  // no stream: the file isn't wanted
+  virtual HRESULT OpenFile(const UString &path, ISequentialOutStream **stream) = 0;
+  virtual void CloseFile(bool ok) = 0;
+protected:
+  ~IZ7QtFileFeed() {}
+};
+
 class CExtractCallbackImp Z7_final:
   public IFolderArchiveExtractCallback,
   /* IExtractCallbackUI:
@@ -288,6 +299,7 @@ public:
 #ifndef Z7_SFX
   CVirtFileSystem *VirtFileSystemSpec;
   CMyComPtr<ISequentialOutStream> VirtFileSystem;
+  IZ7QtFileFeed *FileFeed = NULL; // 7zfm-qt
   UInt64 NumFolders;
   UInt64 NumFiles;
 #endif

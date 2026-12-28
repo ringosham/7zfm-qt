@@ -25,7 +25,7 @@ jobs:
           apt-get update -q
           DEBIAN_FRONTEND=noninteractive apt-get install -q -y --no-install-recommends \
             git ca-certificates g++ cmake ninja-build python3 pkgconf \
-            libxcb1-dev libzstd-dev zlib1g-dev libbz2-dev liblz4-dev libflac-dev qt6-base-dev
+            libfuse3-dev libxcb1-dev libzstd-dev zlib1g-dev libbz2-dev liblz4-dev libflac-dev qt6-base-dev
       - uses: actions/checkout@v4
         with:
           submodules: true

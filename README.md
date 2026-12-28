@@ -142,7 +142,7 @@ We can then use upstream code unchanged for the original dialogs:
 
 `src/core/LoadCodecs.cpp` overrides upstream's registry default size from 72 to 144. If we ever reach the limit, we'll double it again.
 
-**`src/ui`** holds the Qt widgets. `Panel` ports `CPanel`, and the navigation and Open Inside code follows upstream line by line.
+**`src/ui`** holds the Qt widgets. `Panel` ports `CPanel`, and the navigation and Open Inside code follows upstream line by line. `DragFolder` is a FUSE folder that file managers copy dragged files from. The archive is extracted straight into their reads, so there is no copy in a temporary folder, unless a solid archive's files are read in another order.
 
 **`tests`** has three parts:
 - `core_smoke`, which opens nested levels in place;
@@ -163,13 +163,11 @@ We can then use upstream code unchanged for the original dialogs:
 
 ## Known issues and limitations
 
-**Dragging files out of an archive works with Dolphin, Thunar, Nemo, Caja and PCManFM-Qt, network folders included. The exceptions:**
+**Dragging files out of an archive works with Dolphin, Thunar, Nemo, Caja and PCManFM, network folders included. Some limits apply:**
 
-- **Nautilus**, and the GTK PCManFM on X11, don't work.
-- **PCManFM-Qt** copies nothing if the extraction takes too long. Use Extract instead.
-    - This is an issue in Qt: a Qt program only waits [1 second on Wayland](https://github.com/qt/qtbase/blob/v6.12.1/src/plugins/platforms/wayland/qwaylanddataoffer.cpp#L270) and [5 seconds on X11](https://github.com/qt/qtbase/blob/v6.12.1/src/plugins/platforms/xcb/qxcbclipboard.cpp#L190) for the dropped files. Other Qt programs can be affected too. Dolphin isn't, as it lets 7zfm-qt extract to the folder.
-- **Thunar, Nemo and Caja** on Wayland need the files before you drop them, so extraction starts when the drag enters their window. Hold on until it's done.
+- **Nautilus** only works on Wayland.
 - **Dolphin** requires `kio-fuse` for network folders (`smb://`, `sftp://`). Files extracted to `smb://` get the current date.
+- If you close 7zfm-qt during a copy, it finishes in the background.
 
 **The context menu is not available in Nautilus. It requires a separate extension to be built and will not be supported.**
 

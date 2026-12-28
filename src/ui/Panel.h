@@ -79,12 +79,31 @@ struct CCopyToOptions
   bool showErrorMessages = false;
 
   bool waitMode = false;            // no progress window for the first 0.5 s
-  CProgressSync **syncPtr = NULL;   // set while it runs: to stop it
 
   UString folder;
   UStringVector hashMethods;
 
   CVirtFileSystem *VirtFileSystemSpec = NULL;
+
+  // 7zfm-qt: for this folder's items, not the panel's
+  IFolderOperations *folderOperations = NULL;
+  // and to the programs that read them from a DragFolder
+  const struct CDragItems *drag = NULL;
+};
+
+// The items of a drag, as DragFolder::SetItems got them.
+struct CDragItems
+{
+  struct CRef
+  {
+    CMyComPtr<IFolderFolder> Folder;
+    UInt32 Index = 0;
+  };
+  int Id = 0;
+  // all are extracted in one go, as a file needs the ones before it (a solid
+  // archive); else each when it's read
+  bool OneGo = false;
+  std::vector<CRef> Refs;
 };
 
 struct COpenResult
@@ -168,7 +187,9 @@ public:
   void Properties();
   void StartDrag();                        // drag selected items out
   QMimeData *CreateDragData();             // StartDrag's data (tests use it too)
-  bool DragItemsExtracted() const { return !_dragFiles.IsEmpty(); }  // tests
+  bool DragsArchiveItems() const { return _drag != nullptr; }
+  bool DragItemsExtracted() const { return _drag && _drag->Extracted; }  // tests
+  QStringList ExtractDraggedItems();       // to the temp folder, for a drop on the other panel
   void SelectByName(const QString &name);  // focus + select one item
   void SetViewMode(int mode);  // 0 large icons, 1 small icons, 2 list, 3 details
   void ApplySettings();        // upstream CFmSettings (Options > Settings)
@@ -292,29 +313,39 @@ private:
   QVector<std::shared_ptr<QTemporaryDir>> _externalTemps; // files opened in other apps
 
   // Drag out of an archive. Like 7zFM, nothing is extracted when the drag
-  // starts: KDE file managers call DndExtract on the drop and the items are
-  // extracted straight to the destination; other targets get temp-folder
-  // URLs, filled once the drop asks for them, or earlier for those that
-  // don't ask again after it (DragFileData, HoverNeedsFiles).
-  friend class DragMimeData;
-  QVariant DragFileData(const QString &format);
-  void DragPortalRequested() { _dragPortalRequest = true; }
-  bool HoverNeedsFiles() const;
-  bool DropHasHappened() const;
-  bool ExtractDragItemsToTemp();
-  void CopyDraggedFilesTo(const QString &dest);
-  void RunPendingDrops();
+  // starts. KDE's targets call DndExtract on the drop, and the items are
+  // extracted straight to the destination. Others get paths in a DragFolder,
+  // and the items are extracted into their reads.
+  struct CDragOut
+  {
+    CRecordVector<UInt32> Indices;   // the items of Folder
+    CMyComPtr<IFolderFolder> Folder;
+    std::shared_ptr<QTemporaryDir> Temp;
+    QStringList Files;               // the temp copies
+    bool Extracted = false;
+    int FolderId = 0;                // in DragFolder, 0 if it can't be used
+    unsigned Stamp = 0;              // of the archive's items
+    bool IsFlat = false;
+    bool UsePassword = false;
+    UString Password;
+    std::unique_ptr<CDragItems> Items;
+  };
+  struct CDragJob
+  {
+    std::shared_ptr<CDragOut> Drag;
+    QString Dest;                    // empty: to the temp folder
+  };
+  void AddDragJob(const CDragJob &job);
+  void RunDragJobs();
+  bool ExtractDrag(CDragOut &drag, CCopyToOptions &options);
+  bool ExtractDragToTemp(CDragOut &drag);
+  void ServeDrag(CDragOut &drag);
+  void CopyDragTo(const CDragOut &drag, const QString &dest);
   DndExtract *_dndExtract = nullptr;
-  CRecordVector<UInt32> _dragIndices;   // the dragged items of _dragFolder
-  CMyComPtr<IFolderFolder> _dragFolder;
-  std::shared_ptr<QTemporaryDir> _dragTemp;
-  QList<QUrl> _dragUrls;        // where the items are, or will be once extracted
-  UStringVector _dragFiles;     // the temp copies, once extracted
-  bool _dragExtracting = false;
-  bool _dragExtractFailed = false;      // in this drag: not tried again on hover
-  bool _dragPortalRequest = false;      // the next request is the portal's
+  std::shared_ptr<CDragOut> _drag;   // the last one, of an archive's items
+  QList<CDragJob> _dragJobs;
+  bool _dragJobRunning = false;
   bool _inDrag = false;
-  QStringList _pendingDrops;    // drops reported while QDrag::exec still runs
 
   // files from archives being edited in other applications (upstream
   // CTmpProcessInfo): written back on change, like 7zFM

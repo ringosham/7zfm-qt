@@ -32,6 +32,7 @@
 
 #include "DesktopLaunch.h"
 #include "DndExtract.h"
+#include "DragFolder.h"
 
 #include "FileFolderPluginOpen.h"
 #include "FolderModel.h"
@@ -66,11 +67,9 @@
 #include <QHeaderView>
 #include <QInputDialog>
 #include <QKeyEvent>
-#include <QLibraryInfo>
 #include <QLineEdit>
 #include <QListView>
 #include <QMenu>
-#include <QMetaMethod>
 #include <QMessageBox>
 #include <QStackedWidget>
 #include <QStyle>
@@ -78,13 +77,12 @@
 #include <QTreeView>
 #include <QUrl>
 #include <QVBoxLayout>
-#include <QVersionNumber>
 
-#include <dlfcn.h>
+#include <algorithm>
+#include <deque>
+#include <unordered_set>
 
-#ifdef Z7QT_HAVE_XCB
-#include <xcb/xcb.h>
-#endif
+#include <sys/stat.h>
 
 using namespace NWindows;
 using namespace NFile;
@@ -119,8 +117,12 @@ protected:
   bool Accepts(const QDropEvent *e) const
   {
     // not our own items, and only local files
-    return Owner && Owner->CanModify() && e->source() != this
-        && e->mimeData()->hasUrls() && !e->mimeData()->urls().isEmpty()
+    if (!Owner || !Owner->CanModify() || e->source() == Owner)
+      return false;
+    const Panel *source = qobject_cast<const Panel *>(e->source());
+    if (source && source->DragsArchiveItems())
+      return true;
+    return e->mimeData()->hasUrls() && !e->mimeData()->urls().isEmpty()
         && e->mimeData()->urls().first().isLocalFile();
   }
   void dragEnterEvent(QDragEnterEvent *e) override
@@ -153,7 +155,15 @@ protected:
     e->accept();
     // run after the drag has finished (the operation shows dialogs)
     QPointer<Panel> owner = Owner;
-    QTimer::singleShot(0, Owner, [owner, paths, move]() { if (owner) owner->DropFiles(paths, move); });
+    QPointer<Panel> source = qobject_cast<Panel *>(e->source());
+    QTimer::singleShot(0, Owner, [owner, source, paths, move]() {
+      QStringList files = paths;
+      // the other panel's archive: its items are extracted first
+      if (source && source->DragsArchiveItems())
+        files = source->ExtractDraggedItems();
+      if (owner && !files.isEmpty())
+        owner->DropFiles(files, move);
+    });
   }
 };
 
@@ -364,8 +374,9 @@ void Panel::KeepBackslashes()
     }
   }
   // the dragged items' indices are of the old tree
-  _dragIndices.Clear();
-  _dragFolder.Release();
+  if (_drag)
+    _drag->Folder.Release();
+  _drag.reset();
   CAgentFolder *folders[] = { f };
   const HRESULT res = agent->Z7Qt_KeepBackslashesNow(folders, 1);
   _notice->hide();
@@ -1879,86 +1890,233 @@ void Panel::SelectByName(const QString &name)
 
 // ---------- drag out (upstream PanelDrag.cpp) ----------
 
-// The drag's data. The URLs of items in an archive point into a temp folder
-// that is filled only when a drop asks for them (Panel::DragFileData).
-class DragMimeData : public QMimeData
+static unsigned ItemsStamp(IFolderFolder *folder)
 {
-public:
-  DragMimeData(Panel *panel, const QStringList &lazyFormats):
-      _panel(panel), _lazy(lazyFormats) {}
-  QStringList formats() const override
+  const CAgentFolder *f = AgentFolderOf(folder);
+  return f ? f->_agentSpec->Z7Qt_ItemsStamp : 0;
+}
+
+static mode_t Umask()
+{
+  static const mode_t m = []() { const mode_t v = umask(0); umask(v); return v; }();
+  return m;
+}
+
+// an item's properties, but not its path
+static DragFolder::Item GetDragItem(IFolderFolder *folder, UInt32 index)
+{
+  DragFolder::Item item;
+  NCOM::CPropVariant prop;
+  if (folder->GetProperty(index, kpidIsDir, &prop) == S_OK && prop.vt == VT_BOOL)
+    item.isDir = prop.boolVal != VARIANT_FALSE;
+  prop.Clear();
+  if (folder->GetProperty(index, kpidSize, &prop) == S_OK)
   {
-    QStringList f = _lazy;
-    for (const QString &s : QMimeData::formats())
-      if (!f.contains(s))
-        f << s;
-    return f;
+    UInt64 size = 0;
+    item.sizeKnown = ConvertPropVariantToUInt64(prop, size);
+    item.size = size;
   }
-  bool hasFormat(const QString &format) const override
+  prop.Clear();
+  if (folder->GetProperty(index, kpidMTime, &prop) == S_OK && prop.vt == VT_FILETIME)
   {
-    return _lazy.contains(format) || QMimeData::hasFormat(format);
+    UInt32 quantums = 0;
+    item.mtime = NTime::FileTime_To_UnixTime64_and_Quantums(prop.filetime, quantums);
+    item.mtimeNs = (long)quantums * 100;
   }
-protected:
-  QVariant retrieveData(const QString &format, QMetaType type) const override
+  UInt32 mode = 0;
+  prop.Clear();
+  if (folder->GetProperty(index, kpidAttrib, &prop) == S_OK && prop.vt == VT_UI4
+      && (prop.ulVal & FILE_ATTRIBUTE_UNIX_EXTENSION) != 0)
+    mode = prop.ulVal >> 16;
+  prop.Clear();
+  if (mode == 0 && folder->GetProperty(index, kpidPosixAttrib, &prop) == S_OK && prop.vt == VT_UI4)
+    mode = prop.ulVal;
+  item.mode = (mode_t)(mode & 0777) & ~Umask();
+  prop.Clear();
+  if (folder->GetProperty(index, kpidSymLink, &prop) == S_OK && prop.vt == VT_BSTR && prop.bstrVal[0] != 0)
+    item.link = QFile::encodeName(ToQ(UString(prop.bstrVal))).toStdString();
+  item.isLink = !item.link.empty() || (mode & S_IFMT) == S_IFLNK;
+  return item;
+}
+
+// Lists the dragged items with everything in the folders among them. False if
+// some need what only the extraction to a real folder does: other names than
+// in the archive, hard links, special files or links that lead out.
+static bool ListDrag(IFolderFolder *root, const CRecordVector<UInt32> &indices,
+    std::vector<DragFolder::Item> &items, CDragItems &drag)
+{
+  struct CDir { CMyComPtr<IFolderFolder> Folder; std::string Prefix; };
+  std::deque<CDir> dirs;
+  std::unordered_set<std::string> paths;
+  dirs.push_back({root, std::string()});
+  for (bool isRoot = true; !dirs.empty(); isRoot = false)
   {
-    // Qt (6.12) offers this for the URLs by itself, and asks for them next
-    if (_panel && format == QLatin1String("application/vnd.portal.filetransfer"))
-      _panel->DragPortalRequested();
-    if (_lazy.contains(format))
-      return _panel ? _panel->DragFileData(format) : QVariant();
-    return QMimeData::retrieveData(format, type);
+    const CDir dir = dirs.front();
+    dirs.pop_front();
+    UInt32 num = indices.Size();
+    if (!isRoot && (dir.Folder->LoadItems() != S_OK || dir.Folder->GetNumberOfItems(&num) != S_OK))
+      return false;
+    for (UInt32 i = 0; i < num; i++)
+    {
+      const UInt32 index = isRoot ? indices[i] : i;
+      NCOM::CPropVariant prop;
+      if (dir.Folder->GetProperty(index, kpidName, &prop) != S_OK || prop.vt != VT_BSTR)
+        return false;
+      const UString name = prop.bstrVal;
+      if (name.IsEmpty() || name != Get_Correct_FsFile_Name(name) || name.Find(L'/') >= 0)
+        return false;
+      DragFolder::Item item = GetDragItem(dir.Folder, index);
+      item.path = dir.Prefix + QFile::encodeName(ToQ(name)).toStdString();
+      if (!paths.insert(item.path).second)
+        return false;
+      prop.Clear();
+      if (dir.Folder->GetProperty(index, kpidHardLink, &prop) == S_OK && prop.vt == VT_BSTR && prop.bstrVal[0] != 0)
+        return false;
+      UInt32 type = 0;
+      prop.Clear();
+      if (dir.Folder->GetProperty(index, kpidAttrib, &prop) == S_OK && prop.vt == VT_UI4
+          && (prop.ulVal & FILE_ATTRIBUTE_UNIX_EXTENSION) != 0)
+        type = (prop.ulVal >> 16) & S_IFMT;
+      prop.Clear();
+      if (type == 0 && dir.Folder->GetProperty(index, kpidPosixAttrib, &prop) == S_OK && prop.vt == VT_UI4)
+        type = prop.ulVal & S_IFMT;
+      if (type != 0 && type != S_IFREG && type != S_IFDIR && type != S_IFLNK)
+        return false;
+      // in some formats a link's target is its content
+      item.isLink = type == S_IFLNK || !item.link.empty();
+      if (item.isLink && (item.isDir || (!item.link.empty() && DragFolder::LeadsOut(item.path, item.link))))
+        return false;
+      if (item.isDir)
+      {
+        CDir sub;
+        if (dir.Folder->BindToFolder(index, &sub.Folder) != S_OK || !sub.Folder)
+          return false;
+        sub.Prefix = item.path + '/';
+        dirs.push_back(sub);
+      }
+      const CAgentFolder *f = AgentFolderOf(dir.Folder);
+      item.order = item.isDir || !f ? ~0u : (unsigned)f->GetRealIndex(index);
+      items.push_back(item);
+      CDragItems::CRef ref;
+      ref.Folder = dir.Folder;
+      ref.Index = index;
+      drag.Refs.push_back(ref);
+    }
   }
-private:
-  QPointer<Panel> _panel;
-  QStringList _lazy;
-};
+
+  // can each file be extracted by itself?
+  int numFiles = 0, first = -1;
+  for (size_t i = 0; i < items.size(); i++)
+    if (!items[i].isDir && (!items[i].isLink || items[i].link.empty()) && numFiles++ == 0)
+      first = (int)i;
+  if (numFiles <= 1)
+    return true;
+  if (const CAgentFolder *f = AgentFolderOf(root))
+  {
+    const UString &type = f->_agentSpec->ArchiveType;
+    if (type.IsEqualTo_Ascii_NoCase("zip"))
+      return true;
+    if (type.IsEqualTo_Ascii_NoCase("7z") || type.IsPrefixedBy_Ascii_NoCase("rar"))
+    {
+      NCOM::CPropVariant prop;
+      drag.OneGo = f->_agentSpec->GetArchive()->GetArchiveProperty(kpidSolid, &prop) != S_OK
+          || prop.vt != VT_BOOL || prop.boolVal != VARIANT_FALSE;
+      return true;
+    }
+  }
+  const CDragItems::CRef &ref = drag.Refs[(size_t)first];
+  CMyComPtr<IInArchiveGetStream> getStream;
+  ref.Folder.QueryInterface(IID_IInArchiveGetStream, &getStream);
+  CMyComPtr<ISequentialInStream> stream;
+  drag.OneGo = !getStream || getStream->GetStream(ref.Index, &stream) != S_OK || !stream;
+  return true;
+}
 
 QMimeData *Panel::CreateDragData()
 {
+  _drag.reset();
   CRecordVector<UInt32> indices;
   Get_ItemIndices_Operated(indices);
   if (indices.IsEmpty())
     return nullptr;
 
+  auto *mime = new QMimeData;
+  const auto setUrls = [mime](const QList<QUrl> &urls) {
+    mime->setUrls(urls);
+    // GNOME/KDE file managers understand this for copy vs. move
+    mime->setData(QStringLiteral("x-special/gnome-copied-files"),
+        QByteArray("copy\n") + QUrl::toStringList(urls, QUrl::FullyEncoded).join(QLatin1Char('\n')).toUtf8());
+  };
   QList<QUrl> urls;
   if (_parentFolders.isEmpty() && IsFSFolder())
   {
     FOR_VECTOR (i, indices)
       urls << QUrl::fromLocalFile(ToQ(GetFsPath() + GetItemRelPath(indices[i])));
-    auto *mime = new QMimeData;
-    mime->setUrls(urls);
-    // GNOME/KDE file managers understand this for copy vs. move
-    mime->setData(QStringLiteral("x-special/gnome-copied-files"),
-        QByteArray("copy\n") + QUrl::toStringList(urls, QUrl::FullyEncoded).join(QLatin1Char('\n')).toUtf8());
+    setUrls(urls);
     return mime;
   }
 
-  // Like 7zFM, nothing is extracted yet: only where the items will go.
-  std::shared_ptr<QTemporaryDir> temp = CreateTempDir();
-  if (!temp)
-    return nullptr;
-  UString dir = ToU(temp->path());
-  NName::NormalizeDirPathPrefix(dir);
-  // as upstream: "." and ".." (a crafted archive's folder names) become "_",
-  // or the URL would name the temp folder's parent
-  FOR_VECTOR (i, indices)
-    urls << QUrl::fromLocalFile(ToQ(dir + Get_Correct_FsFile_Name(GetItemName(indices[i]))));
-  _dragIndices = indices;
-  _dragFolder = _folder;
-  _dragTemp = temp;
-  _dragUrls = urls;
-  _dragFiles.Clear();
-  _externalTemps.append(temp);  // the drop target may copy lazily
+  // in the archive's order: that's how it's fastest to read them
+  if (const CAgentFolder *f = AgentFolderOf(_folder))
+  {
+    std::vector<UInt32> sorted(indices.ConstData(), indices.ConstData() + indices.Size());
+    std::stable_sort(sorted.begin(), sorted.end(), [f](UInt32 a, UInt32 b)
+        { return (unsigned)f->GetRealIndex(a) < (unsigned)f->GetRealIndex(b); });
+    indices.Clear();
+    for (const UInt32 i : sorted)
+      indices.Add(i);
+  }
 
-  auto *mime = new DragMimeData(this,
-      {QStringLiteral("text/uri-list"), QStringLiteral("x-special/gnome-copied-files")});
-  // KIO targets (Dolphin, the Plasma desktop) then call us to extract to
-  // the destination, instead of copying the temp files
+  // Like 7zFM, nothing is extracted yet: only where the items will go.
+  auto drag = std::make_shared<CDragOut>();
+  drag->Temp = CreateTempDir();
+  if (!drag->Temp)
+  {
+    delete mime;
+    return nullptr;
+  }
+  drag->Indices = indices;
+  drag->Folder = _folder;
+  drag->Stamp = ItemsStamp(_folder);
+  drag->IsFlat = _flatMode;
+  if (!_parentFolders.isEmpty())
+  {
+    drag->UsePassword = _parentFolders.back().UsePassword;
+    drag->Password = _parentFolders.back().Password;
+  }
+  std::vector<DragFolder::Item> items;
+  FOR_VECTOR (i, indices)
+  {
+    // as upstream: "." and ".." (a crafted archive's folder names) become "_",
+    // or the path would name the temp folder's parent
+    const QString name = ToQ(Get_Correct_FsFile_Name(GetItemName(indices[i])));
+    items.push_back(GetDragItem(_folder, indices[i]));
+    items.back().path = QFile::encodeName(name).toStdString();
+    drag->Files << drag->Temp->path() + QLatin1Char('/') + name;
+  }
+  _drag = drag;
+  _externalTemps.append(drag->Temp);  // the drop target may copy lazily
+
+  const QPointer<Panel> self(this);
+  const QString folder = DragFolder::Add(items, drag->Temp->path(), [self, drag](int id) {
+    if (self)
+      self->AddDragJob({drag, QString()});
+    else
+      DragFolder::SetFiles(id, false);
+  }, drag->FolderId);
+  if (!folder.isEmpty())
+  {
+    for (const DragFolder::Item &item : items)
+      urls << QUrl::fromLocalFile(folder + QLatin1Char('/') + QFile::decodeName(item.path.c_str()));
+    setUrls(urls);
+  }
+  // KDE's targets (Dolphin, the Plasma desktop) call us to extract to the
+  // destination, instead of copying the files
   if (!_dndExtract)
   {
     _dndExtract = new DndExtract(this);
     connect(_dndExtract, &DndExtract::ExtractRequested, this,
-        &Panel::CopyDraggedFilesTo, Qt::QueuedConnection);
+        [this](const QString &dest) { AddDragJob({_drag, dest}); }, Qt::QueuedConnection);
   }
   if (_dndExtract->IsRegistered())
   {
@@ -1966,196 +2124,6 @@ QMimeData *Panel::CreateDragData()
     mime->setData(QLatin1String(DndExtract::PathMimeType()), _dndExtract->Path().toUtf8());
   }
   return mime;
-}
-
-// Wayland: the compositor tells the drag source about the drop
-// (wl_data_source.dnd_drop_performed) before the target asks for the data.
-// Qt reports it only through a signal of its private QWaylandDataSource, so
-// the drag watches signals with Qt's signal-spy hook (QtCore's private
-// qobject_p.h, the one GammaRay uses). It is looked up at run time: a link
-// to a private symbol would tie the binary to one Qt minor version.
-struct QSignalSpyCallbackSet
-{
-  typedef void (*BeginCallback)(QObject *caller, int signal_or_method_index, void **argv);
-  typedef void (*EndCallback)(QObject *caller, int signal_or_method_index);
-  BeginCallback signal_begin_callback, slot_begin_callback;
-  EndCallback signal_end_callback, slot_end_callback;
-};
-typedef void (*RegisterSpyFunc)(QSignalSpyCallbackSet *callback_set);
-
-static RegisterSpyFunc SpyRegistrar()
-{
-  static const RegisterSpyFunc f = reinterpret_cast<RegisterSpyFunc>(dlsym(RTLD_DEFAULT,
-      "_Z32qt_register_signal_spy_callbacksP21QSignalSpyCallbackSet"));
-  return f;
-}
-
-static bool g_watchingDragSignals;
-static bool g_waylandDropPerformed;
-static CProgressSync *g_dragSync;   // the extraction that a drag waits for
-
-// Whether the drag is over a window of ours: then it's Qt and our own widgets
-// that ask for the data, not another program.
-class CDragOverSelf : public QObject
-{
-public:
-  static bool Over;
-  CDragOverSelf() { Over = true; qApp->installEventFilter(this); }
-  ~CDragOverSelf() override { qApp->removeEventFilter(this); }
-  bool eventFilter(QObject *obj, QEvent *ev) override
-  {
-    if (obj->isWindowType())
-    {
-      if (ev->type() == QEvent::DragEnter || ev->type() == QEvent::DragMove)
-        Over = true;
-      else if (ev->type() == QEvent::DragLeave)
-        Over = false;
-    }
-    return false;
-  }
-};
-bool CDragOverSelf::Over;
-
-// the spy gets the signal index, which counts only the signals
-static QMetaMethod SignalByIndex(const QMetaObject *mo, int signalIndex)
-{
-  for (int i = 0; i < mo->methodCount(); i++)
-    if (mo->method(i).methodType() == QMetaMethod::Signal && signalIndex-- == 0)
-      return mo->method(i);
-  return QMetaMethod();
-}
-
-static void WatchDragSignals(QObject *sender, int signalIndex, void **argv)
-{
-  const QMetaObject *mo = sender->metaObject();
-  if (qstrcmp(mo->className(), "QtWaylandClient::QWaylandDataSource") != 0)
-    return;
-  const QMetaMethod m = SignalByIndex(mo, signalIndex);
-  // dndDropped(bool accepted, Qt::DropAction action)
-  if (m.name() == "dndDropped" && argv && argv[1] && *static_cast<bool *>(argv[1]))
-    g_waylandDropPerformed = true;
-  // let go where nothing takes it: the files aren't needed any more
-  else if (m.name() == "cancelled" && g_dragSync)
-    g_dragSync->Set_Stopped(true);
-}
-
-// Wayland: Thunar, Nemo and Caja (GTK 3) read the URLs when the drag enters
-// their window and don't ask again after the drop, so the files must be there
-// by then. Dolphin reads them too, but calls DndExtract on a drop: it gets no
-// files early. Qt 6.12 tells them apart: Qt's programs ask through the portal
-// that it offers. With an older Qt, it is Dolphin if this is KDE's desktop.
-bool Panel::HoverNeedsFiles() const
-{
-  if (!_inDrag || CDragOverSelf::Over || _dragPortalRequest || !g_watchingDragSignals
-      || !QGuiApplication::platformName().startsWith(QLatin1String("wayland")))
-    return false;
-  static const bool canTell = QLibraryInfo::version() >= QVersionNumber(6, 12)
-      || !qEnvironmentVariable("XDG_CURRENT_DESKTOP").contains(QLatin1String("KDE"));
-  return canTell;
-}
-
-bool Panel::DropHasHappened() const
-{
-  if (!_inDrag)
-    return true;
-  // Targets also read the URLs while the pointer moves over them, to decide
-  // whether they accept the drop. Only a request after the drop needs the
-  // files.
-  // without the hook, any request may be the drop
-  if (QGuiApplication::platformName().startsWith(QLatin1String("wayland")))
-    return !g_watchingDragSignals || g_waylandDropPerformed;
-  if (QGuiApplication::platformName() != QLatin1String("xcb"))
-    return true;
-  // X11: the drop comes after the button is released. Qt's own button
-  // state is stale during a drag, so the X server is asked.
-#ifdef Z7QT_HAVE_XCB
-  if (auto *x11 = qGuiApp->nativeInterface<QNativeInterface::QX11Application>())
-  {
-    xcb_connection_t *c = x11->connection();
-    xcb_query_pointer_reply_t *r = xcb_query_pointer_reply(c,
-        xcb_query_pointer(c, (xcb_window_t)window()->winId()), nullptr);
-    if (r)
-    {
-      const bool down = (r->mask & (XCB_BUTTON_MASK_1 | XCB_BUTTON_MASK_2 | XCB_BUTTON_MASK_3)) != 0;
-      free(r);
-      return !down;
-    }
-  }
-#endif
-  return QGuiApplication::mouseButtons() == Qt::NoButton;
-}
-
-QVariant Panel::DragFileData(const QString &format)
-{
-  // the files must exist once the drop reads the URLs
-  const bool dropped = DropHasHappened();
-  const bool hover = !dropped && HoverNeedsFiles();
-  _dragPortalRequest = false;
-  // Asked again during the extraction: Qt's programs give up after 5 s on X11
-  // (1 s on Wayland), and PCManFM-Qt then retries. It would copy files that
-  // are only partly written.
-  if (_dragExtracting || (hover && _dragExtractFailed))
-    return QVariant();
-  if ((dropped || hover) && _dragFiles.IsEmpty())
-    if (!ExtractDragItemsToTemp())
-    {
-      _dragExtractFailed = true;
-      return QVariant();
-    }
-  if (format == QLatin1String("text/uri-list"))
-  {
-    QVariantList list;
-    for (const QUrl &u : _dragUrls)
-      list << u;
-    return list;
-  }
-  return QByteArray("copy\n") + QUrl::toStringList(_dragUrls, QUrl::FullyEncoded).join(QLatin1Char('\n')).toUtf8();
-}
-
-bool Panel::ExtractDragItemsToTemp()
-{
-  if (!_dragTemp || _dragFolder != _folder)
-    return false;
-  _dragExtracting = true;
-  UString dir = ToU(_dragTemp->path());
-  NName::NormalizeDirPathPrefix(dir);
-  CCopyToOptions options;
-  options.folder = dir;
-  options.showErrorMessages = true;
-  // the window would take the focus, which closes a menu that the target
-  // shows on the drop (PCManFM-Qt)
-  options.waitMode = true;
-  options.syncPtr = &g_dragSync;
-  bool usePassword = false;
-  UString password;
-  if (!_parentFolders.isEmpty())
-  {
-    usePassword = _parentFolders.back().UsePassword;
-    password = _parentFolders.back().Password;
-  }
-  UStringVector messages;
-  const CRecordVector<UInt32> indices = _dragIndices;
-  const HRESULT res = CopyTo(options, indices, &messages, usePassword, password);
-  _dragExtracting = false;
-  if (!_inDrag)
-  {
-    // a drop that was reported meanwhile
-    if (res == E_ABORT)
-      _pendingDrops.clear();
-    else
-      QTimer::singleShot(0, this, &Panel::RunPendingDrops);
-  }
-  if (res != S_OK || !messages.IsEmpty())
-    return false;
-  if (!_parentFolders.isEmpty())
-  {
-    _parentFolders.back().UsePassword = usePassword;
-    _parentFolders.back().Password = password;
-  }
-  _dragFiles.Clear();
-  for (const QUrl &u : _dragUrls)
-    _dragFiles.Add(ToU(u.toLocalFile()));
-  return true;
 }
 
 void Panel::StartDrag()
@@ -2172,46 +2140,126 @@ void Panel::StartDrag()
         : GetIconProvider().ForFile(ToQ(GetItemName((unsigned)focused)));
     drag->setPixmap(icon.pixmap(32, 32));
   }
-  static QSignalSpyCallbackSet spy = {WatchDragSignals, nullptr, nullptr, nullptr};
-  const RegisterSpyFunc watch = QGuiApplication::platformName().startsWith(QLatin1String("wayland"))
-      ? SpyRegistrar() : nullptr;
-  g_waylandDropPerformed = false;
-  g_watchingDragSignals = watch != nullptr;
-  if (watch)
-    watch(&spy);
   _inDrag = true;
-  _dragExtractFailed = false;
-  _dragPortalRequest = false;
-  {
-    CDragOverSelf overSelf;
-    drag->exec(Qt::CopyAction, Qt::CopyAction);
-  }
+  drag->exec(Qt::CopyAction, Qt::CopyAction);
   _inDrag = false;
-  if (watch)
-    watch(nullptr);
-  g_watchingDragSignals = false;
-  RunPendingDrops();
+  RunDragJobs();
 }
 
-void Panel::RunPendingDrops()
+void Panel::AddDragJob(const CDragJob &job)
 {
-  const QStringList drops = _pendingDrops;
-  _pendingDrops.clear();
-  for (const QString &d : drops)
-    CopyDraggedFilesTo(d);
+  if (job.Drag)
+    _dragJobs << job;
+  RunDragJobs();
 }
 
-void Panel::CopyDraggedFilesTo(const QString &dest)
+// One at a time: two would read the archive at once.
+void Panel::RunDragJobs()
 {
-  if (_inDrag || _dragExtracting)
-  {
-    // The copy runs a progress loop: not inside the drag's own loop. Nor
-    // while the items are extracted to the temp folder, as both would read
-    // the archive at once: KIO on X11 asks for the URLs, gives up after 5 s
-    // and calls this.
-    _pendingDrops << dest;
+  if (_dragJobRunning)
     return;
+  const QPointer<Panel> self(this);
+  for (int i = 0; i < _dragJobs.size();)
+  {
+    // The copy to a destination runs a progress loop: not inside the drag's
+    // own loop. But a program may read the dragged files before it lets the
+    // drag end, so these can't wait.
+    if (_inDrag && !_dragJobs[i].Dest.isEmpty())
+    {
+      i++;
+      continue;
+    }
+    const CDragJob job = _dragJobs.takeAt(i);
+    _dragJobRunning = true;
+    if (job.Dest.isEmpty())
+      ServeDrag(*job.Drag);
+    else
+      CopyDragTo(*job.Drag, job.Dest);
+    if (!self)
+      return;
+    _dragJobRunning = false;
+    i = 0;
   }
+}
+
+QStringList Panel::ExtractDraggedItems()
+{
+  const std::shared_ptr<CDragOut> drag = _drag;
+  if (!drag || _dragJobRunning)
+    return QStringList();
+  const QPointer<Panel> self(this);
+  _dragJobRunning = true;
+  const bool ok = ExtractDragToTemp(*drag);
+  if (!self)
+    return QStringList();
+  _dragJobRunning = false;
+  RunDragJobs();
+  return ok ? drag->Files : QStringList();
+}
+
+bool Panel::ExtractDrag(CDragOut &drag, CCopyToOptions &options)
+{
+  // the archive may have been closed or changed since
+  CMyComPtr<IFolderOperations> ops;
+  if (drag.Folder && drag.Stamp == ItemsStamp(drag.Folder))
+    drag.Folder.QueryInterface(IID_IFolderOperations, &ops);
+  if (!ops)
+    return false;
+  options.folderOperations = ops;
+  options.folder = ToU(drag.Temp->path());
+  NName::NormalizeDirPathPrefix(options.folder);
+  options.showErrorMessages = true;
+  // the window would take the focus, which closes a menu that the target
+  // shows on the drop (PCManFM-Qt)
+  options.waitMode = true;
+  UStringVector messages;
+  const HRESULT res = CopyTo(options, drag.Indices, &messages, drag.UsePassword, drag.Password);
+  if (res != S_OK)
+    return false;
+  if (drag.Folder == _folder && !_parentFolders.isEmpty())
+  {
+    _parentFolders.back().UsePassword = drag.UsePassword;
+    _parentFolders.back().Password = drag.Password;
+  }
+  return options.drag || messages.IsEmpty();
+}
+
+bool Panel::ExtractDragToTemp(CDragOut &drag)
+{
+  if (!drag.Extracted)
+  {
+    CCopyToOptions options;
+    drag.Extracted = ExtractDrag(drag, options);
+  }
+  return drag.Extracted;
+}
+
+// A program reads the files in the DragFolder
+void Panel::ServeDrag(CDragOut &drag)
+{
+  const int id = drag.FolderId;
+  if (!DragFolder::HasItems(id))
+  {
+    std::vector<DragFolder::Item> items;
+    drag.Items = std::make_unique<CDragItems>();
+    drag.Items->Id = id;
+    if (drag.Extracted || !drag.Folder || drag.Stamp != ItemsStamp(drag.Folder) || drag.IsFlat
+        || !ListDrag(drag.Folder, drag.Indices, items, *drag.Items))
+    {
+      drag.Items.reset();
+      DragFolder::SetFiles(id, ExtractDragToTemp(drag));
+      return;
+    }
+    DragFolder::SetItems(id, items);
+  }
+  CCopyToOptions options;
+  options.streamMode = true;
+  options.drag = drag.Items.get();
+  DragFolder::JobEnded(id, ExtractDrag(drag, options));
+}
+
+void Panel::CopyDragTo(const CDragOut &drag, const QString &dest)
+{
   // KIO passes a local path, or a URL for other destinations
   QString dir = dest;
   QUrl network;
@@ -2251,16 +2299,18 @@ void Panel::CopyDraggedFilesTo(const QString &dest)
   options.showErrorMessages = true;
   bool usePassword = false;
   UString password;
-  if (!_dragFiles.IsEmpty())
+  if (drag.Extracted)
   {
     // already extracted for another target: copy those
     CRecordVector<UInt32> none;
-    const UStringVector files = _dragFiles;  // a new drag may start meanwhile
+    UStringVector files;
+    for (const QString &f : drag.Files)
+      files.Add(ToU(f));
     CopyTo(options, none, NULL, usePassword, password, &files);
     return;
   }
   // extract straight to the destination, as 7zFM does on a drop
-  if (_dragIndices.IsEmpty() || _dragFolder != _folder)
+  if (drag.Folder != _folder)
     return;
   if (!_parentFolders.isEmpty())
   {
@@ -2268,8 +2318,7 @@ void Panel::CopyDraggedFilesTo(const QString &dest)
     password = _parentFolders.back().Password;
   }
   UStringVector messages;
-  const CRecordVector<UInt32> indices = _dragIndices;
-  if (CopyTo(options, indices, &messages, usePassword, password) == S_OK
+  if (CopyTo(options, drag.Indices, &messages, usePassword, password) == S_OK
       && !_parentFolders.isEmpty())
   {
     _parentFolders.back().UsePassword = usePassword;

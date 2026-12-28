@@ -1870,6 +1870,7 @@ HRESULT CAgent::ReadItems()
   
   // useProxy2 = false;
 
+  Z7Qt_ItemsStamp++;
   if (useProxy2)
     _proxy2 = new CProxyArc2();
   else

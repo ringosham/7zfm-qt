@@ -341,7 +341,12 @@ bool ProgressDialog::Run(QWidget *parent, CProgressSync &sync, const QString &ti
     // never return while the worker runs (e.g. if the application is asked
     // to quit meanwhile): an archive update must not be cut off
     while (!thread->isFinished())
+    {
       loop.exec();
+      // after a request to quit, exec() returns at once
+      if (!thread->wait(20))
+        QCoreApplication::processEvents();
+    }
     thread->wait();
     delete thread;
     if (!dlg.isVisible())

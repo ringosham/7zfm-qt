@@ -10,6 +10,7 @@
 
 #include "Panel.h"
 #include "CompressCall.h"
+#include "DragFolder.h"
 
 bool OptionsDialog(bool &langWasChanged);
 #include "QtConv.h"
@@ -27,6 +28,7 @@ bool OptionsDialog(bool &langWasChanged);
 #include <QSplitter>
 #include <QDir>
 #include <QStatusBar>
+#include <QTimer>
 #include <QToolBar>
 
 // Menu text from upstream's resources, with Windows' "\tShortcut" removed
@@ -253,6 +255,21 @@ void MainWindow::closeEvent(QCloseEvent *e)
     for (const QString &p : GetPanel()->History())
       folders.Add(ToU(p));
     SaveFolderHistory(folders);
+  }
+  if (DragFolder::IsBusy())
+  {
+    // another program still copies files that were dragged to it: the window
+    // goes, and the program ends after the copy
+    e->ignore();
+    hide();
+    QApplication::setQuitOnLastWindowClosed(false);
+    auto *timer = new QTimer(this);
+    connect(timer, &QTimer::timeout, this, []() {
+      if (!DragFolder::IsBusy() && !QApplication::activeModalWidget())
+        QApplication::quit();
+    });
+    timer->start(500);
+    return;
   }
   QMainWindow::closeEvent(e);
 }

@@ -27,6 +27,7 @@
 #include "CompressCall.h"
 #include "FsFolder.h"
 #include "CopyDialog.h"
+#include "DragFolder.h"
 #include "ExtractCallback.h"
 #include "HashGUI.h"
 #include "ListFormat.h"
@@ -34,6 +35,7 @@
 #include "QtConv.h"
 
 #include <QDir>
+#include <QFile>
 #include <QItemSelectionModel>
 #include <QTemporaryDir>
 #include <QMessageBox>
@@ -45,6 +47,50 @@ using namespace NName;
 
 // ---------- CPanelCopyThread (copied) ----------
 
+// 7zfm-qt: extracts dragged files into the reads of the program that copies
+// them (DragFolder.h)
+class CDragFeed Z7_final: public IZ7QtFileFeed
+{
+  class CStream Z7_final: public ISequentialOutStream, public CMyUnknownImp
+  {
+    Z7_COM_UNKNOWN_IMP_1(ISequentialOutStream)
+  public:
+    DragFolder::Feed *Feed;
+    STDMETHOD(Write)(const void *data, UInt32 size, UInt32 *processedSize) noexcept Z7_override
+    {
+      if (processedSize)
+        *processedSize = 0;
+      if (!Feed->Write(data, size))
+        return E_ABORT;
+      if (processedSize)
+        *processedSize = size;
+      return S_OK;
+    }
+  };
+public:
+  DragFolder::Feed Feed;
+  int Item = -1;    // the only one to extract, or -1
+  bool WasGiven = false;
+  CDragFeed(int id, const std::function<bool()> &stop): Feed(id, stop) {}
+
+  HRESULT OpenFile(const UString &path, ISequentialOutStream **stream) Z7_override
+  {
+    const int item = Item >= 0 ? Item : Feed.Find(QFile::encodeName(ToQ(path)).toStdString());
+    if (item < 0)
+      return S_OK;
+    Feed.Begin(item);
+    if (!Feed.IsOpen())
+      return S_OK;
+    WasGiven = true;
+    CStream *s = new CStream;
+    CMyComPtr<ISequentialOutStream> s2 = s;
+    s->Feed = &Feed;
+    *stream = s2.Detach();
+    return S_OK;
+  }
+  void CloseFile(bool ok) Z7_override { Feed.End(ok); }
+};
+
 class CPanelCopyThread: public CProgressThreadVirt
 {
   bool ResultsWereShown;
@@ -52,6 +98,7 @@ class CPanelCopyThread: public CProgressThreadVirt
 
   HRESULT ProcessVirt() Z7_override;
   virtual void ProcessWasFinished_GuiVirt() Z7_override;
+  HRESULT FeedDrag(const CDragItems &drag);
 public:
   const CCopyToOptions *options;
   const UStringVector *CopyFrom_Paths;
@@ -86,10 +133,56 @@ void CPanelCopyThread::ProcessWasFinished_GuiVirt()
   ShowFinalResults();
 }
 
+HRESULT CPanelCopyThread::FeedDrag(const CDragItems &drag)
+{
+  CDragFeed feed(drag.Id, [this]() { return Sync.CheckStop() != S_OK; });
+  ExtractCallbackSpec->FileFeed = &feed;
+  struct CReset { CExtractCallbackImp *C; ~CReset() { C->FileFeed = NULL; } } reset = {ExtractCallbackSpec};
+
+  int item = feed.Feed.NextWanted();
+  if (item < 0)
+    return Sync.CheckStop();
+  if (drag.OneGo)
+  {
+    const HRESULT res = FolderOperations->CopyTo(BoolToInt(false),
+        Indices.ConstData(), Indices.Size(), BoolToInt(false), BoolToInt(false),
+        options->folder, ExtractCallback);
+    if (feed.Feed.WasAbandoned())
+      return S_OK;
+    RINOK(res)
+    // whatever has to be read once more
+    item = feed.Feed.NextWanted();
+  }
+  for (; item >= 0; item = feed.Feed.NextWanted())
+  {
+    const CDragItems::CRef &ref = drag.Refs[(size_t)item];
+    CMyComPtr<IFolderOperations> ops;
+    ref.Folder.QueryInterface(IID_IFolderOperations, &ops);
+    if (!ops)
+      return E_NOTIMPL;
+    feed.Item = item;
+    feed.WasGiven = false;
+    const HRESULT res = ops->CopyTo(BoolToInt(false), &ref.Index, 1,
+        BoolToInt(false), BoolToInt(false), options->folder, ExtractCallback);
+    if (feed.Feed.WasAbandoned())
+      return S_OK;
+    RINOK(res)
+    if (!feed.WasGiven)
+    {
+      feed.Feed.Begin(item);
+      if (feed.Feed.IsOpen())
+        feed.Feed.End(false);
+    }
+  }
+  return Sync.CheckStop();
+}
+
 HRESULT CPanelCopyThread::ProcessVirt()
 {
   HRESULT result2;
 
+  if (options->drag)
+    return FeedDrag(*options->drag);
   if (CopyFrom_Paths)
   {
     result2 = NFsFolder::CopyFileSystemItems(
@@ -142,8 +235,10 @@ HRESULT Panel::CopyTo(CCopyToOptions &options,
     bool &usePassword, UString &password,
     const UStringVector *filePaths)
 {
+  IFolderOperations *const folderOperations = options.folderOperations ?
+      options.folderOperations : (IFolderOperations *)_folderOperations;
   if (!filePaths)
-  if (!_folderOperations)
+  if (!folderOperations)
   {
     const UString errorMessage = LangString(IDS_OPERATION_IS_NOT_SUPPORTED);
     if (options.showErrorMessages)
@@ -160,7 +255,7 @@ HRESULT Panel::CopyTo(CCopyToOptions &options,
 
   extracter.ExtractCallbackSpec = new CExtractCallbackImp;
   extracter.ExtractCallback = extracter.ExtractCallbackSpec;
-  extracter.ExtractCallbackSpec->Src_Is_IO_FS_Folder = IsFSFolder();
+  extracter.ExtractCallbackSpec->Src_Is_IO_FS_Folder = !options.folderOperations && IsFSFolder();
   extracter.options = &options;
   extracter.ExtractCallbackSpec->ProgressDialog = &extracter;
   extracter.CompressingMode = false;
@@ -168,7 +263,7 @@ HRESULT Panel::CopyTo(CCopyToOptions &options,
 
   extracter.ExtractCallbackSpec->StreamMode = options.streamMode;
 
-  if (indices.Size() == 1)
+  if (indices.Size() == 1 && !options.folderOperations)
   {
     extracter.Hash.FirstFileName = GetItemRelPath(indices[0]);
     extracter.Hash.MainName = extracter.Hash.FirstFileName;
@@ -223,17 +318,13 @@ HRESULT Panel::CopyTo(CCopyToOptions &options,
   if (!filePaths)
   {
     extracter.Indices = indices;
-    extracter.FolderOperations = _folderOperations;
+    extracter.FolderOperations = folderOperations;
   }
 
   extracter.ExtractCallbackSpec->PasswordIsDefined = usePassword;
   extracter.ExtractCallbackSpec->Password = password;
 
-  if (options.syncPtr)
-    *options.syncPtr = &extracter.Sync;
   const HRESULT createRes = extracter.Create(title, NULL);
-  if (options.syncPtr)
-    *options.syncPtr = NULL;
   RINOK(createRes)
 
   if (messages)

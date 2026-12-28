@@ -17,6 +17,7 @@ BuildRequires:  desktop-file-utils
 BuildRequires:  gcc-c++
 BuildRequires:  libxcb-devel
 BuildRequires:  ninja-build
+BuildRequires:  pkgconfig(fuse3)
 BuildRequires:  pkgconfig(libzstd)
 BuildRequires:  pkgconfig(zlib)
 BuildRequires:  bzip2-devel
@@ -33,6 +34,8 @@ BuildRequires:  qemu-img
 BuildRequires:  util-linux
 BuildRequires:  xz
 %endif
+# dragging files out of archives: fusermount3
+Requires:       fuse3
 Recommends:     qt6-qtwayland
 Recommends:     xdg-utils
 # Qt's own dialogs and buttons in the user's language

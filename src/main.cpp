@@ -13,6 +13,7 @@
 #include "ui/UiHooksQt.h"
 #include "ui/UiLang.h"
 #include "ui/DndExtract.h"
+#include "ui/DragFolder.h"
 #include "ui/ShellCommand.h"
 #include "ui/TempCleanup.h"
 #include "SevenZipG.h"
@@ -35,6 +36,7 @@
 #include <QKeySequence>
 #include <QMessageBox>
 #include <QPlainTextEdit>
+#include <QProcess>
 #include <QTimer>
 #include <QtTest/QTest>
 
@@ -220,6 +222,22 @@ int main(int argc, char *argv[])
           QTimer::singleShot(400, qApp, [step, i, next]() { (*step)(next ? i + 1 : i); });
           return;
         }
+        if (keys[i].startsWith(QLatin1String("@spilled:")))
+        {
+          // how much of dragged files went to temp files
+          QFile f(keys[i].mid(9));
+          if (f.open(QIODevice::WriteOnly))
+            f.write(QByteArray::number(DragFolder::SpilledBytes()) + '\n');
+          QTimer::singleShot(0, qApp, [step, i]() { (*step)(i + 1); });
+          return;
+        }
+        if (keys[i] == QLatin1String("@close"))
+        {
+          // the last step: no screenshot, the program ends by itself
+          if (w)
+            w->close();
+          return;
+        }
         // schedule the next step first: this key may open a modal dialog
         QTimer::singleShot(400, qApp, [step, i]() { (*step)(i + 1); });
         if (keys[i].startsWith(QLatin1String("@select:")))
@@ -269,69 +287,44 @@ int main(int argc, char *argv[])
             if (b && b->isVisible())
               b->click();
           }
-          else if (a.startsWith(QLatin1String("dnd:")))
+          else if (a.startsWith(QLatin1String("dnd")) && a.contains(QLatin1Char(':')))
           {
-            // a drop on Dolphin: KIO's DropJob calls the Ark DnD object
+            // a drop on another program:
+            //   dnd:<dir>      Dolphin (KIO's DropJob): calls the Ark DnD object
+            //   dnduri:<dir>   others: they copy from the paths. These are
+            //                  also written to <dir>/urls.txt
+            //   dndboth:<dir>  both at once, to <dir>/uri and <dir>/ark
+            const QString kind = a.section(QLatin1Char(':'), 0, 0);
+            const QString dir = a.section(QLatin1Char(':'), 1);
+            const bool both = kind == QLatin1String("dndboth");
             std::unique_ptr<QMimeData> mime(w->GetPanel()->CreateDragData());
             // nothing may be extracted before the drop
-            if (mime && !w->GetPanel()->DragItemsExtracted()
+            if (!mime || w->GetPanel()->DragItemsExtracted())
+              return;
+            if (both || kind == QLatin1String("dnduri"))
+            {
+              const QString to = both ? dir + QLatin1String("/uri") : dir;
+              QStringList files;
+              for (const QUrl &u : mime->urls())
+                files << u.toLocalFile();
+              QFile list(to + QLatin1String("/urls.txt"));
+              if (list.open(QIODevice::WriteOnly))
+                for (const QString &f : files)
+                  list.write(f.toUtf8() + '\n');
+              list.close();
+              if (!files.isEmpty())
+                QProcess::startDetached(QStringLiteral("cp"),
+                    QStringList({QStringLiteral("-a"), QStringLiteral("--")}) + files + QStringList(to));
+            }
+            if ((both || kind == QLatin1String("dnd"))
                 && mime->hasFormat(QLatin1String(DndExtract::ServiceMimeType())))
             {
               QDBusMessage m = QDBusMessage::createMethodCall(
                   QString::fromUtf8(mime->data(QLatin1String(DndExtract::ServiceMimeType()))),
                   QString::fromUtf8(mime->data(QLatin1String(DndExtract::PathMimeType()))),
                   QStringLiteral("org.kde.ark.DndExtract"), QStringLiteral("extractSelectedFilesTo"));
-              m.setArguments({a.mid(4)});
+              m.setArguments({both ? dir + QLatin1String("/ark") : dir});
               QDBusConnection::sessionBus().asyncCall(m);
-            }
-          }
-          else if (a.startsWith(QLatin1String("dndboth:")))
-          {
-            // a slow drop on KIO: it asks for the URLs, gives up, and calls
-            // the Ark DnD object while they are still extracted
-            std::unique_ptr<QMimeData> mime(w->GetPanel()->CreateDragData());
-            if (mime && mime->hasFormat(QLatin1String(DndExtract::ServiceMimeType())))
-            {
-              QTimer drop;
-              drop.setSingleShot(true);
-              QObject::connect(&drop, &QTimer::timeout, [&]() {
-                QDBusMessage m = QDBusMessage::createMethodCall(
-                    QString::fromUtf8(mime->data(QLatin1String(DndExtract::ServiceMimeType()))),
-                    QString::fromUtf8(mime->data(QLatin1String(DndExtract::PathMimeType()))),
-                    QStringLiteral("org.kde.ark.DndExtract"), QStringLiteral("extractSelectedFilesTo"));
-                m.setArguments({a.mid(8)});
-                QDBusConnection::sessionBus().asyncCall(m);
-              });
-              drop.start(0);
-              mime->urls();
-            }
-          }
-          else if (a.startsWith(QLatin1String("dnduri:")))
-          {
-            // a drop on a target that reads the URLs: extracted on request
-            std::unique_ptr<QMimeData> mime(w->GetPanel()->CreateDragData());
-            if (mime && !w->GetPanel()->DragItemsExtracted())
-            {
-              // the target asks again while the items are extracted: early.txt
-              // gets the URLs that it is given then
-              QTimer again;
-              again.setSingleShot(true);
-              QObject::connect(&again, &QTimer::timeout, [&]() {
-                QFile early(a.mid(7) + QLatin1String("/early.txt"));
-                if (early.open(QIODevice::WriteOnly))
-                  for (const QUrl &u : mime->urls())
-                    early.write(u.toLocalFile().toUtf8() + '\n');
-              });
-              again.start(0);
-              mime->urls();
-              again.stop();
-              QFile list(a.mid(7) + QLatin1String("/urls.txt"));
-              if (list.open(QIODevice::WriteOnly))
-                for (const QUrl &u : mime->urls())
-                  list.write(u.toLocalFile().toUtf8() + '\n');
-              list.close();
-              for (const QUrl &u : mime->urls())
-                QFile::copy(u.toLocalFile(), a.mid(7) + QLatin1Char('/') + u.fileName());
             }
           }
           return;
@@ -417,5 +410,7 @@ int main(int argc, char *argv[])
     g_UiHooks = nullptr;
     return exitCode;
   }
-  return app.exec();
+  const int exitCode = app.exec();
+  DragFolder::Unmount();
+  return exitCode;
 }

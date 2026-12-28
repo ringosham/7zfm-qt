@@ -844,6 +844,14 @@ Z7_COM7F_IMF(CExtractCallbackImp::GetStream7(const wchar_t * const name,
   
   CMyComPtr<ISequentialOutStream> outStreamLoc;
   
+  // 7zfm-qt
+  if (FileFeed)
+  {
+    if (_isFolder || _isAltStream || askExtractMode != NArchive::NExtract::NAskMode::kExtract)
+      return S_OK;
+    return FileFeed->OpenFile(_filePath, outStream);
+  }
+
   if (!_isFolder) // v.26.04 : we don't need dir item in VirtFileSystem
   if (VirtFileSystem && askExtractMode == NArchive::NExtract::NAskMode::kExtract)
   {
@@ -949,6 +957,8 @@ Z7_COM7F_IMF(CExtractCallbackImp::PrepareOperation7(Int32 askExtractMode))
 Z7_COM7F_IMF(CExtractCallbackImp::SetOperationResult8(Int32 opRes, Int32 encrypted, UInt64 size))
 {
   COM_TRY_BEGIN
+  if (FileFeed) // 7zfm-qt
+    FileFeed->CloseFile(opRes == NArchive::NExtract::NOperationResult::kOK);
   if (VirtFileSystem && _newVirtFileWasAdded)
   {
     // FIXME: probably we must request file size from VirtFileSystem

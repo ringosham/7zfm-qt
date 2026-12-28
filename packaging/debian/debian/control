@@ -6,6 +6,7 @@ Build-Depends: debhelper-compat (= 13),
                cmake (>= 3.21),
                ninja-build,
                python3,
+               libfuse3-dev,
                libxcb1-dev,
                libzstd-dev,
                zlib1g-dev,
@@ -28,7 +29,7 @@ Rules-Requires-Root: no
 
 Package: 7zfm-qt
 Architecture: any
-Depends: qt6-qpa-plugins, ${misc:Depends}, ${shlibs:Depends}
+Depends: fuse3, qt6-qpa-plugins, ${misc:Depends}, ${shlibs:Depends}
 Recommends: qt6-wayland, qt6-translations-l10n, xdg-utils
 Suggests: kio-fuse, upx-ucl
 Description: Qt port of the 7-Zip File Manager

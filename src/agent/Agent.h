@@ -231,6 +231,7 @@ public:
   CArchiveLink _archiveLink;
 
   UString ArchiveType;
+  unsigned Z7Qt_ItemsStamp = 0; // 7zfm-qt: changes when the items are read again
 
   FStringVector _names;
   FString _folderPrefix; // for new files from disk
