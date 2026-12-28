@@ -89,6 +89,10 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/%{name}.desktop
 %{_libexecdir}/thunar-archive-plugin/%{name}.tap
 
 %changelog
+* Mon Dec 28 2026 Ringo Sham <ringosham@gmail.com> - 0.11.0-1
+- LVM opens, read only, if all of it is in a single file or partition. RAID, thin, cached and snapshot volumes are listed, but not supported.
+- The device list shows the names of LVM volumes and unlocked LUKS volumes, not only dm-0 and the like.
+
 * Sun Dec 27 2026 Ringo Sham <ringosham@gmail.com> - 0.10.0-1
 - Btrfs volumes open, read only: zlib, LZO and ZSTD compression, with subvolumes and snapshots as folders. Data is checked against its checksums.
 - XFS volumes open, read only, versions 4 and 5.
