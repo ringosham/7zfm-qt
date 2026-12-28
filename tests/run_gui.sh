@@ -263,7 +263,8 @@ if command -v dbus-run-session >/dev/null 2>&1; then
   DESC="GUI: a KIO drop during the extraction for its URL request waits for that"
   mkdir "$WORK/dndslow/kio"
   check dbus-run-session -- sh -c 'timeout 60 "$@" >/dev/null 2>&1' sh "$APP" "$WORK/dndslow/big.7z/" \
-    --select big.txt --action "dndboth:$WORK/dndslow/kio" --keys "@wait,@wait" --screenshot "$WORK/d4.png"
+    --select big.txt --action "dndboth:$WORK/dndslow/kio" \
+    --keys "@waitsame:$WORK/dndslow/big.txt;$WORK/dndslow/kio/big.txt" --screenshot "$WORK/d4.png"
   check cmp "$WORK/dndslow/big.txt" "$WORK/dndslow/kio/big.txt"
 
   # a network folder comes by its address: kio-fuse has a local path for it

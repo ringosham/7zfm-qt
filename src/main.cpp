@@ -207,6 +207,19 @@ int main(int argc, char *argv[])
     *step = [w, shellMode, screenshot, keys, step](int i) {
       if (i < keys.size())
       {
+        if (keys[i].startsWith(QLatin1String("@waitsame:")))
+        {
+          // until the two files are the same, for 40 s at most: a copy takes
+          // longer on a busy machine
+          const QStringList f = keys[i].mid(10).split(QLatin1Char(';'));
+          QFile a(f.value(0)), b(f.value(1));
+          static int tries = 0;
+          const bool same = a.open(QIODevice::ReadOnly) && b.open(QIODevice::ReadOnly)
+              && a.size() == b.size() && a.readAll() == b.readAll();
+          const bool next = same || ++tries >= 100;
+          QTimer::singleShot(400, qApp, [step, i, next]() { (*step)(next ? i + 1 : i); });
+          return;
+        }
         // schedule the next step first: this key may open a modal dialog
         QTimer::singleShot(400, qApp, [step, i]() { (*step)(i + 1); });
         if (keys[i].startsWith(QLatin1String("@select:")))
