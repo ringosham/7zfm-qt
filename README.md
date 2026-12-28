@@ -15,6 +15,7 @@ It uses upstream 7-Zip 26.06 unmodified, and as much of upstream's own GUI code 
 | [Build](#build)                                                 |
 | [How it is put together](#how-it-is-put-together)               |
 | [Differences from Windows 7zFM](#differences-from-windows-7zfm) |
+| [Known issues and limitations](#known-issues-and-limitations)   |
 | [License](#license)                                             |
 
 ## Why?
@@ -152,17 +153,25 @@ We can then use upstream code unchanged for the original dialogs:
 
 ## Differences from Windows 7zFM
 
-- **Backslashes in zip paths** are folder separators, also in zip files made on Unix, where Windows 7-Zip keeps them in the names. A bar above the list says so, and its Revert button keeps them as names until the archive is closed.
-- **Names Windows can't store** (`: * ? " < > | \`, trailing dots and spaces, CON or NUL) are changed as Windows 7-Zip changes them when extracting to a FAT, exFAT or NTFS volume or an SMB share (`src/core/WinFsNames.cpp`), as Linux's drivers refuse them or store what Windows can't open. Elsewhere they are kept, as Linux allows them. `Z7QT_WINDOWS_NAMES=1` or `0` forces it on or off.
+- **Backslashes in zip paths** are treated as folder separators. If the zip wasn't made on Windows, a notification lets you treat them as part of the file name instead.
+- **Names Windows can't store** (`: * ? " < > | \`, trailing dots and spaces, CON or NUL) are changed as Windows 7-Zip changes them when extracting to a FAT, exFAT or NTFS volume or an SMB share (`src/core/WinFsNames.cpp`). Linux's filesystem driver can also refuse if the destination cannot support such file names. Otherwise they are kept as-is. `Z7QT_WINDOWS_NAMES=1` or `0` forces it on or off.
 - **Options.** File associations are left out. It relies on your system's file associations.
 - **Free space** is checked before each file is extracted. If a file is larger than what the volume has left, you can continue or cancel (`src/core/FreeSpace.cpp`). Windows 7-Zip doesn't ask.
 - **Language** follows the desktop's language, or the locale if unknown. You can override this in Options > Language. Translations come from 7-Zip's own translations in `data/lang`. Translations for some of Qt's buttons and dialogs come from Qt's own. 7zfm-qt's own strings are in `data/lang/7zfm-qt`, mostly machine-translated.
 - **Not applicable on Linux:** NTFS alternate streams, security descriptors, Mark-of-the-Web, large pages, junctions and WSL links. These are not implemented.
 - **View and Edit** with no program set in Options > Editor: F3 opens the file's default application and F4 the desktop's default text editor. Upstream uses Notepad for both.
-- **Drag and drop** to extract works with Dolphin, Thunar, Nemo, Caja and PCManFM-Qt, network folders included. It doesn't work with Nautilus, or with the GTK PCManFM on X11.
-    - On Wayland, Thunar, Nemo and Caja need the files before you drop them, so extraction starts when the drag enters their window. Hold on until it's done.
-    - On Wayland, PCManFM-Qt only takes what extracts within a second.
-    - For Dolphin's network folders (`smb://`, `sftp://`), install `kio-fuse`; files extracted to `smb://` get the current date.
+
+## Known issues and limitations
+
+**Dragging files out of an archive works with Dolphin, Thunar, Nemo, Caja and PCManFM-Qt, network folders included. The exceptions:**
+
+- **Nautilus**, and the GTK PCManFM on X11, don't work.
+- **PCManFM-Qt** copies nothing if the extraction takes too long. Use Extract instead.
+    - This is an issue in Qt: a Qt program only waits [1 second on Wayland](https://github.com/qt/qtbase/blob/v6.12.1/src/plugins/platforms/wayland/qwaylanddataoffer.cpp#L270) and [5 seconds on X11](https://github.com/qt/qtbase/blob/v6.12.1/src/plugins/platforms/xcb/qxcbclipboard.cpp#L190) for the dropped files. Other Qt programs can be affected too. Dolphin isn't, as it lets 7zfm-qt extract to the folder.
+- **Thunar, Nemo and Caja** on Wayland need the files before you drop them, so extraction starts when the drag enters their window. Hold on until it's done.
+- **Dolphin** requires `kio-fuse` for network folders (`smb://`, `sftp://`). Files extracted to `smb://` get the current date.
+
+**The context menu is not available in Nautilus. It requires a separate extension to be built and will not be supported.**
 
 ## License
 
