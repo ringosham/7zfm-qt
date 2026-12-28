@@ -262,6 +262,21 @@ PY
 DESC="XFS: a file whose inode fails its checksum is an error, and only it"
 check sh -c "'$S' t xfs/bad.img > xfs/bad.log 2>&1; grep -q 'random: operation result 2' xfs/bad.log && grep -q 'errors: 1$' xfs/bad.log"
 
+# LVM (src/formats/LvmHandler.cpp), by tests/make_lvm.sh
+mkdir -p lvm
+for f in one pair1 pair2 alone; do
+  xz -dc "$SRC/tests/data/lvm/$f.pv.xz" > lvm/$f.img
+done
+cp "$SRC"/tests/data/lvm/*.sha256 lvm/
+DESC="LVM: linear, extended and striped volumes are as Linux reads them"
+check sh -c "rm -rf lvm/one; '$S' x lvm/one.img lvm/one > lvm/one.log 2>&1; cd lvm/one && sha256sum --quiet -c ../test-vg.sha256"
+DESC="LVM: a snapshot, a thin pool and volume, and a RAID1 are unsupported; hidden parts aren't listed"
+check sh -c "[ \$(grep -cE '^(snap|pool|thin|mirror).img: operation result 1$' lvm/one.log) = 4 ] && grep -q '^files: 9, errors: 4$' lvm/one.log"
+DESC="LVM: the ext4 in a volume opens in place"
+check sh -c "[ \"\$('$S' cat lvm/one.img root.img/hello.txt)\" = hello ] && [ \"\$('$S' cat lvm/one.img root.img/numbers.txt | tail -n 1)\" = 200000 ]"
+DESC="LVM: volumes that need another disk are unavailable, the others extract"
+check sh -c "rm -rf lvm/pair; '$S' x lvm/pair1.img lvm/pair > lvm/pair.log 2>&1; [ \$(grep -cE '^(second|both|striped).img: operation result 4$' lvm/pair.log) = 3 ] && grep -q 'errors: 3$' lvm/pair.log && cd lvm/pair && sha256sum --quiet -c ../pair.sha256"
+
 # encrypted volumes, which aren't decrypted (src/formats/ExtHandler.cpp,
 # LuksVolume.cpp)
 xz -dc "$SRC/tests/data/encrypted/fscrypt.img.xz" > fscrypt.img

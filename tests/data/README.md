@@ -71,5 +71,12 @@ hold. The CHDs were made by MAME's `chdman` 0.276 (Debian `mame-tools`).
   `v5small`: 1 KiB blocks and 4 KiB folder blocks; `v4`: version 4, 512-byte
   blocks, no file types in folders; `rt`: `rt/file` is on a realtime device;
   `inuse`: copied while mounted, `new.txt` only in its log.
+- `lvm/`: made by `tests/make_lvm.sh` with Linux's own LVM (lvm2 2.03.16,
+  Ubuntu 24.04), then xz, and the logical volumes' SHA-256 as Linux reads
+  them. `one`: group `test-vg` on one disk, with `root` (ext4, in three
+  pieces), a striped volume, a snapshot, a thin pool and volume, and a RAID1;
+  its metadata goes around the end of its area. `pair1` and `pair2`: group
+  `pair` on two disks, the list of volumes only on the first. `alone`: a disk
+  in no group.
 - `zst/hello.txt.zst`: made by zstd 1.5.7 (`zstd -19`) from `hello.txt`
   ("hello from zstd"), the archive the .zst update tests start from.

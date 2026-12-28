@@ -89,6 +89,24 @@ DESC="GUI: and not for one that was"
 xz -dc "$SRC/tests/data/xfs/rt.xfs.xz" > "$WORK/enc/xfs2.img"
 check run "$WORK/enc/xfs2.img" --keys "@wait" --screenshot "$WORK/e7.png"
 check sh -c "grep -q '2 object' '$WORK/e7.png.main.txt' && ! grep -q 'may be missing' '$WORK/e7.png.main.txt'"
+for f in pair2 alone; do xz -dc "$SRC/tests/data/lvm/$f.pv.xz" > "$WORK/enc/lvm-$f.img"; done
+DESC="GUI: an LVM disk without the list of volumes says so"
+check run "$WORK/enc/lvm-pair2.img" --screenshot "$WORK/e8.png"
+check grep -q 'on another disk of the volume group' "$WORK/e8.png.txt"
+DESC="GUI: and one that is in no volume group"
+check run "$WORK/enc/lvm-alone.img" --screenshot "$WORK/e9.png"
+check grep -q 'not in a volume group' "$WORK/e9.png.txt"
+# one byte of its metadata text changed
+xz -dc "$SRC/tests/data/lvm/pair1.pv.xz" > "$WORK/enc/lvm-bad.img"
+python3 -I - "$WORK/enc/lvm-bad.img" <<'PY'
+import sys
+f = open(sys.argv[1], "r+b"); d = f.read(65536)
+o = 4096 + int.from_bytes(d[4136:4144], "little") + 20
+f.seek(o); f.write(bytes([d[o] ^ 1]))
+PY
+DESC="GUI: and one whose metadata fails its checksum has a headers error"
+check run "$WORK/enc/lvm-bad.img" --screenshot "$WORK/e10.png"
+check grep -q 'Headers Error' "$WORK/e10.png.txt"
 DESC="GUI: ext4's encrypted files say that encryption isn't supported"
 check run "$WORK/enc/" --select fscrypt.img --action test --keys "@wait,@wait" --screenshot "$WORK/e2.png"
 check grep -q 'Unsupported feature : Encryption : enc/' "$WORK/e2.png.txt"

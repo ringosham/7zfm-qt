@@ -23,6 +23,7 @@ Below are the list of additional formats supported that differs from the origina
 | exFAT | exFAT filesystem | Expecting raw partition files or block device |
 | Btrfs | Btrfs volumes, as a partition, block device or image | zlib, LZO and ZSTD compression. Subvolumes and snapshots show as folders; older snapshots are left empty if there are over 2 million files. Data is checked against its checksums. For volumes on several disks, only what is on this one can be read |
 | XFS | XFS volumes, as a partition, block device or image | Versions 4 and 5. Not files on a separate realtime device |
+| LVM | LVM2 physical volumes (Linux logical volumes), as a partition, block device or image | Upstream support seems to be half finished. The entire LVM needs to be a single file or partition for it to open. RAID, thin, cached and snapshot volumes are listed but not supported. On a running system, open them from /dev/mapper instead |
 | ext2 / ext3 / ext4 | Extended file systems | Remains the same as upstream with some fixes, no support for fscrypt encrypted volumes/directories. Encrypted files are listed under encrypted names. Decryption is not supported |
 | LUKS | Linux unified key setup encrypted volumes | Recognized only. Decryption is not supported |
 | FAT | FAT12 / FAT16 / FAT32 (.img, .ima, floppy images) | Write support. Long names (VFAT) with Windows-style 8.3 names. FAT partitions within images are not supported. |

@@ -77,6 +77,7 @@ add_library(7zcore OBJECT
   src/formats/SquashfsHandler.cpp
   src/formats/ExtHandler.cpp
   src/formats/LuksVolume.cpp
+  src/formats/LvmHandler.cpp
   src/formats/AsarHandler.cpp
   src/formats/ErofsHandler.cpp
   src/formats/BtrfsHandler.cpp
