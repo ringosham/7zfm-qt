@@ -92,6 +92,13 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/%{name}.desktop
 %{_libexecdir}/thunar-archive-plugin/%{name}.tap
 
 %changelog
+* Tue Dec 29 2026 Ringo Sham <ringosham@gmail.com> - 0.12.0-1
+- Files dragged out of an archive are extracted straight into the file manager's copy. The drop is instant, there is no wait before it, and temporary files are rarely needed.
+- Dragging out works in Nautilus on Wayland, and in the GTK PCManFM on X11.
+- Closing the window during such a copy asks whether to cancel it.
+- The main window can't be closed while an operation runs, as in 7-Zip on Windows.
+- fuse3 is now required.
+
 * Mon Dec 28 2026 Ringo Sham <ringosham@gmail.com> - 0.11.1-1
 - Dragging out a file that is slow to extract no longer leaves a cut-off or damaged file (PCManFM-Qt and the Plasma desktop on X11).
 - The 7-Zip submenus have their names in the GTK PCManFM.
