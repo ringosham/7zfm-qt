@@ -30,6 +30,9 @@ public:
   static bool Run(QWidget *parent, CProgressSync &sync, const QString &title,
       const std::function<void()> &work, bool waitMode);
 
+  // the innermost one that runs, shown or not yet
+  static ProgressDialog *Current() { return s_current; }
+
   void reject() override;
 
 private slots:
@@ -37,6 +40,7 @@ private slots:
   void OnPause();
 
 private:
+  static ProgressDialog *s_current;
   CProgressSync &_sync;
   QString _title;
   QElapsedTimer _elapsed;

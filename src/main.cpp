@@ -14,6 +14,7 @@
 #include "ui/UiLang.h"
 #include "ui/DndExtract.h"
 #include "ui/DragFolder.h"
+#include "ui/ProgressDialog.h"
 #include "ui/ShellCommand.h"
 #include "ui/TempCleanup.h"
 #include "SevenZipG.h"
@@ -188,6 +189,7 @@ int main(int argc, char *argv[])
   if (!shellMode)
     mainWindow = std::make_unique<MainWindow>();
   MainWindow *const w = mainWindow.get();
+  const auto isOpened = std::make_shared<bool>(!w);
   UiHooksQt hooks(w);
   g_UiHooks = &hooks;
   if (w)
@@ -198,7 +200,7 @@ int main(int argc, char *argv[])
     // open the start path from the event loop: the window appears first, and
     // a slow open (or its password prompt) runs with the usual progress UI.
     // Without one, each panel reopens its last folder, like upstream.
-    QTimer::singleShot(0, w, [w, start]() { w->OpenStartPaths(start); });
+    QTimer::singleShot(0, w, [w, start, isOpened]() { w->OpenStartPaths(start); *isOpened = true; });
   }
 
   if (!screenshot.isEmpty())
@@ -206,7 +208,22 @@ int main(int argc, char *argv[])
     // replay keys one by one (so modal dialogs can receive them), then grab
     // the active window
     auto step = std::make_shared<std::function<void(int)>>();
-    *step = [w, shellMode, screenshot, keys, step](int i) {
+    // Goes on when the start path is open and no operation is about to show
+    // its progress window (or is running at all, if (isWait)), unless there is
+    // a question to answer. 20 s at most: a busy machine takes longer than
+    // any fixed time.
+    auto next = std::make_shared<std::function<void(int, bool, int)>>();
+    *next = [step, next, isOpened](int i, bool isWait, int tries) {
+      const QWidget *const modal = QApplication::activeModalWidget();
+      const ProgressDialog *const progress = ProgressDialog::Current();
+      const bool isBusy = (!*isOpened || (progress && (isWait || !progress->isVisible())))
+          && (!modal || modal == progress);
+      if (isBusy && tries < 400)
+        QTimer::singleShot(50, qApp, [next, i, isWait, tries]() { (*next)(i, isWait, tries + 1); });
+      else
+        (*step)(i);
+    };
+    *step = [w, shellMode, screenshot, keys, step, next](int i) {
       if (i < keys.size())
       {
         if (keys[i].startsWith(QLatin1String("@waitsame:")))
@@ -218,8 +235,8 @@ int main(int argc, char *argv[])
           static int tries = 0;
           const bool same = a.open(QIODevice::ReadOnly) && b.open(QIODevice::ReadOnly)
               && a.size() == b.size() && a.readAll() == b.readAll();
-          const bool next = same || ++tries >= 100;
-          QTimer::singleShot(400, qApp, [step, i, next]() { (*step)(next ? i + 1 : i); });
+          const bool isEnd = same || ++tries >= 100;
+          QTimer::singleShot(400, qApp, [step, i, isEnd]() { (*step)(isEnd ? i + 1 : i); });
           return;
         }
         if (keys[i].startsWith(QLatin1String("@spilled:")))
@@ -238,8 +255,23 @@ int main(int argc, char *argv[])
             w->close();
           return;
         }
+        if (keys[i].startsWith(QLatin1String("@sleep:")))
+        {
+          // whatever happens meanwhile
+          QTimer::singleShot(keys[i].mid(7).toInt(), qApp, [step, i]() { (*step)(i + 1); });
+          return;
+        }
+        if (keys[i] == QLatin1String("@closeask"))
+        {
+          // the next keys answer its question
+          QTimer::singleShot(800, qApp, [step, i]() { (*step)(i + 1); });
+          if (w)
+            w->close();
+          return;
+        }
         // schedule the next step first: this key may open a modal dialog
-        QTimer::singleShot(400, qApp, [step, i]() { (*step)(i + 1); });
+        const bool isWait = keys[i] == QLatin1String("@wait");
+        QTimer::singleShot(400, qApp, [next, i, isWait]() { (*next)(i + 1, isWait, 0); });
         if (keys[i].startsWith(QLatin1String("@select:")))
         {
           if (!w)
@@ -247,7 +279,7 @@ int main(int argc, char *argv[])
           w->GetPanel()->SelectByName(keys[i].mid(8));
           return;
         }
-        if (keys[i] == QLatin1String("@wait"))
+        if (isWait)
           return;
         if (keys[i].startsWith(QLatin1String("@type:")))
         {
@@ -312,6 +344,7 @@ int main(int argc, char *argv[])
                 for (const QString &f : files)
                   list.write(f.toUtf8() + '\n');
               list.close();
+              w->GetPanel()->DragWasDropped();
               if (!files.isEmpty())
                 QProcess::startDetached(QStringLiteral("cp"),
                     QStringList({QStringLiteral("-a"), QStringLiteral("--")}) + files + QStringList(to));
@@ -393,7 +426,7 @@ int main(int argc, char *argv[])
         std::_Exit(0);
       QApplication::exit(0);
     };
-    QTimer::singleShot(300, qApp, [step]() { (*step)(0); });
+    QTimer::singleShot(300, qApp, [next]() { (*next)(0, false, 0); });
   }
   if (shellMode)
   {

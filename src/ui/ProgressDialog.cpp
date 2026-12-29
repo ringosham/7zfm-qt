@@ -310,10 +310,14 @@ public:
 
 }
 
+ProgressDialog *ProgressDialog::s_current = nullptr;
+
 bool ProgressDialog::Run(QWidget *parent, CProgressSync &sync, const QString &title,
     const std::function<void()> &work, bool waitMode)
 {
   ProgressDialog dlg(sync, title, parent ? parent->window() : nullptr);
+  ProgressDialog *const previous = s_current;
+  s_current = &dlg;
   {
     CInputBlocker blocker(&dlg);
     QApplication::setOverrideCursor(Qt::BusyCursor);
@@ -358,6 +362,7 @@ bool ProgressDialog::Run(QWidget *parent, CProgressSync &sync, const QString &ti
     if (wasActive && dlg.parentWidget())
       dlg.parentWidget()->activateWindow();
   }
+  s_current = previous;
 
   QStringList messages;
   QString okMessage, okTitle;

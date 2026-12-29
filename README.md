@@ -167,7 +167,7 @@ We can then use upstream code unchanged for the original dialogs:
 
 - **Nautilus** only works on Wayland.
 - **Dolphin** requires `kio-fuse` for network folders (`smb://`, `sftp://`). Files extracted to `smb://` get the current date.
-- If you close 7zfm-qt during a copy, it finishes in the background.
+- 7zfm-qt must stay open until the copy is done. It asks if you close it before that.
 
 **The context menu is not available in Nautilus. It requires a separate extension to be built and will not be supported.**
 

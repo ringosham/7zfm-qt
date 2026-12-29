@@ -7,6 +7,8 @@ APP=$1; FX=$2; SRC=$3; WORK=$4
 "$SRC/tests/make_fixtures.sh" "$FX" >/dev/null 2>&1 || "$SRC/tests/make_fixtures.sh" "$FX"
 rm -rf "$WORK" && mkdir -p "$WORK/out"
 export QT_QPA_PLATFORM=offscreen XDG_CONFIG_HOME="$WORK/cfg" XDG_CACHE_HOME="$WORK/cache"
+# no sounds: KDE's theme plays one for each message box
+export QT_QPA_PLATFORMTHEME=generic CANBERRA_DRIVER=null
 # English, as the checks read it, whatever the desktop's language; the
 # language files of this source tree, not an installed copy's
 export LANGUAGE=en Z7QT_LANG_DIR="$SRC/data/lang"
@@ -209,10 +211,21 @@ if command -v fusermount3 >/dev/null 2>&1 && [ -c /dev/fuse ] && (: <> /dev/fuse
   check fuse "$WORK/dnduri/big.txt.bz2" --select big.txt --action "dnduri:$WORK/dnduri/bz" \
     --keys "@waitsame:$WORK/dndslow/big.txt;$WORK/dnduri/bz/big.txt" --screenshot "$WORK/d2c.png"
   check cmp "$WORK/dndslow/big.txt" "$WORK/dnduri/bz/big.txt"
-  DESC="GUI: closing the window during such a copy lets it finish"
-  mkdir "$WORK/dndslow/out"
-  check fuse "$WORK/dndslow/big.7z/" --select big.txt --action "dnduri:$WORK/dndslow/out" --keys "@close" --screenshot "$WORK/d3.png"
+  DESC="GUI: closing the window during such a copy asks, and No lets it finish"
+  mkdir "$WORK/dndslow/out" "$WORK/dndslow/out2"
+  check fuse "$WORK/dndslow/big.7z/" --select big.txt --action "dnduri:$WORK/dndslow/out" \
+    --keys "@closeask,Return,@waitsame:$WORK/dndslow/big.txt;$WORK/dndslow/out/big.txt" --screenshot "$WORK/d3.png"
+  check test -f "$WORK/d3.png.main.txt"
   check cmp "$WORK/dndslow/big.txt" "$WORK/dndslow/out/big.txt"
+  DESC="GUI: and Yes stops it"
+  # one that takes longer than the keys
+  (cd "$WORK/dndslow" && cat big.txt big.txt big.txt > slow.txt && "$SEVENZZ" a -m0=PPMd:o=32 slow.7z slow.txt >/dev/null)
+  check fuse "$WORK/dndslow/slow.7z/" --select slow.txt --action "dnduri:$WORK/dndslow/out2" --keys "@closeask,Alt+Y,@wait,@wait,@wait" --screenshot "$WORK/d4.png"
+  check test ! -f "$WORK/d4.png"
+  check sh -c "test -f '$WORK/dndslow/out2/slow.txt' && ! cmp -s '$WORK/dndslow/slow.txt' '$WORK/dndslow/out2/slow.txt'"
+  DESC="GUI: closing the main window during another operation does nothing, as on Windows"
+  check fuse "$WORK/dndslow/" --select slow.7z --action test --keys "@closeask" --screenshot "$WORK/d5.png"
+  check test -f "$WORK/d5.png"
   if command -v python3 >/dev/null 2>&1; then
     # other ways to read, in archives that give their files in any order, or
     # only in their own (solid). What is read in that order needs no temp file
@@ -239,6 +252,33 @@ if command -v fusermount3 >/dev/null 2>&1 && [ -c /dev/fuse ] && (: <> /dev/fuse
     done
     DESC="GUI: nor in any order, if the archive isn't solid"
     check grep -qx 0 "$R/t.zip-reverse.temp"
+    # t.zip can extract each file by itself, hard.tar (a hard link) needs the
+    # temp folder
+    mkdir -p "$R/hard/d"; seq 1 9 > "$R/hard/d/1.txt"; ln "$R/hard/d/1.txt" "$R/hard/d/2.txt"; echo 3 > "$R/hard/d/3.txt"
+    (cd "$R/hard" && tar cf ../hard.tar d)
+    pause_drag() {  # <archive> <name> <keys>
+      mkdir "$R/$2"; mkdir -m 700 "$R/run-$2"
+      env MODE=pause PATH="$R/bin:$PATH" XDG_RUNTIME_DIR="$R/run-$2" XDG_CONFIG_HOME="$R/cfg-$2" timeout 40 "$APP" "$R/$1" --select d \
+        --action "dnduri:$R/$2" --keys "$3" --screenshot "$R/$2.png" >/dev/null 2>&1
+      echo $? > "$R/$2.rc"
+    }
+    for a in t.zip solid.7z hard.tar; do
+      # 6 s after the last read: the program still waits for its user
+      pause_drag $a ask-$a "@sleep:6000,@closeask" &
+      pause_drag $a no-$a "@sleep:6000,@closeask,Return,@waitsame:$R/done;$R/no-$a/done.txt,@sleep:2500,@close" &
+      pause_drag $a yes-$a "@sleep:6000,@closeask,Alt+Y,@wait,@wait,@wait" &
+    done; wait
+    for a in t.zip solid.7z hard.tar; do
+      in="$R/in/d"; [ $a = hard.tar ] && in="$R/hard/d"
+      DESC="GUI: closing the window while a program has yet to copy dragged files asks ($a)"
+      check sh -c "grep -qF '$R/$a' '$R/ask-$a.png.txt' && grep -qF 'Are you sure you want to cancel?' '$R/ask-$a.png.txt'"
+      DESC="GUI: No lets it go on, and afterwards the window closes without a question ($a)"
+      check diff -r --no-dereference "$in" "$R/no-$a/d"
+      check grep -qx 0 "$R/no-$a.rc"
+      DESC="GUI: Yes ends the program at once, and the copy with an error ($a)"
+      check sh -c "grep -qx 0 '$R/yes-$a.rc' && test ! -e '$R/yes-$a.png'"
+      check sh -c "for i in 1 2 3 4 5 6 7 8 9 10; do test -s '$R/yes-$a/done.txt' && break; sleep 1; done; grep -q failed '$R/yes-$a/done.txt'"
+    done
     DESC="GUI: a damaged file in a dragged folder is an error for the program that reads it"
     python3 -I -c 'import sys, zipfile
 b = bytearray(open(sys.argv[1], "rb").read())

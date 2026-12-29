@@ -324,7 +324,11 @@ HRESULT Panel::CopyTo(CCopyToOptions &options,
   extracter.ExtractCallbackSpec->PasswordIsDefined = usePassword;
   extracter.ExtractCallbackSpec->Password = password;
 
+  if (options.sync)
+    *options.sync = &extracter.Sync;
   const HRESULT createRes = extracter.Create(title, NULL);
+  if (options.sync)
+    *options.sync = NULL;
   RINOK(createRes)
 
   if (messages)

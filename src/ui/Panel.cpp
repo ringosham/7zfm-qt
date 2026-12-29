@@ -2079,6 +2079,9 @@ QMimeData *Panel::CreateDragData()
   drag->Folder = _folder;
   drag->Stamp = ItemsStamp(_folder);
   drag->IsFlat = _flatMode;
+  drag->Archive = ToQ(CurrentFolderPrefix());
+  if (drag->Archive.size() > 1 && drag->Archive.endsWith(QLatin1Char('/')))
+    drag->Archive.chop(1);
   if (!_parentFolders.isEmpty())
   {
     drag->UsePassword = _parentFolders.back().UsePassword;
@@ -2126,6 +2129,24 @@ QMimeData *Panel::CreateDragData()
   return mime;
 }
 
+void Panel::DragWasDropped()
+{
+  if (_drag)
+    DragFolder::SetCopied(_drag->FolderId);
+}
+
+QString Panel::CopiedArchive() const
+{
+  return _drag && DragFolder::IsCopying(_drag->FolderId) ? _drag->Archive : QString();
+}
+
+void Panel::StopDrags()
+{
+  _dragJobs.clear();
+  if (_dragSync)
+    _dragSync->Set_Stopped(true);
+}
+
 void Panel::StartDrag()
 {
   QMimeData *mime = CreateDragData();
@@ -2141,15 +2162,21 @@ void Panel::StartDrag()
     drag->setPixmap(icon.pixmap(32, 32));
   }
   _inDrag = true;
-  drag->exec(Qt::CopyAction, Qt::CopyAction);
+  const Qt::DropAction action = drag->exec(Qt::CopyAction, Qt::CopyAction);
   _inDrag = false;
+  if (action != Qt::IgnoreAction)
+    DragWasDropped();
   RunDragJobs();
 }
 
 void Panel::AddDragJob(const CDragJob &job)
 {
   if (job.Drag)
+  {
     _dragJobs << job;
+    if (!job.Dest.isEmpty())
+      DragFolder::SetDirect(job.Drag->FolderId);
+  }
   RunDragJobs();
 }
 
@@ -2206,6 +2233,7 @@ bool Panel::ExtractDrag(CDragOut &drag, CCopyToOptions &options)
   if (!ops)
     return false;
   options.folderOperations = ops;
+  options.sync = &_dragSync;
   options.folder = ToU(drag.Temp->path());
   NName::NormalizeDirPathPrefix(options.folder);
   options.showErrorMessages = true;

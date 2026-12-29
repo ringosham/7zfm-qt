@@ -30,6 +30,7 @@ protected:
   void closeEvent(QCloseEvent *e) override;
 
 private:
+  bool CanClose();
   void CreateMenus();
   void CreateToolBar();
   void Retranslate();

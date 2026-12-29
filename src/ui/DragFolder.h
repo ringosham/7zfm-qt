@@ -77,9 +77,19 @@ private:
   bool _wasAbandoned = false;
 };
 
+// the items were dropped on another program, which copies them from here
+void SetCopied(int id);
+// it doesn't: the items are extracted to its folder
+void SetDirect(int id);
+
 // whether files are being copied from it, as far as can be told: the folder
 // is gone when the program ends
-bool IsBusy();
+bool IsCopying();
+bool IsCopying(int id);
+// programs may still look at what they have just copied
+bool WasJustUsed();
+// ends the copies: they get an error
+void Stop();
 void Unmount();
 
 // tests: what went to temp files so far

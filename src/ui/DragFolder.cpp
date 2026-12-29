@@ -15,10 +15,12 @@
 #include <chrono>
 #include <condition_variable>
 #include <deque>
+#include <filesystem>
 #include <memory>
 #include <mutex>
 #include <thread>
 #include <unordered_map>
+#include <unordered_set>
 
 #include <dirent.h>
 #include <errno.h>
@@ -47,6 +49,10 @@ static const std::chrono::seconds kIdleTime(3);
 // for a file that is half extracted and that nothing reads any more. Longer:
 // the program may ask the user whether to replace a file
 static const std::chrono::seconds kAbandonTime(15);
+// A copy counts as ended when nothing was read for this long, though some
+// files are left: the file manager may be asking whether to replace a file, but
+// it doesn't tell when the copy was cancelled.
+static const std::chrono::minutes kPauseTime(10);
 
 struct CTemp
 {
@@ -69,7 +75,7 @@ struct CFile
   int NumReaders = 0;
   int NumWaiting = 0;
   bool ToTemp = false;    // read in a way that needs all of it
-  bool WasRead = false;   // to the end, once
+  bool WasRead = false;   // to the end, once, or as far as possible
   bool Skip = false;      // its reader needs what is gone: start over
 };
 
@@ -86,7 +92,11 @@ struct CDrag
   bool Failed = false;      // stopped, or can't be extracted
   bool HasJob = false;
   std::unordered_map<int, CFile> Contents;
-  size_t NumUnread = 0;     // files
+  size_t NumUnread = 0;     // files, once they are known
+  std::unordered_set<std::string> ReadFiles;    // if InFiles
+  bool IsCopied = false;    // dropped on a program that copies from here
+  bool Direct = false;      // the program has us extract to its folder
+  bool Used = false;        // by other programs
   std::deque<int> Wanted;
   std::deque<int> Kept;     // extracted files that are in memory
   UInt64 KeptSize = 0;
@@ -125,6 +135,7 @@ static void Touch(CDrag &d)
   d.LastUse = CClock::now();
   if (!IsOwnRequest())
   {
+    d.Used = true;
     g.Used = true;
     g.LastUse = d.LastUse;
   }
@@ -259,14 +270,17 @@ static bool Spill(const CDrag &d, CFile &f)
 // a file that is extracted and that nothing has open: what of it stays?
 static void Trim(CDrag &d, int index, CFile &f)
 {
-  if (f.State != CFile::kDone || f.NumReaders != 0)
+  if ((f.State != CFile::kDone && f.State != CFile::kFailed) || f.NumReaders != 0)
     return;
-  const bool wasRead = f.MaxRead >= f.End;
+  const bool isFailed = f.State == CFile::kFailed;
+  const bool wasRead = isFailed ? f.MaxRead != 0 : f.MaxRead >= f.End;
   if (wasRead && !f.WasRead)
   {
     f.WasRead = true;
     d.NumUnread--;
   }
+  if (isFailed)
+    return;
   if (f.Temp)
   {
     if (wasRead)
@@ -529,12 +543,24 @@ bool HasItems(int id)
   return d && d->AllItems;
 }
 
+static size_t CountFiles(const std::string &dir)
+{
+  size_t num = 0;
+  std::error_code ec;
+  for (std::filesystem::recursive_directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec))
+    if (it->symlink_status(ec).type() == std::filesystem::file_type::regular)
+      num++;
+  return num;
+}
+
 void SetFiles(int id, bool ok)
 {
   CLock lock(g.Mutex);
   if (const std::shared_ptr<CDrag> d = GetDrag(id))
   {
     (ok ? d->InFiles : d->Failed) = true;
+    if (ok)
+      d->NumUnread = CountFiles(d->Files);
     d->HasJob = false;
     d->LastUse = g.LastUse = CClock::now();
     g.Changed.notify_all();
@@ -855,6 +881,8 @@ static int Op_Open(const char *path, fuse_file_info *fi)
   // the size may be unknown or wrong: read to the end, whatever the kernel
   // thinks that is
   fi->direct_io = 1;
+  if (!IsOwnRequest())
+    p.Drag->IsCopied = true;
   fi->fh = (uint64_t)(uintptr_t)h.release();
   g.NumOpen++;
   return 0;
@@ -877,7 +905,12 @@ static int Op_Release(const char *, fuse_file_info *fi)
   const std::unique_ptr<CHandle> h((CHandle *)(uintptr_t)fi->fh);
   CLock lock(g.Mutex);
   if (h->Fd >= 0)
+  {
     close(h->Fd);
+    CDrag &d = *h->Path.Drag;
+    if (d.ReadFiles.insert(h->Path.Path).second && d.NumUnread != 0)
+      d.NumUnread--;
+  }
   else
   {
     CFile &f = h->Path.Drag->Contents[h->Path.Index];
@@ -998,16 +1031,64 @@ QString Add(const std::vector<Item> &items, const QString &files,
   return QFile::decodeName(g.MountPoint.c_str()) + QLatin1Char('/') + QString::number(id);
 }
 
-bool IsBusy()
+void SetCopied(int id)
 {
   CLock lock(g.Mutex);
+  if (const std::shared_ptr<CDrag> d = GetDrag(id))
+    d->IsCopied = true;
+}
+
+void SetDirect(int id)
+{
+  CLock lock(g.Mutex);
+  if (const std::shared_ptr<CDrag> d = GetDrag(id))
+    d->Direct = true;
+}
+
+// whether a program has yet to read some of the files
+static bool IsUnfinished(const CDrag &d)
+{
+  return d.IsCopied && d.Used && !d.Direct && !d.Failed
+      && (d.NumUnread != 0 || (!d.AllItems && !d.InFiles));
+}
+
+static bool IsCopying(const CDrag &d)
+{
+  return (d.HasJob && d.IsCopied && !d.Direct)
+      || (IsUnfinished(d) && CClock::now() - d.LastUse < kPauseTime);
+}
+
+bool IsCopying(int id)
+{
+  CLock lock(g.Mutex);
+  const std::shared_ptr<CDrag> d = GetDrag(id);
+  return d && IsCopying(*d);
+}
+
+bool IsCopying()
+{
+  CLock lock(g.Mutex);
+  if (g.Closing)
+    return false;
   if (g.NumOpen != 0)
     return true;
   for (const auto &d : g.Drags)
-    if (d.second->HasJob)
+    if (IsCopying(*d.second))
       return true;
-  // between two files
-  return g.Used && CClock::now() - g.LastUse < std::chrono::seconds(5);
+  return false;
+}
+
+bool WasJustUsed()
+{
+  CLock lock(g.Mutex);
+  return !g.Closing && g.Used && CClock::now() - g.LastUse < std::chrono::seconds(2);
+}
+
+void Stop()
+{
+  CLock lock(g.Mutex);
+  g.Closing = true;
+  g.Changed.notify_all();
 }
 
 UInt64 SpilledBytes()

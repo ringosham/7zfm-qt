@@ -85,7 +85,9 @@ struct CCopyToOptions
 
   CVirtFileSystem *VirtFileSystemSpec = NULL;
 
-  // 7zfm-qt: for this folder's items, not the panel's
+  // 7zfm-qt: set while it runs
+  CProgressSync **sync = NULL;
+  // for this folder's items, not the panel's
   IFolderOperations *folderOperations = NULL;
   // and to the programs that read them from a DragFolder
   const struct CDragItems *drag = NULL;
@@ -188,6 +190,11 @@ public:
   void StartDrag();                        // drag selected items out
   QMimeData *CreateDragData();             // StartDrag's data (tests use it too)
   bool DragsArchiveItems() const { return _drag != nullptr; }
+  void DragWasDropped();                   // on another program
+  // the archive that another program copies dragged files from now, if any
+  QString CopiedArchive() const;
+  bool IsExtractingDrag() const { return _dragSync != NULL; }  // into such copies
+  void StopDrags();
   bool DragItemsExtracted() const { return _drag && _drag->Extracted; }  // tests
   QStringList ExtractDraggedItems();       // to the temp folder, for a drop on the other panel
   void SelectByName(const QString &name);  // focus + select one item
@@ -326,6 +333,7 @@ private:
     int FolderId = 0;                // in DragFolder, 0 if it can't be used
     unsigned Stamp = 0;              // of the archive's items
     bool IsFlat = false;
+    QString Archive;                 // for messages
     bool UsePassword = false;
     UString Password;
     std::unique_ptr<CDragItems> Items;
@@ -345,6 +353,7 @@ private:
   std::shared_ptr<CDragOut> _drag;   // the last one, of an archive's items
   QList<CDragJob> _dragJobs;
   bool _dragJobRunning = false;
+  CProgressSync *_dragSync = NULL;   // of the extraction into a DragFolder
   bool _inDrag = false;
 
   // files from archives being edited in other applications (upstream

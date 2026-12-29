@@ -6,10 +6,12 @@ reads the files like less simple programs do:
   $MODE=sniff     the start of each file, and then all of it
   $MODE=again     14 MB of each file, and then all of it
   $MODE=backward  the end of each file first
+  $MODE=pause     8 s after the first file, as if asking to replace the next
 """
 
 import os
 import sys
+import time
 
 files, dest, mode = sys.argv[3:-1], sys.argv[-1], os.environ.get("MODE", "")
 todo = []
@@ -26,7 +28,9 @@ for f in files:
 if mode == "reverse":
     todo.reverse()
 failed = 0
-for src, to in todo:
+for n, (src, to) in enumerate(todo):
+    if mode == "pause" and n == 1:
+        time.sleep(8)
     try:
         if os.path.islink(src):
             os.symlink(os.readlink(src), to)

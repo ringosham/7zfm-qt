@@ -5,12 +5,15 @@
 #include "C/7zVersion.h"
 #include "Common/Common.h"
 #include "7zip/UI/FileManager/LangUtils.h"
+#include "7zip/UI/FileManager/ProgressDialog2Res.h"
 #include "7zip/UI/FileManager/resource.h"
 #include "7zip/UI/FileManager/ViewSettings.h"
+#include "7zip/UI/GUI/ExtractRes.h"
 
 #include "Panel.h"
 #include "CompressCall.h"
 #include "DragFolder.h"
+#include "ProgressDialog.h"
 
 bool OptionsDialog(bool &langWasChanged);
 #include "QtConv.h"
@@ -233,8 +236,57 @@ void MainWindow::OnCopy(bool move, bool copyToSame)
   src->CopyToPanel(*dest, move, copyToSame);
 }
 
+// Nothing goes on without a window.
+bool MainWindow::CanClose()
+{
+  const auto isBusy = [this]() {
+    ProgressDialog *d = ProgressDialog::Current();
+    if (!d || _panels[0]->IsExtractingDrag() || _panels[1]->IsExtractingDrag())
+      return false;
+    // as on Windows, where the main window is disabled then
+    d->raise();
+    d->activateWindow();
+    return true;
+  };
+  if (isBusy())
+    return false;
+  if (!DragFolder::IsCopying())
+    return true;
+
+  // another program still copies files that were dragged to it
+  QString text = ToQ(LangString(IDS_PROGRESS_EXTRACTING));
+  for (const Panel *p : _panels)
+    if (!p->CopiedArchive().isEmpty())
+      text += QLatin1Char('\n') + p->CopiedArchive();
+  text += QLatin1String("\n\n") + ToQ(LangString(IDS_PROGRESS_ASK_CANCEL));
+  QMessageBox box(QMessageBox::Question, QStringLiteral("7-Zip"), text,
+      QMessageBox::Yes | QMessageBox::No, this);
+  box.setTextFormat(Qt::PlainText);
+  box.setDefaultButton(QMessageBox::No);
+  QTimer timer;
+  connect(&timer, &QTimer::timeout, &box, [&box]() {
+    if (!DragFolder::IsCopying())
+      box.done(QMessageBox::Yes);   // it's done meanwhile
+  });
+  timer.start(500);
+  if (box.exec() != QMessageBox::Yes || isBusy())
+    return false;
+  if (DragFolder::IsCopying())
+  {
+    DragFolder::Stop();
+    for (Panel *p : _panels)
+      p->StopDrags();
+  }
+  return true;
+}
+
 void MainWindow::closeEvent(QCloseEvent *e)
 {
+  if (!CanClose())
+  {
+    e->ignore();
+    return;
+  }
   QSettings s;
   s.setValue(QStringLiteral("MainWindow/Geometry"), saveGeometry());
   s.setValue(QStringLiteral("MainWindow/Splitter"), _splitter->saveState());
@@ -256,19 +308,12 @@ void MainWindow::closeEvent(QCloseEvent *e)
       folders.Add(ToU(p));
     SaveFolderHistory(folders);
   }
-  if (DragFolder::IsBusy())
+  if (DragFolder::WasJustUsed())
   {
-    // another program still copies files that were dragged to it: the window
-    // goes, and the program ends after the copy
+    // the copy has ended, but its program may still look at the last file
     e->ignore();
     hide();
-    QApplication::setQuitOnLastWindowClosed(false);
-    auto *timer = new QTimer(this);
-    connect(timer, &QTimer::timeout, this, []() {
-      if (!DragFolder::IsBusy() && !QApplication::activeModalWidget())
-        QApplication::quit();
-    });
-    timer->start(500);
+    QTimer::singleShot(2000, qApp, &QApplication::quit);
     return;
   }
   QMainWindow::closeEvent(e);
