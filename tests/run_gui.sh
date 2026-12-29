@@ -279,6 +279,22 @@ if command -v fusermount3 >/dev/null 2>&1 && [ -c /dev/fuse ] && (: <> /dev/fuse
       check sh -c "grep -qx 0 '$R/yes-$a.rc' && test ! -e '$R/yes-$a.png'"
       check sh -c "for i in 1 2 3 4 5 6 7 8 9 10; do test -s '$R/yes-$a/done.txt' && break; sleep 1; done; grep -q failed '$R/yes-$a/done.txt'"
     done
+    DESC="GUI: killing the program unmounts the FUSE folder, though the copying program is still there"
+    K="$R/run-kill"; mkdir "$R/kill" "$R/kill2"; mkdir -m 700 "$K"
+    env MODE=pause PATH="$R/bin:$PATH" XDG_RUNTIME_DIR="$K" XDG_CONFIG_HOME="$R/cfg-kill" "$APP" "$R/t.zip" --select d \
+      --action "dnduri:$R/kill" --keys "@sleep:30000" --screenshot "$R/kill.png" >/dev/null 2>&1 &
+    pid=$!
+    for i in 1 2 3 4 5 6 7 8 9 10; do grep -qF " $K/7zfm-qt." /proc/self/mountinfo && break; sleep 1; done
+    sleep 1
+    check grep -qF " $K/7zfm-qt." /proc/self/mountinfo
+    kill -9 $pid; wait $pid 2>/dev/null || :
+    check sh -c "for i in 1 2 3 4 5; do grep -qF ' $K/7zfm-qt.' /proc/self/mountinfo || exit 0; sleep 1; done; exit 1"
+    DESC="GUI: and the next drag removes its empty folder"
+    for d in "$K"/7zfm-qt.*; do touch -d '5 minutes ago' "$d"; done
+    env PATH="$R/bin:$PATH" XDG_RUNTIME_DIR="$K" XDG_CONFIG_HOME="$R/cfg-kill" timeout 60 "$APP" "$R/t.zip" --select d \
+      --action "dnduri:$R/kill2" --keys "@waitsame:$R/done;$R/kill2/done.txt" --screenshot "$R/kill2.png" >/dev/null 2>&1 || :
+    check diff -r --no-dereference "$R/in/d" "$R/kill2/d"
+    check sh -c "! ls -d '$K'/7zfm-qt.* 2>/dev/null"
     DESC="GUI: a damaged file in a dragged folder is an error for the program that reads it"
     python3 -I -c 'import sys, zipfile
 b = bytearray(open(sys.argv[1], "rb").read())

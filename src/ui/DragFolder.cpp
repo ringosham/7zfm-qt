@@ -18,6 +18,7 @@
 #include <filesystem>
 #include <memory>
 #include <mutex>
+#include <set>
 #include <thread>
 #include <unordered_map>
 #include <unordered_set>
@@ -940,9 +941,14 @@ static void Unmount(const std::string &dir)
 
 static const char * const kPrefix = "7zfm-qt.";
 
-// left by an instance that crashed or was killed: a mount nobody answers for
+// Left by an instance that crashed or was killed: the folder, which
+// auto_unmount doesn't remove, or a mount nobody answers for, if fusermount3
+// was killed too.
 static void RemoveStale(const QString &base)
 {
+  struct stat baseStat;
+  if (stat(QFile::encodeName(base).constData(), &baseStat) != 0)
+    return;
   DIR *dir = opendir(QFile::encodeName(base).constData());
   if (!dir)
     return;
@@ -952,10 +958,29 @@ static void RemoveStale(const QString &base)
       continue;
     const std::string path = QFile::encodeName(base).toStdString() + '/' + e->d_name;
     struct stat st;
-    if (stat(path.c_str(), &st) != 0 && errno == ENOTCONN)
-      Unmount(path);
+    if (stat(path.c_str(), &st) != 0)
+    {
+      if (errno == ENOTCONN)
+        Unmount(path);
+    }
+    // not mounted, and not about to be by another instance
+    else if (st.st_dev == baseStat.st_dev && time(nullptr) - st.st_mtime > 60)
+      rmdir(path.c_str());
   }
   closedir(dir);
+}
+
+static std::set<int> OpenFiles()
+{
+  std::set<int> fds;
+  if (DIR *dir = opendir("/proc/self/fd"))
+  {
+    while (const dirent *e = readdir(dir))
+      if (e->d_name[0] != '.' && atoi(e->d_name) != dirfd(dir))
+        fds.insert(atoi(e->d_name));
+    closedir(dir);
+  }
+  return fds;
 }
 
 static bool Mount()
@@ -980,8 +1005,9 @@ static bool Mount()
   ops.read = Op_Read;
   ops.release = Op_Release;
   // no caching: sizes and times change when the files are extracted
+  // auto_unmount: fusermount3 stays, and unmounts it if this program is killed
   const char *const args[] = { "7zfm-qt", "-o",
-      "ro,nosuid,nodev,fsname=7zfm-qt,subtype=7zfm-qt,attr_timeout=0,entry_timeout=0,negative_timeout=0" };
+      "ro,nosuid,nodev,auto_unmount,fsname=7zfm-qt,subtype=7zfm-qt,attr_timeout=0,entry_timeout=0,negative_timeout=0" };
   fuse_args fa = FUSE_ARGS_INIT(3, const_cast<char **>(args));
   fuse *f = fuse_new(&fa, &ops, sizeof(ops), nullptr);
   fuse_opt_free_args(&fa);
@@ -990,12 +1016,18 @@ static bool Mount()
     rmdir(dir.c_str());
     return false;
   }
+  const std::set<int> before = OpenFiles();
   if (fuse_mount(f, dir.c_str()) != 0)
   {
     fuse_destroy(f);
     rmdir(dir.c_str());
     return false;
   }
+  // fusermount3 waits for the end of a socket that libfuse leaves open here.
+  // Programs that we start (a viewer) must not keep it.
+  for (const int fd : OpenFiles())
+    if (before.count(fd) == 0)
+      fcntl(fd, F_SETFD, FD_CLOEXEC);
   g.Fuse = f;
   g.MountPoint = dir;
   g.Started = time(nullptr);
