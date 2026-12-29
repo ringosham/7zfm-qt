@@ -281,7 +281,8 @@ if command -v fusermount3 >/dev/null 2>&1 && [ -c /dev/fuse ] && (: <> /dev/fuse
     done
     DESC="GUI: killing the program unmounts the FUSE folder, though the copying program is still there"
     K="$R/run-kill"; mkdir "$R/kill" "$R/kill2"; mkdir -m 700 "$K"
-    env MODE=pause PATH="$R/bin:$PATH" XDG_RUNTIME_DIR="$K" XDG_CONFIG_HOME="$R/cfg-kill" "$APP" "$R/t.zip" --select d \
+    # (its own cache: the temp folder stays, too, while other instances run)
+    env MODE=pause PATH="$R/bin:$PATH" XDG_RUNTIME_DIR="$K" XDG_CONFIG_HOME="$R/cfg-kill" XDG_CACHE_HOME="$R/cache-kill" "$APP" "$R/t.zip" --select d \
       --action "dnduri:$R/kill" --keys "@sleep:30000" --screenshot "$R/kill.png" >/dev/null 2>&1 &
     pid=$!
     for i in 1 2 3 4 5 6 7 8 9 10; do grep -qF " $K/7zfm-qt." /proc/self/mountinfo && break; sleep 1; done
