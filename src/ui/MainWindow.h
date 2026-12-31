@@ -39,6 +39,9 @@ private:
   void UpdateStatus();
   void UpdateTitle(const QString &path);
   void OpenInsideAction(const wchar_t *type);
+  bool GetDiffPaths(QStringList &paths) const;
+  void DiffFiles();                        // File > Diff
+  void UpdateFlatAction();
   void About();
   void RebuildFavoritesMenu();
   void SetFocusedPanel(unsigned index);

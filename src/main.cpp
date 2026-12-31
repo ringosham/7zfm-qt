@@ -132,6 +132,10 @@ static bool CheckDisplay(int argc, char *argv[])
   return false;
 }
 
+// upstream ArchiveCommandLine.cpp: the program's folder, where 7z.sfx is
+// looked for; the current folder until it is set
+void Set_ModuleDirPrefix_From_ProgArg0(const char *s);
+
 int main(int argc, char *argv[])
 {
   if (!CheckDisplay(argc, argv))
@@ -142,6 +146,8 @@ int main(int argc, char *argv[])
   QApplication::setApplicationName(QStringLiteral("7zfm-qt"));
   QApplication::setApplicationVersion(QStringLiteral(Z7QT_VERSION));
   QApplication::setDesktopFileName(QStringLiteral("7zfm-qt"));
+
+  Set_ModuleDirPrefix_From_ProgArg0(QFile::encodeName(QApplication::applicationFilePath()).constData());
 
   // like 7zz: pick up the user's locale; file names are UTF-8
   MY_SetLocale();
@@ -370,7 +376,9 @@ int main(int argc, char *argv[])
           const QKeyCombination kc = seq[0];
           // keys go to the active modal dialog if there is one
           QWidget *target = nullptr;
-          if (QWidget *modal = QApplication::activeModalWidget())
+          if (QMenu *menu = qobject_cast<QMenu *>(QApplication::activePopupWidget()))
+            target = menu;
+          else if (QWidget *modal = QApplication::activeModalWidget())
             target = modal->focusWidget() ? modal->focusWidget() : modal;
           else if (w && !QApplication::activeWindow())
           {
@@ -423,12 +431,12 @@ int main(int argc, char *argv[])
           // then the buttons' (Qt's own standard buttons among them)
           for (const QAbstractButton *b : top->findChildren<QAbstractButton *>())
             if (b->isVisible() && !b->text().isEmpty())
-              f.write((b->text() + QLatin1Char('\n')).toUtf8());
+              f.write((b->text() + QLatin1String(b->isEnabled() ? "\n" : " (disabled)\n")).toUtf8());
           // and a menu's commands
           if (const QMenu *menu = qobject_cast<const QMenu *>(top))
             for (const QAction *act : menu->actions())
               if (act->isVisible() && !act->isSeparator())
-                f.write((act->text() + QLatin1Char('\n')).toUtf8());
+                f.write((act->text() + QLatin1String(act->isEnabled() ? "\n" : " (disabled)\n")).toUtf8());
         }
       }
       // a menu command's dialog runs its own event loop: leave from inside it

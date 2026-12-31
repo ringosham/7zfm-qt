@@ -4,6 +4,7 @@
 
 #include <QDesktopServices>
 #include <QFile>
+#include <QFileInfo>
 #include <QHash>
 #include <QProcess>
 #include <QStandardPaths>
@@ -20,13 +21,17 @@ bool OpenWithDefaultApp(const QString &path)
   return QDesktopServices::openUrl(QUrl::fromLocalFile(path));
 }
 
-bool RunCommand(const QString &command, const QString &path)
+bool RunCommand(const QString &command, const QStringList &paths)
 {
+  // a path as Browse gives it, without quotes, can have spaces
+  const QFileInfo whole(command.trimmed());
+  if (whole.isAbsolute() && whole.isFile())
+    return QProcess::startDetached(whole.filePath(), paths);
   QStringList args = QProcess::splitCommand(command);
   if (args.isEmpty())
     return false;
   const QString prog = args.takeFirst();
-  args << path;
+  args << paths;
   return QProcess::startDetached(prog, args);
 }
 

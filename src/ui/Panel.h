@@ -164,6 +164,7 @@ public:
   void TestArchives();
   void ExtractArchives();                 // toolbar "Extract"
   void AddToArchive();                    // toolbar "Add"
+  void GetSelectedFsPaths(UStringVector &paths) const;  // full paths in the list's order, for Diff
 
   // ---- operations (PanelOperations.cpp) ----
   void DeleteItems(bool toTrash);         // Del / Shift+Del
@@ -205,6 +206,7 @@ public:
   void Retranslate();
   void SetFlatMode(bool flat); // View > Flat View (archives)
   bool FlatMode() const { return _flatMode; }
+  bool CanFlat() const;        // archives only: file-system folders have none
   int ViewMode() const { return _viewMode; }
   void FocusAddressBar();
   void FocusList();

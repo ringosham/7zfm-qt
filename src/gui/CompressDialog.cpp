@@ -8,7 +8,9 @@
 #include "../../../Common/IntToString.h"
 #include "../../../Common/StringConvert.h"
 
+#include "../../../Windows/DLL.h"
 #include "../../../Windows/FileDir.h"
+#include "../../../Windows/FileFind.h"
 #include "../../../Windows/FileName.h"
 #include "../../../Windows/System.h"
 
@@ -658,10 +660,18 @@ bool CCompressDialog::OnButtonClicked(unsigned buttonID, HWND buttonHWND)
   return CModalDialog::OnButtonClicked(buttonID, buttonHWND);
 }
 
+// 7zfm-qt: 7-Zip for Linux has no 7z.sfx, so it's only there if someone put
+// it next to the program, where UpdateGUI.cpp looks for it
+static bool IsThereSfxModule()
+{
+  return NFile::NFind::DoesFileExist_FollowLink(NDLL::GetModuleDirPrefix() + FTEXT("7z.sfx"));
+}
+
 void CCompressDialog::CheckSFXControlsEnable()
 {
   const CFormatInfo &fi = g_Formats[GetStaticFormatIndex()];
-  bool enable = fi.SFX_();
+  // (Info.SFXMode: the -sfx switch, which can name another module)
+  bool enable = fi.SFX_() && (Info.SFXMode || IsThereSfxModule());
   if (enable)
   {
     const int methodID = GetMethodID();

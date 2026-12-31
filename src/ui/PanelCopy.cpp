@@ -3,6 +3,7 @@
 // (upstream CPanel::ExtractArchives / TestArchives).
 
 #include "Panel.h"
+#include "FolderModel.h"
 
 #include "Common/IntToString.h"
 #include "Common/StringConvert.h"
@@ -34,6 +35,8 @@
 #include "ListFormat.h"
 #include "Messages.h"
 #include "QtConv.h"
+
+#include <algorithm>
 
 #include <QDir>
 #include <QFile>
@@ -793,6 +796,21 @@ void Panel::GetFilePaths(const CRecordVector<UInt32> &indices, UStringVector &pa
     }
     paths.AddInReserved(prefix + GetItemRelPath(index));
   }
+}
+
+void Panel::GetSelectedFsPaths(UStringVector &paths) const
+{
+  paths.Clear();
+  if (!IsFSFolder())
+    return;
+  // as listed: a folder's own order is any (sorted on Windows)
+  QModelIndexList rows = _selection->selectedRows();
+  std::sort(rows.begin(), rows.end());
+  CRecordVector<UInt32> indices;
+  for (const QModelIndex &i : rows)
+    if (!_model->IsParentRow(i.row()))
+      indices.Add(_model->RealIndex(i.row()));
+  GetFilePaths(indices, paths, true);
 }
 
 void Panel::ExtractArchives()

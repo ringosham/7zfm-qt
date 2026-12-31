@@ -463,6 +463,14 @@ void Panel::SetFlatMode(bool flat)
   RefreshListCtrl(state);
 }
 
+bool Panel::CanFlat() const
+{
+  CMyComPtr<IFolderSetFlatMode> setFlat;
+  if (_folder)
+    _folder.QueryInterface(IID_IFolderSetFlatMode, &setFlat);
+  return setFlat != NULL;
+}
+
 void Panel::FocusAddressBar()
 {
   _address->setFocus();
@@ -1231,7 +1239,7 @@ bool Panel::StartApplication(const UString &path, bool editMode, bool useEditor)
     ReadRegEditor(useEditor, command);
     if (!command.IsEmpty())
     {
-      if (DesktopLaunch::RunCommand(ToQ(command), file))
+      if (DesktopLaunch::RunCommand(ToQ(command), {file}))
         return true;
       MessageBox_Error(LangString(IDS_CANNOT_START_EDITOR));
       return false;

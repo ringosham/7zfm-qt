@@ -18,6 +18,22 @@
 
 using namespace NWindows;
 
+// 7zfm-qt: these do nothing here. The checkboxes keep what is saved.
+class CSettingsPage2: public CSettingsPage
+{
+  bool OnMessage(UINT message, WPARAM wParam, LPARAM lParam) Z7_override
+  {
+    const bool res = CSettingsPage::OnMessage(message, wParam, lParam);
+    if (message == WM_INITDIALOG)
+    {
+      EnableItem(IDX_SETTINGS_SHOW_REAL_FILE_ICONS, false);
+      EnableItem(IDX_SETTINGS_ALTERNATIVE_SELECTION, false);
+      EnableItem(IDX_SETTINGS_SHOW_SYSTEM_MENU, false);
+    }
+    return res;
+  }
+};
+
 // returns true if the user pressed OK or Apply; langWasChanged then says
 // whether the Language page was applied (upstream reloads menus, toolbars
 // and panels then; MainWindow does that)
@@ -26,7 +42,7 @@ bool OptionsDialog(bool &langWasChanged)
 {
   CFoldersPage foldersPage;
   CEditPage editPage;
-  CSettingsPage settingsPage;
+  CSettingsPage2 settingsPage;
   CLangPage langPage;
 
   CObjectVector<NControl::CPageInfo> pages;

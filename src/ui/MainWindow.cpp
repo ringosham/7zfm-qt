@@ -5,6 +5,7 @@
 #include "C/7zVersion.h"
 #include "Common/Common.h"
 #include "7zip/UI/FileManager/LangUtils.h"
+#include "7zip/UI/FileManager/RegistryUtils.h"
 #include "7zip/UI/FileManager/ProgressDialog2Res.h"
 #include "7zip/UI/FileManager/resource.h"
 #include "7zip/UI/FileManager/ViewSettings.h"
@@ -12,6 +13,7 @@
 
 #include "Panel.h"
 #include "CompressCall.h"
+#include "DesktopLaunch.h"
 #include "DragFolder.h"
 #include "ProgressDialog.h"
 
@@ -110,7 +112,10 @@ MainWindow::MainWindow()
     connect(panel, &Panel::FolderChanged, this, [this, i](const QString &path) {
       _panels[1 - i]->AddHistoryItem(path);
       if (i == _lastFocused)
+      {
         UpdateTitle(path);
+        UpdateFlatAction();
+      }
     });
     connect(panel, &Panel::TabPressed, this, [this, i]() {
       if (_numPanels != 1)
@@ -162,7 +167,15 @@ void MainWindow::SyncViewChecks()
 {
   _twoPanelsAction->setChecked(_numPanels > 1);
   _viewActions[GetPanel()->ViewMode()]->setChecked(true);
+  UpdateFlatAction();
+}
+
+// The panel keeps the mode for its next archive while it shows a
+// file-system folder, which has no flat view.
+void MainWindow::UpdateFlatAction()
+{
   _flatAction->setChecked(GetPanel()->FlatMode());
+  _flatAction->setEnabled(GetPanel()->CanFlat());
 }
 
 void MainWindow::BindPanelToSavedPath(unsigned index)
@@ -224,7 +237,7 @@ void MainWindow::SetFocusedPanel(unsigned index)
     return;
   _lastFocused = index;
   _viewActions[GetPanel()->ViewMode()]->setChecked(true);
-  _flatAction->setChecked(GetPanel()->FlatMode());
+  UpdateFlatAction();
   UpdateStatus();
   UpdateTitle(ToQ(GetPanel()->CurrentFolderPrefix()));
 }
@@ -334,6 +347,39 @@ void MainWindow::UpdateTitle(const QString &path)
   setWindowTitle(path.isEmpty() ? QStringLiteral("7-Zip") : path);
 }
 
+// upstream CApp::DiffFiles: the two selected items, or the selected one and
+// the other panel's: the one selected there, else the one of the same name
+bool MainWindow::GetDiffPaths(QStringList &paths) const
+{
+  paths.clear();
+  UStringVector names;
+  GetPanel()->GetSelectedFsPaths(names);
+  if (names.Size() == 2)
+  {
+    paths << ToQ(names[0]) << ToQ(names[1]);
+    return true;
+  }
+  const Panel *other = _panels[1 - _lastFocused];
+  if (names.Size() != 1 || _numPanels < 2 || !other->IsFSFolderPublic())
+    return false;
+  UStringVector otherNames;
+  other->GetSelectedFsPaths(otherNames);
+  paths << ToQ(names[0]) << ToQ(otherNames.Size() == 1 ? otherNames[0] :
+      other->GetFsPathPublic() + names[0].Ptr(GetPanel()->GetFsPathPublic().Len()));
+  return true;
+}
+
+void MainWindow::DiffFiles()
+{
+  UString command;
+  ReadRegDiff(command);
+  QStringList paths;
+  if (command.IsEmpty() || !GetDiffPaths(paths))
+    return;
+  if (!DesktopLaunch::RunCommand(ToQ(command), paths))
+    QMessageBox::critical(this, QStringLiteral("7-Zip"), UiString(IDS_CANNOT_START_EDITOR));
+}
+
 void MainWindow::OpenInsideAction(const wchar_t *type)
 {
   GetPanel()->OpenFocusedItemAsInternal(type);
@@ -393,6 +439,17 @@ void MainWindow::CreateMenus()
       crc->addAction(QString::fromLatin1(kNames[i]), this, [this, m]() { GetPanel()->CalculateCrc(m); });
     }
   }
+  a = file->addAction(M(IDM_DIFF, "Di&ff"), this, [this]() { DiffFiles(); });
+  // as upstream, only with a program set in Options > Editor
+  const auto updateDiff = [this, a]() {
+    UString command;
+    ReadRegDiff(command);
+    a->setVisible(!command.IsEmpty());
+    QStringList paths;
+    a->setEnabled(GetDiffPaths(paths));
+  };
+  updateDiff();
+  connect(file, &QMenu::aboutToShow, a, updateDiff);
   file->addSeparator();
   a = file->addAction(M(IDM_CREATE_FOLDER, "Create Folder"), this, [this]() { GetPanel()->CreateFolder(); });
   a->setShortcut(QKeySequence(Qt::Key_F7));

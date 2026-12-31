@@ -7,6 +7,7 @@
 #pragma once
 
 #include <QString>
+#include <QStringList>
 
 namespace DesktopLaunch {
 
@@ -18,7 +19,7 @@ bool OpenWithDefaultApp(const QString &path);
 // mimeapps.list): what notepad.exe is to upstream's F4.
 bool OpenInTextEditor(const QString &path);
 
-// A user-configured command line (Options > Editor), with the file appended.
-bool RunCommand(const QString &command, const QString &path);
+// A user-configured command line (Options > Editor), with the files appended.
+bool RunCommand(const QString &command, const QStringList &paths);
 
 }
