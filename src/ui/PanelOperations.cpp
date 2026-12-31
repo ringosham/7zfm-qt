@@ -74,11 +74,16 @@ void Panel::DeleteItems(bool toTrash)
   {
     // upstream uses SHFileOperation(FO_DELETE, FOF_ALLOWUNDO): the recycle bin
     QStringList failed;
+    UStringVector failedNames;
     FOR_VECTOR (i, indices)
     {
-      const QString path = ToQ(GetFsPath() + GetItemRelPath(indices[i]));
+      const UString relPath = GetItemRelPath(indices[i]);
+      const QString path = ToQ(GetFsPath() + relPath);
       if (!QFile::moveToTrash(path))
+      {
         failed << path;
+        failedNames.Add(relPath);
+      }
     }
     if (failed.isEmpty())
     {
@@ -92,9 +97,15 @@ void Panel::DeleteItems(bool toTrash)
       RefreshListCtrl(state);
       return;
     }
-    // fall through: permanent delete of what is left
+    // fall through: permanent delete of the items just asked about, and
+    // nothing else, whatever the refreshed list has selected
     RefreshListCtrl(state);
-    Get_ItemIndices_Operated(indices);
+    indices.Clear();
+    failedNames.Sort();
+    for (int row = _model->NumParentRows(); row < _model->rowCount(); row++)
+      if (failedNames.FindInSorted(_model->ItemRelPath(row)) >= 0)
+        indices.Add(_model->RealIndex(row));
+    indices.Sort([](const UInt32 *a, const UInt32 *b, void *) { return MyCompare(*a, *b); }, NULL);
   }
   else
   {
@@ -170,11 +181,13 @@ void Panel::OnRenameRequested(UInt32 realIndex, const QString &newNameQ)
   }
   CSelectedState state;
   SaveSelectedState(state);
-  const UString prefix;
+  // the folders above it, in the flat view
+  UString prefix = GetItemRelPath(realIndex);
+  prefix.DeleteFrom(prefix.Len() - GetItemName(realIndex).Len());
   CFolderOpPassword pw = CurrentPassword();
   const HRESULT res = FolderOp_Rename(_folderOperations, realIndex, newName, pw);
   StorePassword(pw);
-  state.FocusedName = (res == S_OK) ? newName : GetItemName(realIndex);
+  state.FocusedName = prefix + ((res == S_OK) ? newName : GetItemName(realIndex));
   state.FocusedName_Defined = true;
   state.SelectFocused = true;
   state.SelectedNames.Clear();
@@ -379,7 +392,7 @@ public:
   explicit CPanelSplitAdapter(Panel &p): _p(p) {}
   bool Is_IO_FS_Folder() const override { return _p.IsFSFolder(); }
   bool IsFSFolder() const override { return _p.IsFSFolder(); }
-  void Get_ItemIndices_Operated(CRecordVector<UInt32> &indices) const override { _p.Get_ItemIndices_Operated(indices); }
+  void Get_ItemIndices_Operated(CRecordVector<UInt32> &indices) const override { _p.Get_ItemIndices_OperatedOrFocused(indices); }
   bool IsItem_Folder(unsigned index) const override { return _p.IsItem_Folder(index); }
   UString GetItemName(unsigned index) const override { return _p.GetItemName(index); }
   UString GetItemRelPath(unsigned index) const override { return _p.GetItemRelPath(index); }
@@ -391,7 +404,7 @@ public:
 void Panel::CalculateCrc(const char *methodName)
 {
   CRecordVector<UInt32> indices;
-  Get_ItemIndices_Operated(indices);
+  Get_ItemIndices_OperSmart(indices);
   if (indices.IsEmpty())
     return;
   HRESULT res;

@@ -204,10 +204,22 @@ int FolderModel::RowOfRealIndex(UInt32 realIndex) const
   return -1;
 }
 
-int FolderModel::RowOfName(const UString &name) const
+UString FolderModel::ItemRelPath(int row) const
+{
+  if (IsParentRow(row))
+    return ItemName(row);
+  UString s;
+  NCOM::CPropVariant prop;
+  if (_folder->GetProperty(_rows[row], kpidPrefix, &prop) == S_OK && prop.vt == VT_BSTR)
+    s = prop.bstrVal;
+  s += ItemName(row);
+  return s;
+}
+
+int FolderModel::RowOfRelPath(const UString &relPath) const
 {
   for (int i = 0; i < _rows.size(); i++)
-    if (ItemName(i) == name)
+    if (ItemRelPath(i) == relPath)
       return i;
   return -1;
 }

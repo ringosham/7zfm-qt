@@ -29,6 +29,7 @@
 #include <QDBusPendingCall>
 #include <QDir>
 #include <QFile>
+#include <QFileDialog>
 #include <QFileInfo>
 #include <QLabel>
 #include <QMenu>
@@ -39,6 +40,7 @@
 #include <QPlainTextEdit>
 #include <QProcess>
 #include <QTimer>
+#include <QTreeWidget>
 #include <QtTest/QTest>
 
 #include <cstdio>
@@ -410,6 +412,14 @@ int main(int argc, char *argv[])
           for (const QPlainTextEdit *e : top->findChildren<QPlainTextEdit *>())
             if (e->isVisible())
               f.write((e->toPlainText() + QLatin1Char('\n')).toUtf8());
+          // a properties or checksum list
+          for (const QTreeWidget *t : top->findChildren<QTreeWidget *>())
+            for (int row = 0; t->isVisible() && row < t->topLevelItemCount(); row++)
+              f.write((t->topLevelItem(row)->text(0) + QLatin1String(": ")
+                  + t->topLevelItem(row)->text(1) + QLatin1Char('\n')).toUtf8());
+          // a file dialog's filters
+          if (const QFileDialog *fd = qobject_cast<const QFileDialog *>(top))
+            f.write((fd->nameFilters().join(QLatin1Char('\n')) + QLatin1Char('\n')).toUtf8());
           // then the buttons' (Qt's own standard buttons among them)
           for (const QAbstractButton *b : top->findChildren<QAbstractButton *>())
             if (b->isVisible() && !b->text().isEmpty())

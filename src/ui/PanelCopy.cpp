@@ -492,7 +492,7 @@ void Panel::CopyToPanel(Panel &destPanel, bool move, bool copyToSame)
     }
     else
     {
-      Get_ItemIndices_Operated(indices);
+      Get_ItemIndices_OperSmart(indices);
       if (indices.Size() == 0)
         return;
       destPath = destPanel.GetFsPath();
@@ -799,7 +799,8 @@ void Panel::ExtractArchives()
 {
   if (!_parentFolders.isEmpty())
   {
-    CopyToDialog(false);
+    // upstream's _panelCallback->OnCopy(): to the other panel, if shown
+    emit CopyRequested();
     return;
   }
   CRecordVector<UInt32> indices;
@@ -861,7 +862,7 @@ void Panel::AddToArchive()
 void Panel::TestArchives()
 {
   CRecordVector<UInt32> indices;
-  Get_ItemIndices_Operated(indices);
+  Get_ItemIndices_OperSmart(indices);
   CMyComPtr<IArchiveFolder> archiveFolder;
   _folder.QueryInterface(IID_IArchiveFolder, &archiveFolder);
   if (archiveFolder)

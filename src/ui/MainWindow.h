@@ -31,6 +31,7 @@ protected:
 
 private:
   bool CanClose();
+  void CopyFrom(unsigned srcPanel, bool move, bool copyToSame);
   void CreateMenus();
   void CreateToolBar();
   void Retranslate();

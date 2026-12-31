@@ -70,8 +70,11 @@ public:
   bool IsParentRow(int row) const { return row >= 0 && row < _rows.size() && _rows[row] == kParentIndex; }
   int NumParentRows() const { return _dots ? 1 : 0; }
   int RowOfRealIndex(UInt32 realIndex) const;
-  int RowOfName(const UString &name) const;
+  int RowOfRelPath(const UString &relPath) const;
   UString ItemName(int row) const { return IsParentRow(row) ? UString(L"..") : _sort.GetItemName(_rows[row]); }
+  // with the folders below this one that hold it, in the flat view: names
+  // alone aren't unique there
+  UString ItemRelPath(int row) const;
   bool IsFolder(int row) const { return IsParentRow(row) || _sort.IsItem_Folder(_rows[row]); }
   UInt64 ItemSize(int row) const;
   const QVector<CColumn> &Columns() const { return _columns; }

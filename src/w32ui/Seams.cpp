@@ -57,6 +57,12 @@ bool CBrowseInfo::BrowseForFile(const CObjectVector<CBrowseFilterInfo> &filters)
   FOR_VECTOR (i, filters)
   {
     const CBrowseFilterInfo &f = filters[i];
+    // programs to open (EditPage.cpp) have no extension here
+    if (!SaveMode && f.Masks.Size() == 1 && f.Masks[0].IsEqualTo("*.exe"))
+    {
+      nameFilters << QStringLiteral("* (*)");
+      continue;
+    }
     QStringList masks;
     FOR_VECTOR (k, f.Masks)
       masks << FromU(f.Masks[k]);

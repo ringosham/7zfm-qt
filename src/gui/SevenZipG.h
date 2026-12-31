@@ -5,8 +5,8 @@
 
 #include "Common/MyString.h"
 
-// true for the commands 7zG runs: a d u (add), e x t (extract, test),
-// h (hash), b (benchmark), in any case
+// true for the commands 7zG runs: a d u rn (add, rename), e x t (extract,
+// test), h (hash), b (benchmark), in any case
 bool Is7zGCommand(const UString &s);
 
 // 7zG's Main2 on (commandStrings), the arguments without the program name;

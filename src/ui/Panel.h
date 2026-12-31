@@ -116,6 +116,7 @@ struct COpenResult
 };
 
 // upstream CSelectedState
+// (names are GetItemRelPath's)
 struct CSelectedState
 {
   int FocusedItem = -1;
@@ -159,7 +160,6 @@ public:
   // panel with one panel; copyToSame (Shift+F5/F6) copies the focused item
   // under a new name
   void CopyToPanel(Panel &destPanel, bool moveMode, bool copyToSame);
-  void CopyToDialog(bool moveMode) { CopyToPanel(*this, moveMode, false); }
   void OpenSubFolderIn(Panel &destPanel);  // Alt+Left/Right (CApp::OnSetSubFolder)
   void TestArchives();
   void ExtractArchives();                 // toolbar "Extract"
@@ -214,8 +214,15 @@ public:
   bool IsArchiveOpen() const { return !_parentFolders.isEmpty(); }
   int ArchiveDepth() const { return _parentFolders.size(); }
 
-  // realIndex of every selected item (or the focused one if none)
+  // realIndex of every selected item, as upstream. A folder opens with its
+  // first item focused but not selected, so what changes or checks files
+  // must not take the focused item for a selected one.
   void Get_ItemIndices_Operated(CRecordVector<UInt32> &indices) const;
+  // the same, or every item if none is selected (upstream's name)
+  void Get_ItemIndices_OperSmart(CRecordVector<UInt32> &indices) const;
+  // 7zfm-qt: the same, or the focused item if none is selected: for Enter,
+  // and for what only shows the item or asks about it first
+  void Get_ItemIndices_OperatedOrFocused(CRecordVector<UInt32> &indices) const;
 
   IFolderFolder *Folder() const { return _folder; }
   UiHooksQt *Ui() const { return _ui; }
@@ -233,6 +240,7 @@ signals:
   void TabPressed();
   void SetSameFolderRequested();          // Alt+Up
   void SetSubFolderRequested();           // Alt+Left / Alt+Right
+  void CopyRequested();                   // Extract, inside an archive
 
 protected:
   bool eventFilter(QObject *obj, QEvent *ev) override;

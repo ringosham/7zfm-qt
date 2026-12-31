@@ -54,7 +54,7 @@ head -c 3000 /dev/urandom | gzip > "$T/fake.tar.gz"
 check run "$T/fake.tar.gz" --screenshot "$WORK/t3.png"
 check test ! -e "$WORK/t3.png.txt"
 DESC="GUI: a tar opened from memory can't be changed: no crash, archive kept"
-check run "$T/small-fat.tar.xz" --keys "Delete,@wait,Return,@wait,@wait" --screenshot "$WORK/t4.png"
+check run "$T/small-fat.tar.xz" --select small-fat.img --keys "Delete,@wait,Return,@wait,@wait" --screenshot "$WORK/t4.png"
 check cmp -s "$T/small-fat.tar.xz" "$FX/small-fat.tar.xz"
 
 # a raw CD image: with one track it opens at that track's files (upstream's
@@ -487,6 +487,101 @@ mkdir -p "$WORK/enc"
 "$SEVENZZ" a -pSECRET -mhe=on "$WORK/enc/enc.7z" "$FX/content" >/dev/null
 check run "$WORK/enc/enc.7z" --keys "@wait,@type:SECRET,Return,@wait,@wait,@select:content,@action:copy,@wait,Return,@wait,@wait,@wait" --screenshot "$WORK/s14.png"
 check cmp -s "$WORK/enc/content/docs/random.bin" "$FX/content/docs/random.bin"
+
+# What a command works on when nothing is selected (upstream's
+# Get_ItemIndices_Operated / _OperSmart). A folder opens with its first item
+# focused only, which is not a selection.
+Q="$WORK/select"
+mkdir -p "$Q/in/a" "$Q/in/b" "$Q/data"
+for i in 1 2 3 4 5; do echo "file $i" > "$Q/in/f$i.txt"; done
+echo AAA > "$Q/in/a/x.txt"; echo BBB > "$Q/in/b/x.txt"
+(cd "$Q/in" && "$SEVENZZ" a -tzip -mx0 "$Q/good.zip" f1.txt f2.txt f3.txt f4.txt f5.txt >/dev/null \
+  && "$SEVENZZ" a -tzip -mx0 "$Q/flat.zip" a b >/dev/null)
+LC_ALL=C sed 's/file 5/fileX5/' "$Q/good.zip" > "$Q/bad.zip"
+# folder <name>: a new folder with the five files, its path in $F
+folder() { F="$Q/$1"; mkdir -p "$F"; cp "$Q"/in/f?.txt "$F/"; }
+files() { (cd "$1" && echo *); }
+# trash goes to the test's own folder
+sel() { env XDG_DATA_HOME="$Q/data" timeout 60 "$APP" "$@" >/dev/null 2>&1; }
+
+DESC="GUI: with nothing selected, Test checks the whole archive"
+check sel "$Q/bad.zip" --action test --keys "@wait" --screenshot "$Q/test.png"
+check grep -q "CRC failed : f5.txt" "$Q/test.png.txt"
+DESC="GUI: with an item selected, Test checks only that one"
+check sel "$Q/bad.zip" --select f1.txt --action test --keys "@wait" --screenshot "$Q/test1.png"
+check grep -q "There are no errors" "$Q/test1.png.txt"
+DESC="GUI: with nothing selected, F5 copies everything"
+mkdir -p "$Q/f5" && cp "$Q/good.zip" "$Q/f5/"
+check sel "$Q/f5/good.zip" --keys "F5,Return,@wait" --screenshot "$Q/f5.png"
+check test "$(files "$Q/f5")" = "f1.txt f2.txt f3.txt f4.txt f5.txt good.zip"
+DESC="GUI: with nothing selected, a checksum covers everything, in a folder and in an archive"
+folder crc
+check sel "$F/" --action hash:CRC32 --keys "@wait" --screenshot "$Q/crc1.png"
+check grep -qx "Files: 5" "$Q/crc1.png.txt"
+check sel "$Q/good.zip" --action hash:CRC32 --keys "@wait" --screenshot "$Q/crc2.png"
+check grep -qx "Files: 5" "$Q/crc2.png.txt"
+DESC="GUI: with nothing selected, Add asks for a selection"
+check sel "$F/" --action add --screenshot "$Q/add.png"
+check grep -q "You must select one or more files" "$Q/add.png.txt"
+
+DESC="GUI: with nothing selected, Delete does nothing, after a refresh too"
+folder del0
+check sel "$F/" --keys "Delete,Ctrl+R,Delete,Shift+Delete" --screenshot "$Q/del0.png"
+check test "$(files "$F")" = "f1.txt f2.txt f3.txt f4.txt f5.txt"
+check test ! -e "$Q/del0.png.txt"
+DESC="GUI: Delete again doesn't delete the item that took the deleted one's place"
+folder del1
+check sel "$F/" --select f2.txt --keys "Delete,Delete,Delete" --screenshot "$Q/del1.png"
+check test "$(files "$F")" = "f1.txt f3.txt f4.txt f5.txt"
+DESC="GUI: the same in an archive"
+cp "$Q/good.zip" "$Q/del.zip"
+check sel "$Q/del.zip" --select f2.txt --keys "Delete,Return,@wait,Delete,Return,@wait" --screenshot "$Q/del2.png"
+check test "$("$SEVENZZ" l -ba -slt "$Q/del.zip" | grep -c '^Path = ')" = 4
+# the other views share the list's selection: Ctrl+1 and Ctrl+2 icons, Ctrl+3 list
+for v in 1 2 3; do
+  DESC="GUI: view $v: F5 copies only the item chosen with the keyboard"
+  folder "view$v"
+  check sel "$F/" --keys "Ctrl+$v,End,F5" --screenshot "$Q/view$v.png"
+  check grep -q "^Files: 1 " "$Q/view$v.png.txt"
+  DESC="GUI: view $v: Delete deletes the items chosen with the keyboard"
+  check sel "$F/" --keys "Ctrl+$v,End,Shift+Home,Ctrl+R,Delete" --screenshot "$Q/view$v-del.png"
+  check test "$(files "$F")" = "*"
+done
+DESC="GUI: when the trash fails, only the items asked about are deleted"
+folder del3
+check env XDG_DATA_HOME=/dev/null timeout 60 "$APP" "$F/" --select f2.txt --keys "Delete" --screenshot "$Q/del3.png"
+if grep -qF "$F/f2.txt" "$Q/del3.png.txt" 2>/dev/null; then
+  check env XDG_DATA_HOME=/dev/null timeout 60 "$APP" "$F/" --select f2.txt --keys "Delete,Return,@wait" --screenshot "$Q/del3b.png"
+  check test "$(files "$F")" = "f1.txt f3.txt f4.txt f5.txt"
+else
+  echo "SKIP: failed trash (the trash works without a data folder here)"
+fi
+
+# the flat view has items of the same name
+flat() { n=$1; shift; mkdir -p "$Q/$n"; cp "$Q/flat.zip" "$Q/$n/"; sel "$Q/$n/flat.zip" --action flat --screenshot "$Q/$n.png" "$@"; }
+DESC="GUI: in the flat view, a refresh keeps the selected one of two items with the same name"
+check flat flat1 --keys "@select:b/x.txt,Ctrl+R,F5,Return,@wait"
+check sh -c "find '$Q/flat1' -name x.txt -exec cat {} + | grep -qx BBB"
+DESC="GUI: in the flat view, a renamed item stays selected"
+check flat flat2 --keys "@select:b/x.txt,@action:rename:f.txt,@wait,F5,Return,@wait"
+check sh -c "find '$Q/flat2' -name f.txt -exec cat {} + | grep -qx BBB"
+check test -z "$(find "$Q/flat2" -name x.txt)"
+
+DESC="GUI: two panels: Extract in an archive goes to the other panel's folder"
+mkdir -p "$Q/p1" "$Q/p2" "$Q/cfg-two/7zfm-qt" && cp "$Q/good.zip" "$Q/p1/"
+printf '[MainWindow]\nNumPanels=2\n\n[Software]\n7-Zip\\FM\\PanelPath1=%s\n' "$Q/p2/" > "$Q/cfg-two/7zfm-qt/7zfm-qt.conf"
+check env XDG_CONFIG_HOME="$Q/cfg-two" timeout 60 "$APP" "$Q/p1/good.zip" --select f3.txt --action extract --keys "Return,@wait" --screenshot "$Q/two.png"
+check cmp -s "$Q/p2/f3.txt" "$Q/in/f3.txt"
+check test "$(files "$Q/p1")" = good.zip
+
+DESC="Options: Browse on the Editor page shows programs, not only *.exe"
+check env XDG_CONFIG_HOME="$Q/cfg-edit" timeout 60 "$APP" "$F/" --action options --keys "Ctrl+Tab,Ctrl+Tab,Tab,Tab,Space,@wait" --screenshot "$Q/browse.png"
+check grep -qxF '* (*)' "$Q/browse.png.txt"
+
+DESC="7zG: rn renames an item"
+cp "$Q/good.zip" "$Q/rn.zip"
+check run rn "$Q/rn.zip" f1.txt new.txt
+check sh -c "'$SEVENZZ' e -so '$Q/rn.zip' new.txt 2>/dev/null | grep -qx 'file 1'"
 
 # ---- RAR (test4.rar is a generated store-only RAR4; the rest need 'rar') ----
 R="$WORK/rar"

@@ -221,6 +221,8 @@ Panel::Panel(QWidget *parent): QWidget(parent)
   _list->setModel(_model);
   _list->setUniformItemSizes(true);
   _list->setSelectionMode(QAbstractItemView::ExtendedSelection);
+  // whole rows, as _details: selectedRows() skips rows selected in part
+  _list->setSelectionBehavior(QAbstractItemView::SelectRows);
   _list->setEditTriggers(QAbstractItemView::NoEditTriggers);
   _list->setDragEnabled(true);
   _list->setResizeMode(QListView::Adjust);
@@ -1537,19 +1539,36 @@ void Panel::Get_ItemIndices_Operated(CRecordVector<UInt32> &indices) const
   for (const QModelIndex &i : rows)
     if (!_model->IsParentRow(i.row()))
       indices.Add(_model->RealIndex(i.row()));
-  if (indices.IsEmpty())
-  {
-    const int focused = FocusedRealIndex();
-    if (focused >= 0)
-      indices.Add((UInt32)focused);
-  }
   indices.Sort([](const UInt32 *a, const UInt32 *b, void *) { return MyCompare(*a, *b); }, NULL);
+}
+
+void Panel::Get_ItemIndices_OperSmart(CRecordVector<UInt32> &indices) const
+{
+  Get_ItemIndices_Operated(indices);
+  if (!indices.IsEmpty())
+    return;
+  UInt32 numItems = 0;
+  if (!_folder || _folder->GetNumberOfItems(&numItems) != S_OK)
+    return;
+  indices.ClearAndReserve(numItems);
+  for (UInt32 i = 0; i < numItems; i++)
+    indices.AddInReserved(i);
+}
+
+void Panel::Get_ItemIndices_OperatedOrFocused(CRecordVector<UInt32> &indices) const
+{
+  Get_ItemIndices_Operated(indices);
+  if (!indices.IsEmpty())
+    return;
+  const int focused = FocusedRealIndex();
+  if (focused >= 0)
+    indices.Add((UInt32)focused);
 }
 
 void Panel::OpenSelectedItems(bool tryInternal)
 {
   CRecordVector<UInt32> indices;
-  Get_ItemIndices_Operated(indices);
+  Get_ItemIndices_OperatedOrFocused(indices);
   // the ".." item, with nothing selected, goes up (upstream OnItemActivated)
   if (indices.IsEmpty() && _model->IsParentRow(_selection->currentIndex().row()))
   {
@@ -1614,17 +1633,19 @@ void Panel::SaveSelectedState(CSelectedState &s) const
 {
   s.FocusedName_Defined = false;
   s.FocusedName.Empty();
+  s.SelectFocused = true;
   s.SelectedNames.Clear();
   const QModelIndex cur = _selection->currentIndex();
   if (cur.isValid())
   {
     s.FocusedItem = cur.row();
-    s.FocusedName = _model->ItemName(cur.row());
+    s.FocusedName = _model->ItemRelPath(cur.row());
     s.FocusedName_Defined = true;
+    s.SelectFocused = _selection->isSelected(cur);
   }
   for (const QModelIndex &i : _selection->selectedRows())
     if (!_model->IsParentRow(i.row()))
-      s.SelectedNames.Add(_model->ItemName(i.row()));
+      s.SelectedNames.Add(_model->ItemRelPath(i.row()));
 }
 
 void Panel::RefreshListCtrl()
@@ -1653,15 +1674,32 @@ void Panel::RefreshListCtrl(const CSelectedState &state)
   const int nCols = _model->columnCount();
 
   QItemSelection sel;
-  FOR_VECTOR (i, state.SelectedNames)
-  {
-    const int row = _model->RowOfName(state.SelectedNames[i]);
-    if (row >= 0)
-      sel.select(_model->index(row, 0), _model->index(row, nCols - 1));
-  }
   int focusRow = -1;
+  if (!state.SelectedNames.IsEmpty())
+  {
+    std::unordered_set<std::wstring> names;
+    FOR_VECTOR (i, state.SelectedNames)
+      names.emplace(state.SelectedNames[i].Ptr());
+    // one range for each run of rows: Qt is slow with thousands of ranges
+    int first = -1;
+    const int numRows = _model->rowCount();
+    for (int row = _model->NumParentRows(); row <= numRows; row++)
+    {
+      const bool selected = row < numRows && names.count(_model->ItemRelPath(row).Ptr()) != 0;
+      if (selected && first < 0)
+        first = row;
+      else if (!selected && first >= 0)
+      {
+        sel.select(_model->index(first, 0), _model->index(row - 1, nCols - 1));
+        first = -1;
+      }
+    }
+  }
   if (state.FocusedName_Defined)
-    focusRow = _model->RowOfName(state.FocusedName);
+    focusRow = _model->RowOfRelPath(state.FocusedName);
+  // the item that takes the place of a deleted one is only focused, as
+  // upstream: another Del must not delete it too
+  const bool focusedFound = focusRow >= 0;
   if (focusRow < 0 && state.FocusedItem >= 0)
     focusRow = qMin(state.FocusedItem, _model->rowCount() - 1);
   if (focusRow < 0 && _model->rowCount() > 0)
@@ -1669,7 +1707,7 @@ void Panel::RefreshListCtrl(const CSelectedState &state)
   if (focusRow >= 0)
   {
     _selection->setCurrentIndex(_model->index(focusRow, 0), QItemSelectionModel::NoUpdate);
-    if (sel.isEmpty() && state.SelectFocused && state.FocusedName_Defined)
+    if (sel.isEmpty() && state.SelectFocused && focusedFound)
       sel.select(_model->index(focusRow, 0), _model->index(focusRow, nCols - 1));
     CurrentView()->scrollTo(_model->index(focusRow, 0));
   }
@@ -1903,7 +1941,7 @@ void Panel::SelectByMask(bool select)
 
 void Panel::SelectByName(const QString &name)
 {
-  const int row = _model->RowOfName(ToU(name));
+  const int row = _model->RowOfRelPath(ToU(name));
   if (row < 0)
     return;
   const QModelIndex i = _model->index(row, 0);
@@ -2384,7 +2422,7 @@ void Panel::Properties()
   if (!_folder)
     return;
   CRecordVector<UInt32> indices;
-  Get_ItemIndices_Operated(indices);
+  Get_ItemIndices_OperatedOrFocused(indices);
   CPropList list;
   GetFolderProperties(_folder, indices, list);
   ShowPropertiesDialog(this, ToQ(LangString(IDS_PROPERTIES)), list);

@@ -271,10 +271,10 @@ static int Main2(UStringVector &commandStrings)
   return 0;
 }
 
-// 7zfm-qt: the commands 7zG runs (Main2 above): a d u, e x t, h, b
+// 7zfm-qt: the commands 7zG runs (Main2 above): a d u rn, e x t, h, b
 bool Is7zGCommand(const UString &s)
 {
-  static const char * const kCommands[] = { "a", "b", "d", "e", "h", "t", "u", "x" };
+  static const char * const kCommands[] = { "a", "b", "d", "e", "h", "rn", "t", "u", "x" };
   for (unsigned i = 0; i < Z7_ARRAY_SIZE(kCommands); i++)
     if (s.IsEqualTo_Ascii_NoCase(kCommands[i]))
       return true;

@@ -127,6 +127,7 @@ MainWindow::MainWindow()
         return;
       _panels[i]->OpenSubFolderIn(*_panels[1 - i]);
     });
+    connect(panel, &Panel::CopyRequested, this, [this, i]() { CopyFrom(i, false, false); });
   }
   // upstream PanelWasFocused
   connect(qApp, &QApplication::focusChanged, this, [this](QWidget *, QWidget *now) {
@@ -230,10 +231,14 @@ void MainWindow::SetFocusedPanel(unsigned index)
 
 void MainWindow::OnCopy(bool move, bool copyToSame)
 {
+  CopyFrom(_lastFocused, move, copyToSame);
+}
+
+void MainWindow::CopyFrom(unsigned srcPanel, bool move, bool copyToSame)
+{
   // upstream CApp::OnCopy: destination is the other panel when there are two
-  Panel *src = GetPanel();
-  Panel *dest = (_numPanels <= 1) ? src : _panels[1 - _lastFocused];
-  src->CopyToPanel(*dest, move, copyToSame);
+  Panel *dest = _panels[(_numPanels <= 1) ? srcPanel : 1 - srcPanel];
+  _panels[srcPanel]->CopyToPanel(*dest, move, copyToSame);
 }
 
 // Nothing goes on without a window.
