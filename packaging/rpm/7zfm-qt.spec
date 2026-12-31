@@ -92,6 +92,12 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/%{name}.desktop
 %{_libexecdir}/thunar-archive-plugin/%{name}.tap
 
 %changelog
+* Thu Dec 31 2026 Ringo Sham <ringosham@gmail.com> - 0.12.0-1
+- [upstream] 7-Zip 26.07 improves CRAMFS and CPIO support and fixes bugs and security issues.
+- [upstream] ISO images with invalid timestamps can now open. Properties shows the volume descriptors and which one was opened.
+- [upstream] Files with insecure names are no longer opened in other applications: those with a right-to-left override, or five blank or invisible characters in a row.
+- [upstream] Updated the Uyghur translation.
+
 * Tue Dec 29 2026 Ringo Sham <ringosham@gmail.com> - 0.12.0-1
 - Files dragged out of an archive are extracted straight into the file manager's copy. The drop is instant, there is no wait before it, and temporary files are rarely needed.
 - Dragging out works in Nautilus on Wayland, and in the GTK PCManFM on X11.
