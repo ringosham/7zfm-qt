@@ -57,6 +57,7 @@
 #include <QTimer>
 #include <QMimeData>
 #include <QProcess>
+#include <QRegularExpression>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QDir>
@@ -651,12 +652,12 @@ HRESULT Panel::BindToPath(const UString &fullPath, const UString &arcFormat, COp
 
     if (sysPath.IsEmpty())
     {
-      _folder->BindToFolder(path, &newFolder);
+      _folder->BindToFolder(path.Ptr(), &newFolder);
     }
     else if (fileInfo.IsDir())
     {
       NName::NormalizeDirPathPrefix(sysPath);
-      _folder->BindToFolder(sysPath, &newFolder);
+      _folder->BindToFolder(sysPath.Ptr(), &newFolder);
     }
     else
     {
@@ -674,7 +675,7 @@ HRESULT Panel::BindToPath(const UString &fullPath, const UString &arcFormat, COp
       }
 
       if (res == S_FALSE)
-        _folder->BindToFolder(fs2us(dirPrefix), &newFolder);
+        _folder->BindToFolder(fs2us(dirPrefix).Ptr(), &newFolder);
       else
       {
         RINOK(res)
@@ -721,7 +722,7 @@ HRESULT Panel::BindToNestedPath(UString &path)
     }
 
     CMyComPtr<IFolderFolder> newFolder;
-    _folder->BindToFolder(s, &newFolder);
+    _folder->BindToFolder(s.Ptr(), &newFolder);
     if (newFolder)
     {
       curPos += skipLen;
@@ -1199,6 +1200,28 @@ std::shared_ptr<QTemporaryDir> Panel::CreateTempDir()
 bool Panel::StartApplication(const UString &path, bool editMode, bool useEditor)
 {
   const QString file = ToQ(path);
+  // PanelItemOpen.cpp (IsVirus_Message): an override or a long run of
+  // blank characters can hide the extension. Check every external launch.
+  static const QRegularExpression padding(QStringLiteral(
+      "[\\s\u00ad\u034f\u061c\u115f\u1160\u180e\u200b-\u200f\u202a-\u202e"
+      "\u2060-\u2064\u2066-\u2069\u2800\u3164\ufeff\uffa0]{5,}"),
+      QRegularExpression::UseUnicodePropertiesOption);
+  QString name = QFileInfo(file).fileName();
+  const bool hasPadding = name.contains(padding);
+  if (hasPadding || name.contains(QChar(0x202e)))
+  {
+    QString warning = ToQ(LangString(IDS_VIRUS));
+    if (!hasPadding)
+      warning.remove(QRegularExpression(QStringLiteral("\\s*\\([^)]*\\)")));
+    name.replace(QChar(0x202e), QStringLiteral("[RLO]"));
+    name.replace(padding, QStringLiteral("..."));
+    QMessageBox box(QMessageBox::Critical, QStringLiteral("7-Zip"), warning,
+        QMessageBox::Ok, this);
+    box.setTextFormat(Qt::PlainText);
+    box.setInformativeText(name);
+    box.exec();
+    return false;
+  }
   if (editMode)
   {
     // upstream: F3 uses the configured Viewer, F4 the Editor (Options > Editor)

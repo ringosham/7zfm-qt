@@ -1,7 +1,7 @@
 # Language files
 
-7-Zip's own translations, from the Lang folder of 7-Zip 26.06's Windows
-installer (`7z2606-x64.exe`, the only place upstream ships them). They are
+7-Zip's own translations, from the Lang folder of 7-Zip 26.07's Windows
+installer (`7z2607-x64.exe`, the only place upstream ships them). They are
 licensed under the GNU LGPL, as 7-Zip is, and each file names its
 translators. `en.ttt` is upstream's English template.
 

@@ -20,6 +20,7 @@ static HWND g_HWND = NULL;
 #define MY_TRY_BEGIN  HRESULT result; try {
 #define MY_TRY_FINISH } \
   catch(CSystemException &e) { result = e.ErrorCode; } \
+  catch(const CMessagePathException &e) { ErrorMessage(GetMessageWithPath(e)); return E_FAIL; } \
   catch(UString &s) { ErrorMessage(s); result = E_FAIL; } \
   catch(...) { result = E_FAIL; } \
   if (result != S_OK && result != E_ABORT) \

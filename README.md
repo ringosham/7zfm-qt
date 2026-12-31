@@ -5,7 +5,7 @@ An unofficial Qt 6 native port of the Windows 7-Zip File Manager (7zFM) for Linu
 > [!CAUTION]
 > Fully vibecoded software with minimal review. Do not use in production. While this is based on upstream 7-Zip, we cannot guarantee any security issues or maintenance will be addressed on the frontend side. Use at your own risk.
 
-It uses upstream 7-Zip 26.06 unmodified, and as much of upstream's own GUI code as possible.
+It uses upstream 7-Zip 26.07 unmodified, and as much of upstream's own GUI code as possible.
 
 ![Screenshot of 7zfm-qt](docs/screenshot.png)
 
@@ -127,7 +127,7 @@ We can then use upstream code unchanged for the original dialogs:
 **`src/formats`** holds additional format support (see `FORMATS.md`):
 - At root level, helpers for compressed tars (`TarCompound.cpp`) and support for Btrfs, XFS, LVM, exFAT, EROFS, lzip, LZ4, asar, Android's payload.bin and ACE.
 - `common/ItemArchive.cpp`, the shared part of the formats that are a list of files.
-- `iso/`, upstream's ISO handler with update support (`IsoUpdate.cpp`). Files are added, deleted and renamed by appending new trees to the image, so boot records stay where they are. It also reads Rock Ridge over Joliet and follows Rock Ridge continuation areas.
+- `iso/`, upstream's ISO handler with update support (`IsoUpdate.cpp`). Files are added, deleted and renamed by appending new trees to the image, so boot records stay where they are. Upstream now selects the Rock Ridge tree on hybrid Rock Ridge/Joliet images. The port also follows Rock Ridge continuation areas.
 - `fat/`, upstream's FAT handler with update support (`FatUpdate.cpp`). Kept files stay in their clusters, and the FAT and directories are written again.
 - `game/`, decoders for archives from common game engines.
 - `installer/`, handlers for Inno Setup, InstallShield and ISSetup;

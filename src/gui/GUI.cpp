@@ -20,6 +20,7 @@
 
 #include "ExtractGUI.h"
 #include "HashGUI.h"
+#include "Messages.h"
 #include "SevenZipG.h"
 
 using namespace NWindows;
@@ -293,7 +294,7 @@ int Run7zG(UStringVector &commandStrings)
   }
   catch(const CMessagePathException &e)
   {
-    ErrorMessage(e);
+    ErrorMessage(GetMessageWithPath(e));
     return NExitCode::kUserError;
   }
   catch(const CSystemException &systemError)

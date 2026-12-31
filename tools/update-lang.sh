@@ -9,8 +9,8 @@
 #
 # The files are LGPL, as 7-Zip; each one names its translators.
 set -eu
-VERSION=2606
-SHA256=9b697f65ecc2d9b0152f5ee96d72dde522a7827690349d9307935dacf40f42ec
+VERSION=2607
+SHA256=8e060d5a418d7f546bfe731676c8eccf7955f529f17b15a33bf4059200c37e49
 SZ=${1:?usage: $0 <7zz binary>}
 cd "$(dirname "$0")/.."
 T=$(mktemp -d)

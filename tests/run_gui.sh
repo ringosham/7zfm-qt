@@ -185,6 +185,18 @@ DESC="GUI: Edit (F4) in an archive opens the desktop's text editor"
 check launch "$WORK/add/content.7z/content/" --select drop.txt --keys "F4,@wait" --screenshot "$WORK/v2.png"
 check grep -q "^fakeedit -b file:///.*/7zO.*/drop.txt$" "$L/log"
 
+DESC="GUI: invisible padding and right-to-left overrides block external launches"
+: > "$L/log"
+blank=$(printf '\342\200\213') # U+200B, zero width space
+rlo=$(printf '\342\200\256')   # U+202E, right-to-left override
+for hidden in "$blank$blank$blank$blank$blank" "$rlo"; do
+  name="report${hidden}.txt"
+  echo text > "$L/$name"
+  check launch "$L/" --select "$name" --keys "F3,@wait" --screenshot "$L/$name.png"
+  check grep -q "The file looks like a virus" "$L/$name.png.txt"
+  check test ! -s "$L/log"
+done
+
 # dragging to other programs than KDE's: they copy from a FUSE folder, which
 # has the items extracted when they are first read
 mkdir -p "$WORK/dndslow" && seq 1 6000000 > "$WORK/dndslow/big.txt"
@@ -552,6 +564,9 @@ check grep -q "There are no errors" "$WORK/g-test.png.txt"
 DESC="7zG: a missing archive name is reported as 7zG reports it"
 check run --screenshot "$WORK/g-noname.png" a
 check grep -q "Cannot find archive name" "$WORK/g-noname.png.txt"
+DESC="7zG: a command-line error includes the offending switch"
+check run --screenshot "$WORK/g-switch.png" a -bad-switch
+check grep -qF -- "-bad-switch" "$WORK/g-switch.png.txt"
 
 # a single-file format isn't listed unless the input is one existing file
 # (upstream UpdateGUI.cpp); the dialog falls back instead of crashing
@@ -726,6 +741,11 @@ check grep -q "select one or more files" "$WORK/m-dir.png.txt"
 DESC="Menu: Test archive reports no errors"
 check run --screenshot "$WORK/m-test.png" --test "$M/content.7z"
 check grep -q "There are no errors" "$WORK/m-test.png.txt"
+
+DESC="Menu: Test archive names the duplicate path"
+check run --screenshot "$WORK/m-duplicate.png" --test "$M/content.7z" "$M/content.7z"
+check grep -qxF "Duplicate archive path:" "$WORK/m-duplicate.png.txt"
+check grep -qxF "$M/content.7z" "$WORK/m-duplicate.png.txt"
 
 DESC="Menu: SHA-256 -> hello.txt.sha256"
 check run --hash-file "$M/content/hello.txt"

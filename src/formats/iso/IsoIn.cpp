@@ -1,5 +1,4 @@
-// IsoIn.cpp -- 7zfm-qt changes: a primary volume with Rock Ridge is read
-// rather than Joliet (PrimaryHasRockRidge)
+// IsoIn.cpp -- 7zfm-qt changes: Rock Ridge continuation areas and UDF detection
 
 #include "Common/Common.h"
 
@@ -188,7 +187,15 @@ unsigned CInArchive::ReadDigits(unsigned numDigits)
     {
       // what exact cases are possible here?
       if (b != 0 && b != ' ')
-        throw CHeaderErrorException();
+      {
+        // some real old ISO file contains incorrect value "-1" in "hour" field.
+        // IncorrectTimeStamp = true;
+        IncorrectTimeStamp_Local = true;
+        res = 0;
+        mode = 2;
+        continue;
+        // throw CHeaderErrorException();
+      }
       if (mode == 1)
         mode = 2;
     }
@@ -204,6 +211,7 @@ unsigned CInArchive::ReadDigits(unsigned numDigits)
 
 void CInArchive::ReadDateTime(CDateTime &d)
 {
+  IncorrectTimeStamp_Local = false;
   d.Year = (UInt16)ReadDigits(4);
   d.Month = (Byte)ReadDigits(2);
   d.Day = (Byte)ReadDigits(2);
@@ -212,6 +220,7 @@ void CInArchive::ReadDateTime(CDateTime &d)
   d.Second = (Byte)ReadDigits(2);
   d.Hundredths = (Byte)ReadDigits(2);
   d.GmtOffset = (signed char)ReadByte();
+  d.Error = IncorrectTimeStamp_Local;
 }
 
 void CInArchive::ReadBootRecordDescriptor(CBootRecordDescriptor &d)
@@ -279,11 +288,11 @@ void CInArchive::ReadVolumeDescriptor(CVolumeDescriptor &d)
   d.VolumeSetSize = ReadUInt16();
   d.VolumeSequenceNumber = ReadUInt16();
   d.LogicalBlockSize = ReadUInt16();
-  d.PathTableSize = ReadUInt32();
-  d.LPathTableLocation = ReadUInt32Le();
-  d.LOptionalPathTableLocation = ReadUInt32Le();
-  d.MPathTableLocation = ReadUInt32Be();
-  d.MOptionalPathTableLocation = ReadUInt32Be();
+  /* d.PathTableSize = */ ReadUInt32();
+  /* d.LPathTableLocation = */ ReadUInt32Le();
+  /* d.LOptionalPathTableLocation = */ ReadUInt32Le();
+  /* d.MPathTableLocation = */ ReadUInt32Be();
+  /* d.MOptionalPathTableLocation = */ ReadUInt32Be();
   {
     unsigned len;
     /* len = */ ReadByte();
@@ -434,7 +443,11 @@ HRESULT CInArchive::ReadDir(CDir &d, const unsigned level)
       _numFiles++;
     }
     firstItem = false;
+    if (IsSusp_DetectMode)
+      return S_OK;
   }
+  if (IsSusp_DetectMode)
+    return S_OK;
   // 7zfm-qt: Rock Ridge entries in continuation areas, and whole names
   if (IsSusp)
     FOR_VECTOR (i, d._subItems)
@@ -669,32 +682,6 @@ void CInArchive::ResolveRockRidge(CDirRecord &r)
   }
 }
 
-// 7zfm-qt: does the primary volume's root "." record carry SUSP "SP"?
-bool CInArchive::PrimaryHasRockRidge()
-{
-  const CVolumeDescriptor &pvd = VolDescs[0];
-  if (pvd.LogicalBlockSize != kBlockSize || pvd.IsJoliet())
-    return false;
-  const int saved = MainVolDescIndex;
-  bool res = false;
-  try
-  {
-    MainVolDescIndex = 0;
-    SeekToBlock(pvd.RootDirRecord.ExtentLocation);
-    const unsigned len = ReadByte();
-    if (len >= 34)
-    {
-      CDir dot;
-      ReadDirRecord(dot, len);
-      unsigned skip;
-      res = dot.CheckSusp(skip);
-    }
-  }
-  catch (...) { res = false; }
-  MainVolDescIndex = saved;
-  return res;
-}
-
 HRESULT CInArchive::Open2()
 {
   _position = 0;
@@ -793,16 +780,32 @@ HRESULT CInArchive::Open2()
         HasUdf = true;
     }
   }
-  for (MainVolDescIndex = (int)VolDescs.Size() - 1; MainVolDescIndex > 0; MainVolDescIndex--)
-    if (VolDescs[MainVolDescIndex].IsJoliet())
-      break;
-  /* FIXME: some volume can contain Rock Ridge, that is better than
-     Joliet volume. So we need some way to detect such case */
-  // 7zfm-qt: that case: a primary volume whose root starts with Rock Ridge's
-  // "SP" record is read instead of Joliet (full names, POSIX modes, links)
-  if (MainVolDescIndex > 0 && PrimaryHasRockRidge())
-    MainVolDescIndex = 0;
-  // MainVolDescIndex = 0; // to read primary volume
+
+  if (VolDescs.Size() > 1)
+  {
+    for (MainVolDescIndex = 0;; MainVolDescIndex++)
+    {
+      if ((unsigned)MainVolDescIndex >= VolDescs.Size())
+      {
+        MainVolDescIndex = 0;
+        break;
+      }
+      CVolumeDescriptor &vd = VolDescs[MainVolDescIndex];
+      if (vd.IsJoliet())
+        break;
+      IsSusp_DetectMode = true; // we must parse only rootDir here
+      CDir rootDir;
+      (CDirRecord &)rootDir = vd.RootDirRecord;
+      RINOK(ReadDir(rootDir, 0))
+      vd.IsSuspRock = IsSusp;
+      Clear_DirParsingState();
+      if (vd.IsSuspRock)
+        break;
+    }
+  }
+  if (MainVolDescIndex < 0)
+      MainVolDescIndex = 0;
+
   const CVolumeDescriptor &vd = VolDescs[MainVolDescIndex];
   if (vd.LogicalBlockSize != kBlockSize)
     return S_FALSE;
@@ -820,6 +823,8 @@ HRESULT CInArchive::Open2()
 
   (CDirRecord &)_rootDir = vd.RootDirRecord;
   RINOK(ReadDir(_rootDir, 0))
+  // 7zfm-qt: single-descriptor images skip the Rock Ridge probe.
+  VolDescs[MainVolDescIndex].IsSuspRock = IsSusp;
   CreateRefs(_rootDir);
   ReadBootInfo();
 
@@ -889,26 +894,34 @@ HRESULT CInArchive::Open(IInStream *inStream, IArchiveOpenCallback *openCallback
   catch(CEndianErrorException &) { IncorrectBigEndian = true; return S_FALSE; }
 }
 
-void CInArchive::Clear()
+void CInArchive::Clear_DirParsingState()
 {
-  HasUdf = false;
-  IsArc = false;
-  UnexpectedEnd = false;
-  HeadersError = false;
+  // HeadersError = false;
   IncorrectBigEndian = false;
   TooDeepDirs = false;
   TooBigMetadata = false;
   SelfLinkedDirs = false;
-
   UniqStartLocations.Clear();
+  SuspSkipSize = 0;
+  IsSusp = false;
+  IsSusp_DetectMode = false;
+}
+
+void CInArchive::Clear()
+{
+  HasUdf = false;
+  MainVolDescIndex = -1;
+  IsArc = false;
+  UnexpectedEnd = false;
+  HeadersError = false;
 
   Refs.Clear();
   _rootDir.Clear();
   VolDescs.Clear();
   _bootIsDefined = false;
   BootEntries.Clear();
-  SuspSkipSize = 0;
-  IsSusp = false;
+
+  Clear_DirParsingState();
 
   _expand_BootEntries_index = -1;
 }

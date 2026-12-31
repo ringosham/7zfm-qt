@@ -7,6 +7,7 @@
 #include "Windows/ErrorMsg.h"
 
 #include "7zip/Archive/IArchive.h"
+#include "7zip/UI/Common/EnumDirItems.h"
 #include "7zip/UI/FileManager/LangUtils.h"
 #include "7zip/UI/FileManager/resourceGui.h"
 #include "7zip/UI/GUI/ExtractRes.h"
@@ -15,6 +16,18 @@
 #include "UiHooks.h"
 
 using namespace NWindows;
+
+// 7-Zip 26.07 passes the path separately in both 7zG and 7zFM.
+UString GetMessageWithPath(const CMessagePathException &e)
+{
+  UString s(e.Message);
+  if (!e.Path.IsEmpty())
+  {
+    s.Add_LF();
+    s += e.Path;
+  }
+  return s;
+}
 
 UString HResultToMessage(HRESULT errorCode)
 {

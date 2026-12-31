@@ -6,6 +6,7 @@
 
 #include "Common/IntToString.h"
 #include "Common/StringConvert.h"
+#include "Common/Wildcard.h"
 #include "Windows/FileDir.h"
 #include "Windows/FileFind.h"
 #include "Windows/FileName.h"
@@ -535,9 +536,9 @@ void Panel::CopyToPanel(Panel &destPanel, bool move, bool copyToSame)
 
     bool possibleToUseDestPanel = false;
 
-    if (CompareFileNames(destPath, destPanel.GetFsPath()) == 0)
+    if (AreEqual_FilePaths_UString(destPath, destPanel.GetFsPath()))
     {
-      if (!twoPanels || CompareFileNames(destPath, GetFsPath()) == 0)
+      if (!twoPanels || AreEqual_FilePaths_UString(destPath, GetFsPath()))
       {
         MessageBox_Error(UString(L"Cannot copy files onto itself"));
         return;

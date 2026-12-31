@@ -693,6 +693,11 @@ iso_update() {  # iso_update <image> <copy> <docs> <sub> <readme>: the changes
   "$S" del "$T/$2" "$3" >/dev/null 2>&1 &&
   "$S" ren "$T/$2" "$5" "Read Me.txt" >/dev/null 2>&1
 }
+DESC="ISO: a bad hour in an old volume timestamp doesn't hide the files"
+cp "$I/plain.iso" "$T/old.iso"
+# The primary volume descriptor's creation time starts at byte 813 (YYYYMMDDHH...).
+printf '%s' '-1' | dd of="$T/old.iso" bs=1 seek=$((16 * 2048 + 813 + 8)) conv=notrunc status=none
+check sh -c "'$S' cat '$T/old.iso' README.TXT | grep -qx hello"
 DESC="ISO: add, delete and rename in a plain ISO 9660 image (8.3 names)"
 check iso_update plain.iso u-plain.iso DOCS/NUMBERS.TXT DOCS/SUB README.TXT
 DESC="ISO: the plain image's new names are 8.3, contents read back by 7zz"
@@ -700,7 +705,7 @@ check sh -c "'$S' ls '$T/u-plain.iso' | cut -f3 | tr '\n' ' ' | grep -qx 'BOOT D
 for f in rr boot; do
   DESC="ISO: add, delete and rename in $f.iso (Rock Ridge and Joliet)"
   check iso_update $f.iso u-$f.iso docs/numbers.txt docs/sub readme.txt
-  DESC="ISO: $f.iso's changes read back by us and by 7zz (Joliet), the rest kept"
+  DESC="ISO: $f.iso's changes read back by us and by 7zz (Rock Ridge), the rest kept"
   check sh -c "'$S' cat '$T/u-$f.iso' 'A new file with a long name.txt' | grep -qx 'new file' && '$S' cat '$T/u-$f.iso' 'Read Me.txt' | grep -qx hello && ! '$S' ls '$T/u-$f.iso' docs | grep -q numbers && '$SEVENZZ' e -so '$T/u-$f.iso' docs/sub/dos.txt 2>/dev/null | grep -qx dos && '$SEVENZZ' e -so '$T/u-$f.iso' docs/sub/deep.txt 2>/dev/null | grep -qx deep && '$SEVENZZ' t '$T/u-$f.iso' >/dev/null"
   DESC="ISO: $f.iso keeps its Rock Ridge symlink and modes"
   check sh -c "'$S' ls '$T/u-$f.iso' docs | grep -q 'link'"
