@@ -283,14 +283,16 @@ int main(int argc, char *argv[])
         if (keys[i].startsWith(QLatin1String("@list:")))
         {
           // the list as shown: a line for the visible columns' names and one
-          // for each item, selected ones with a '*'; the cells have a tab
+          // for each item, selected ones with a '*', the alternative
+          // selection mode's cursor with a '>'; the cells have a tab
           // after them
           QFile f(keys[i].mid(6));
           QTreeView *v = w ? w->GetPanel()->findChild<QTreeView *>() : nullptr;
           if (v && f.open(QIODevice::WriteOnly))
             for (int row = -1; row < v->model()->rowCount(); row++)
             {
-              QString line = QLatin1String(row >= 0 && v->selectionModel()->isSelected(v->model()->index(row, 0)) ? "*" : "");
+              QString line = QLatin1String(w->GetPanel()->IsAltCursor(row) ? ">" : "");
+              line += QLatin1String(row >= 0 && v->selectionModel()->isSelected(v->model()->index(row, 0)) ? "*" : "");
               for (int vis = 0; vis < v->header()->count(); vis++)
               {
                 const int c = v->header()->logicalIndex(vis);
@@ -533,6 +535,22 @@ int main(int argc, char *argv[])
             const QPoint c = mark->geometry().center();
             f.write(v->indexAt(QPoint(5, c.y())).siblingAtColumn(0).data().toString().toUtf8() + ' ' + QByteArray::number(c.y()) + '\n');
           }
+          return;
+        }
+        if (keys[i].startsWith(QLatin1String("@shift:")))
+        {
+          // keys while Shift is held: @shift:Down;Down
+          QWidget *target = QApplication::focusWidget();
+          if (!target)
+            return;
+          const auto send = [target](QEvent::Type type, int key, Qt::KeyboardModifiers m) {
+            QKeyEvent e(type, key, m);
+            QApplication::sendEvent(target, &e);
+          };
+          send(QEvent::KeyPress, Qt::Key_Shift, Qt::NoModifier);
+          for (const QString &k : keys[i].mid(7).split(QLatin1Char(';')))
+            send(QEvent::KeyPress, QKeySequence(k)[0].key(), Qt::ShiftModifier);
+          send(QEvent::KeyRelease, Qt::Key_Shift, Qt::ShiftModifier);
           return;
         }
         if (keys[i].startsWith(QLatin1String("@rctrl")))

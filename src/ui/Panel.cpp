@@ -60,6 +60,7 @@
 #include <QDropEvent>
 #include <QTimer>
 #include <QMimeData>
+#include <QPainter>
 #include <QProcess>
 #include <QRegularExpression>
 #include <QStandardPaths>
@@ -78,6 +79,7 @@
 #include <QMessageBox>
 #include <QStackedWidget>
 #include <QStyle>
+#include <QStyledItemDelegate>
 #include <QToolButton>
 #include <QTreeView>
 #include <QUrl>
@@ -114,6 +116,18 @@ public:
   Panel *Owner = nullptr;
   CDragView() { this->setAcceptDrops(true); this->setDropIndicatorShown(false); }
 protected:
+  // alternative selection mode: neither a click nor a key selects by itself
+  QItemSelectionModel::SelectionFlags selectionCommand(const QModelIndex &index, const QEvent *e) const override
+  {
+    return Owner && Owner->IsAltSelection() ? QItemSelectionModel::NoUpdate : TBase::selectionCommand(index, e);
+  }
+  void keyPressEvent(QKeyEvent *e) override
+  {
+    const QPersistentModelIndex from = this->currentIndex();
+    TBase::keyPressEvent(e);
+    if (Owner && Owner->IsAltSelection())
+      Owner->AltCursorKey(from, e);
+  }
   void contextMenuEvent(QContextMenuEvent *e) override
   {
     if (!Owner)
@@ -132,11 +146,16 @@ protected:
   void mousePressEvent(QMouseEvent *e) override
   {
     _menuWaits = false;
-    _rightPressed = e->button() == Qt::RightButton && this->indexAt(e->position().toPoint()).isValid();
+    const bool onItem = this->indexAt(e->position().toPoint()).isValid();
+    _rightPressed = e->button() == Qt::RightButton && onItem;
     TBase::mousePressEvent(e);
+    if (Owner)
+      Owner->SetCursorSelected(onItem);
   }
   void mouseReleaseEvent(QMouseEvent *e) override
   {
+    if (Owner)
+      Owner->ClickModifiers = e->modifiers();
     TBase::mouseReleaseEvent(e);
     if (e->button() != Qt::RightButton)
       return;
@@ -176,6 +195,57 @@ private:
   QPoint _menuPos, _menuGlobalPos;
 };
 
+class CDetailsView : public CDragView<QTreeView>
+{
+protected:
+  void drawRow(QPainter *painter, const QStyleOptionViewItem &option, const QModelIndex &index) const override
+  {
+    QTreeView::drawRow(painter, option, index);
+    // the part of the row after the last column, which has no cell
+    const int x = header()->length() - header()->offset();
+    if (Owner && Owner->IsAltSelection() && x < option.rect.right())
+      painter->fillRect(QRect(QPoint(x, option.rect.top()), option.rect.bottomRight()),
+          Owner->AltRowBrush(index.row(), option.palette));
+  }
+};
+
+// Draws the grid lines: a style sheet's hide the selected items' names in some
+// styles. In the alternative selection mode the cursor has the selection's
+// color, and the selected items have their own, as upstream's OnCustomDraw.
+class CItemDelegate : public QStyledItemDelegate
+{
+  const Panel *_panel;
+public:
+  bool DrawGrid = false;
+  CItemDelegate(Panel *panel): QStyledItemDelegate(panel), _panel(panel) {}
+  void paint(QPainter *painter, const QStyleOptionViewItem &option, const QModelIndex &index) const override
+  {
+    QStyledItemDelegate::paint(painter, option, index);
+    if (!DrawGrid)
+      return;
+    const QRect r = option.rect;
+    painter->save();
+    painter->setPen(option.palette.color(QPalette::Midlight));
+    painter->drawLine(r.topRight(), r.bottomRight());
+    painter->drawLine(r.bottomLeft(), r.bottomRight());
+    painter->restore();
+  }
+protected:
+  void initStyleOption(QStyleOptionViewItem *option, const QModelIndex &index) const override
+  {
+    QStyledItemDelegate::initStyleOption(option, index);
+    if (!_panel->IsAltSelection())
+      return;
+    option->state.setFlag(QStyle::State_Selected, _panel->IsAltCursor(index.row()));
+    if (_panel->IsAltMarked(index.row()))
+    {
+      option->backgroundBrush = _panel->AltMarkColor(option->palette);
+      // the cursor's color hides it: bold text shows it there
+      option->font.setBold(_panel->IsAltCursor(index.row()));
+    }
+  }
+};
+
 }
 
 // beside the list: the address bar, the status bar
@@ -203,7 +273,7 @@ Panel::Panel(QWidget *parent): QWidget(parent)
   connect(_address->lineEdit(), &QLineEdit::returnPressed, this, &Panel::OnAddressEntered);
   connect(_address, &QComboBox::activated, this, [this](int) { OnAddressEntered(); });
 
-  auto *details = new CDragView<QTreeView>;
+  auto *details = new CDetailsView;
   details->Owner = this;
   _details = details;
   connect(_model, &FolderModel::RenameRequested, this, &Panel::OnRenameRequested);
@@ -244,13 +314,19 @@ Panel::Panel(QWidget *parent): QWidget(parent)
   _selection = _details->selectionModel();
   _list->setSelectionModel(_selection);
   connect(_selection, &QItemSelectionModel::selectionChanged, this, [this]() { UpdateStatus(); });
-  connect(_selection, &QItemSelectionModel::currentChanged, this, [this]() { UpdateStatus(); });
+  connect(_selection, &QItemSelectionModel::currentChanged, this, [this]() {
+    _cursorSelected = true;
+    UpdateCursor();
+  });
 
   for (QAbstractItemView *v : { (QAbstractItemView *)_details, (QAbstractItemView *)_list })
   {
     v->installEventFilter(this);
+    v->setItemDelegate(new CItemDelegate(this));
     connect(v, &QAbstractItemView::activated, this, [this](const QModelIndex &) { OnActivated(); });
-    connect(v, &QAbstractItemView::clicked, this, [this](const QModelIndex &) {
+    connect(v, &QAbstractItemView::clicked, this, [this](const QModelIndex &i) {
+      if (_altSelection)
+        AltClick(i.row(), ClickModifiers);
       if (_singleClick && !(QApplication::keyboardModifiers() & (Qt::ShiftModifier | Qt::ControlModifier)))
         OnActivated();
     });
@@ -468,9 +544,9 @@ void Panel::ApplySettings()
   // selection stays row-based (the panel works on rows); "Full row select"
   // only changes how the focus is drawn
   _details->setAllColumnsShowFocus(st.FullRow);
-  _details->setStyleSheet(st.ShowGrid
-      ? QStringLiteral("QTreeView::item { border-right: 1px solid palette(midlight); border-bottom: 1px solid palette(midlight); }")
-      : QString());
+  SetAltSelection(st.AlternativeSelection);
+  static_cast<CItemDelegate *>(_details->itemDelegate())->DrawGrid = st.ShowGrid;
+  _details->viewport()->update();
   _singleClick = st.SingleClick;
   _model->SetRealIcons(st.ShowRealFileIcons);
   const bool changed = st.ShowDots != _showDots;
@@ -1637,13 +1713,25 @@ int Panel::FocusedRealIndex() const
   return (int)_model->RealIndex(cur.row());
 }
 
+// the selected items, in any order; in the alternative mode the one with the
+// cursor if there are none
+QModelIndexList Panel::OperatedRows(bool withCursor) const
+{
+  QModelIndexList rows = _selection->selectedRows();
+  for (qsizetype i = 0; i < rows.size(); i++)
+    if (_model->IsParentRow(rows[i].row()))
+      rows.removeAt(i--);
+  const QModelIndex cur = _selection->currentIndex();
+  if (withCursor && rows.isEmpty() && cur.isValid() && IsAltCursor(cur.row()) && !_model->IsParentRow(cur.row()))
+    rows << _model->index(cur.row(), 0);
+  return rows;
+}
+
 void Panel::Get_ItemIndices_Operated(CRecordVector<UInt32> &indices) const
 {
   indices.Clear();
-  const QModelIndexList rows = _selection->selectedRows();
-  for (const QModelIndex &i : rows)
-    if (!_model->IsParentRow(i.row()))
-      indices.Add(_model->RealIndex(i.row()));
+  for (const QModelIndex &i : OperatedRows())
+    indices.Add(_model->RealIndex(i.row()));
   indices.Sort([](const UInt32 *a, const UInt32 *b, void *) { return MyCompare(*a, *b); }, NULL);
 }
 
@@ -1701,8 +1789,10 @@ void Panel::OpenSelectedItems(bool tryInternal)
 {
   CRecordVector<UInt32> indices;
   Get_ItemIndices_OperatedOrFocused(indices);
-  // the ".." item, with nothing selected, goes up (upstream OnItemActivated)
-  if (indices.IsEmpty() && _model->IsParentRow(_selection->currentIndex().row()))
+  // the ".." item goes up (upstream OnItemActivated), with nothing selected:
+  // in the alternative mode other items can be
+  if ((indices.IsEmpty() || (_altSelection && _cursorSelected && tryInternal))
+      && _model->IsParentRow(_selection->currentIndex().row()))
   {
     OpenParentFolder();
     return;
@@ -1811,8 +1901,11 @@ void Panel::ShowItemMenu(const QContextMenuEvent *e)
     // the menu is for the item under the mouse, or for all selected if it is
     // one of them (Qt's press selects it, but not with Shift or Ctrl); beside
     // the items the menu is the folder's
+    // (the alternative mode leaves them: the press has moved the cursor)
     const QModelIndex i = v->indexAt(e->pos());
-    if (!i.isValid())
+    if (_altSelection)
+      {}
+    else if (!i.isValid())
       _selection->clearSelection();
     else if (!_selection->isSelected(i))
       _selection->setCurrentIndex(i, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
@@ -1821,7 +1914,7 @@ void Panel::ShowItemMenu(const QContextMenuEvent *e)
   else
   {
     const QModelIndex cur = _selection->currentIndex();
-    if (cur.isValid() && _selection->hasSelection())
+    if (cur.isValid() && (_selection->hasSelection() || IsAltCursor(cur.row())))
     {
       v->scrollTo(cur);
       const QRect r = v->visualRect(_model->index(cur.row(), 0));
@@ -1857,7 +1950,7 @@ void Panel::SaveSelectedState(CSelectedState &s) const
     s.FocusedItem = cur.row();
     s.FocusedName = _model->ItemRelPath(cur.row());
     s.FocusedName_Defined = true;
-    s.SelectFocused = _selection->isSelected(cur);
+    s.SelectFocused = _altSelection ? _cursorSelected : _selection->isSelected(cur);
   }
   for (const QModelIndex &i : _selection->selectedRows())
     if (!_model->IsParentRow(i.row()))
@@ -1952,7 +2045,8 @@ void Panel::RefreshListCtrl(const CSelectedState &state)
   if (focusRow >= 0)
   {
     _selection->setCurrentIndex(_model->index(focusRow, 0), QItemSelectionModel::NoUpdate);
-    if (sel.isEmpty() && state.SelectFocused && focusedFound)
+    _cursorSelected = state.SelectFocused && focusedFound;
+    if (sel.isEmpty() && _cursorSelected && !_altSelection)
       sel.select(_model->index(focusRow, 0), _model->index(focusRow, nCols - 1));
     if (!state.CalledFromTimer)
       CurrentView()->scrollTo(_model->index(focusRow, 0));
@@ -2244,9 +2338,9 @@ void Panel::SelectAll(bool select)
 {
   if (select)
   {
-    CurrentView()->selectAll();
-    if (_model->NumParentRows() != 0)
-      _selection->select(_model->index(0, 0), QItemSelectionModel::Deselect | QItemSelectionModel::Rows);
+    // (not the view's selectAll(): with some Qt versions it asks
+    // selectionCommand(), and it takes the ".." item)
+    MarkRows(0, _model->rowCount() - 1, QItemSelectionModel::ClearAndSelect);
   }
   else
     _selection->clearSelection();
@@ -2317,12 +2411,11 @@ void Panel::SelectByType(bool select)
 // upstream CPanel::EditCopy
 void Panel::CopyNames()
 {
-  QModelIndexList rows = _selection->selectedRows();
+  QModelIndexList rows = OperatedRows();
   std::sort(rows.begin(), rows.end());
   QStringList names;
   for (const QModelIndex &i : rows)
-    if (!_model->IsParentRow(i.row()))
-      names << ToQ(_model->ItemName(i.row()));
+    names << ToQ(_model->ItemName(i.row()));
   if (!names.isEmpty())
     QGuiApplication::clipboard()->setText(names.join(QLatin1Char('\n')));
 }
@@ -2333,8 +2426,130 @@ void Panel::SelectByName(const QString &name)
   if (row < 0)
     return;
   const QModelIndex i = _model->index(row, 0);
-  _selection->setCurrentIndex(i, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+  _selection->setCurrentIndex(i, _altSelection ? QItemSelectionModel::SelectionFlags(QItemSelectionModel::NoUpdate)
+      : QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+  SetCursorSelected(true);
   CurrentView()->scrollTo(i);
+}
+
+// ---------- alternative selection mode (upstream's _mySelectMode) ----------
+
+// The cursor moves without selecting. Insert, Ctrl+click, Shift+click and
+// Shift with the arrows select; the commands are for the selected items, or
+// for the cursor's if there are none.
+
+void Panel::SetAltSelection(bool on)
+{
+  if (_altSelection == on)
+    return;
+  const QModelIndex cur = _selection->currentIndex();
+  const bool onlyCursor = cur.isValid() && OperatedRows() == QModelIndexList{ _model->index(cur.row(), 0) };
+  _altSelection = on;
+  _markDefined = false;
+  if (on)
+  {
+    _cursorSelected = cur.isValid() && _selection->isSelected(cur);
+    if (onlyCursor)
+      _selection->clearSelection();
+  }
+  else if (onlyCursor)
+    _selection->select(cur, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+  UpdateCursor();
+}
+
+bool Panel::IsAltCursor(int row) const
+{
+  return _altSelection && _cursorSelected && _selection->currentIndex().row() == row;
+}
+
+bool Panel::IsAltMarked(int row) const
+{
+  return _altSelection && _selection->isSelected(_model->index(row, 0));
+}
+
+// upstream's RGB(255, 192, 192), or as much of it on a dark background
+QColor Panel::AltMarkColor(const QPalette &palette) const
+{
+  const QColor base = palette.color(QPalette::Base);
+  return base.lightness() > 127 ? QColor(255, 192, 192)
+      : QColor((base.red() * 2 + 200) / 3, (base.green() * 2 + 40) / 3, (base.blue() * 2 + 40) / 3);
+}
+
+QBrush Panel::AltRowBrush(int row, const QPalette &palette) const
+{
+  if (IsAltCursor(row))
+    return palette.brush(CurrentView()->hasFocus() ? QPalette::Active : QPalette::Inactive, QPalette::Highlight);
+  return IsAltMarked(row) ? QBrush(AltMarkColor(palette)) : QBrush();
+}
+
+// false: the cursor is only where the keys start from, as the first item in a
+// new folder or the one after a deleted one
+void Panel::SetCursorSelected(bool on)
+{
+  _cursorSelected = on;
+  UpdateCursor();
+}
+
+void Panel::UpdateCursor()
+{
+  // the views repaint only the cell, not the row
+  if (_altSelection)
+    CurrentView()->viewport()->update();
+  UpdateStatus();
+}
+
+void Panel::MarkRows(int row1, int row2, QItemSelectionModel::SelectionFlags command)
+{
+  const int first = qMax(qMin(row1, row2), _model->NumParentRows());
+  const int last = qMax(row1, row2);
+  QItemSelection sel;
+  if (first <= last)
+    sel.select(_model->index(first, 0), _model->index(last, _model->columnCount() - 1));
+  _selection->select(sel, command);
+}
+
+// upstream OnLeftClick
+void Panel::AltClick(int row, Qt::KeyboardModifiers mods)
+{
+  if (mods & Qt::ShiftModifier)
+  {
+    MarkRows(_markStart.isValid() ? _markStart.row() : 0, row, QItemSelectionModel::ClearAndSelect);
+    return;
+  }
+  _markStart = _model->index(row, 0);
+  if (mods & Qt::ControlModifier)
+    MarkRows(row, row, QItemSelectionModel::Toggle);
+}
+
+// upstream OnArrowWithShift and OnShiftSelectMessage: after a key that may
+// have moved the cursor (from)
+void Panel::AltCursorKey(const QModelIndex &from, const QKeyEvent *e)
+{
+  const QModelIndex cur = _selection->currentIndex();
+  switch (e->key())
+  {
+    case Qt::Key_Shift:
+      if (!e->isAutoRepeat())
+        _markDefined = false;
+      return;
+    case Qt::Key_Space:
+      if (e->modifiers() & Qt::ControlModifier)
+        MarkRows(cur.row(), cur.row(), QItemSelectionModel::Toggle);
+      return;
+    case Qt::Key_Up: case Qt::Key_Down: case Qt::Key_Left: case Qt::Key_Right:
+    case Qt::Key_Home: case Qt::Key_End: case Qt::Key_PageUp: case Qt::Key_PageDown:
+      break;
+    default:
+      return;
+  }
+  SetCursorSelected(cur.isValid());
+  if (!(e->modifiers() & Qt::ShiftModifier) || !from.isValid() || !cur.isValid())
+    return;
+  // the first item decides whether they get selected or deselected
+  if (!_markDefined)
+    _markSelect = _model->IsParentRow(from.row()) || !_selection->isSelected(from);
+  _markDefined = true;
+  MarkRows(from.row(), cur.row(), _markSelect ? QItemSelectionModel::Select : QItemSelectionModel::Deselect);
 }
 
 // ---------- drag out (upstream PanelDrag.cpp) ----------
@@ -2838,12 +3053,11 @@ void Panel::UpdateStatus()
     return;
   UInt64 size = 0;
   UInt32 numSelected = 0;
-  for (const QModelIndex &i : _selection->selectedRows())
-    if (!_model->IsParentRow(i.row()))
-    {
-      size += _model->ItemSize(i.row());
-      numSelected++;
-    }
+  for (const QModelIndex &i : OperatedRows())
+  {
+    size += _model->ItemSize(i.row());
+    numSelected++;
+  }
   const UString num = NumberToString((UInt32)(_model->rowCount() - _model->NumParentRows()));
   QString texts[4];
   if (numSelected == 0)

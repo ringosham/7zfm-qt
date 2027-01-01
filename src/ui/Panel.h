@@ -16,6 +16,8 @@
 #include "FolderOps.h"
 
 #include <QElapsedTimer>
+#include <QItemSelectionModel>
+#include <QPersistentModelIndex>
 #include <QPointer>
 #include <QStringList>
 #include <QUrl>
@@ -40,7 +42,6 @@ class QTemporaryDir;
 class QTreeView;
 class QVariant;
 class QAbstractItemView;
-class QItemSelectionModel;
 class FolderModel;
 class UiHooksQt;
 
@@ -175,7 +176,8 @@ public:
   void AddToArchive();                    // toolbar "Add"
   // full paths in the list's order. (outermost): without what is in a selected
   // folder, as the flat view may have both
-  void GetSelectedFsPaths(UStringVector &paths, bool outermost = false) const;
+  // (withCursor): in the alternative selection mode the cursor's, if none is
+  void GetSelectedFsPaths(UStringVector &paths, bool outermost = false, bool withCursor = true) const;
 
   // ---- operations (PanelOperations.cpp) ----
   void DeleteItems(bool toTrash);         // Del / Shift+Del
@@ -203,6 +205,16 @@ public:
   void SelectByMask(bool select);  // Num+ / Num- dialog
   void SelectByType(bool select);  // Alt+Num+ / Alt+Num-: as the focused item
   void CopyNames();                // Ctrl+C: the selected items' names, as text
+
+  // alternative selection mode: the views' calls
+  bool IsAltSelection() const { return _altSelection; }
+  bool IsAltCursor(int row) const;
+  bool IsAltMarked(int row) const;
+  QColor AltMarkColor(const QPalette &palette) const;
+  QBrush AltRowBrush(int row, const QPalette &palette) const;
+  void AltCursorKey(const QModelIndex &from, const QKeyEvent *e);
+  void SetCursorSelected(bool on);
+  Qt::KeyboardModifiers ClickModifiers;  // of the last release of a button
 
   // what the items' context menu needs to know (upstream CFileMenu)
   struct CItemMenuState
@@ -365,6 +377,11 @@ private:
   void SetTexts();
   void UpdateNotice();
   void UpdateStatus();
+  QModelIndexList OperatedRows(bool withCursor = true) const;
+  void SetAltSelection(bool on);
+  void UpdateCursor();
+  void MarkRows(int row1, int row2, QItemSelectionModel::SelectionFlags command);
+  void AltClick(int row, Qt::KeyboardModifiers mods);
   void StyleNotice();
   void KeepBackslashes();
 
@@ -386,6 +403,10 @@ private:
   CListViewInfo _listViewInfo;
   bool _needSaveInfo = false;
   bool _singleClick = false;
+  bool _altSelection = false;    // "Alternative selection mode"
+  bool _cursorSelected = false;  // there: whether it is for commands too
+  bool _markDefined = false, _markSelect = false;  // while Shift is held
+  QPersistentModelIndex _markStart;  // the last click without Shift
   bool _showDots = false;   // "Show .. item"
   bool _flatMode = false;          // of the two below, the one in use
   bool _flatModeForArc = false;

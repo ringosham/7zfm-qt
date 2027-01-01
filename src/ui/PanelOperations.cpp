@@ -184,7 +184,8 @@ void Panel::OnRenameRequested(UInt32 realIndex, const QString &newNameQ)
   CSelectedState state;
   SaveSelectedState(state);
   // the folders above it, in the flat view
-  UString prefix = GetItemRelPath(realIndex);
+  const UString oldPath = GetItemRelPath(realIndex);
+  UString prefix = oldPath;
   prefix.DeleteFrom(prefix.Len() - GetItemName(realIndex).Len());
   CFolderOpPassword pw = CurrentPassword();
   const HRESULT res = FolderOp_Rename(_folderOperations, realIndex, newName, pw);
@@ -192,7 +193,11 @@ void Panel::OnRenameRequested(UInt32 realIndex, const QString &newNameQ)
   state.FocusedName = prefix + ((res == S_OK) ? newName : GetItemName(realIndex));
   state.FocusedName_Defined = true;
   state.SelectFocused = true;
-  state.SelectedNames.Clear();
+  if (!_altSelection)
+    state.SelectedNames.Clear();
+  FOR_VECTOR (i, state.SelectedNames)
+    if (state.SelectedNames[i] == oldPath)
+      state.SelectedNames[i] = state.FocusedName;
   // reload after the editor has closed
   QTimer::singleShot(0, this, [this, state]() { RefreshListCtrl(state); });
 }
@@ -226,7 +231,8 @@ void Panel::CreateFolder()
     const int pos = newName.Find(WCHAR_PATH_SEPARATOR);
     if (pos >= 0)
       newName.DeleteFrom((unsigned)pos);
-    state.SelectedNames.Clear();
+    if (!_altSelection)
+      state.SelectedNames.Clear();
     state.FocusedName = newName;
     state.FocusedName_Defined = true;
     state.SelectFocused = true;
@@ -262,7 +268,8 @@ void Panel::CreateFile()
   const int pos = newName.Find(WCHAR_PATH_SEPARATOR);
   if (pos >= 0)
     newName.DeleteFrom((unsigned)pos);
-  state.SelectedNames.Clear();
+  if (!_altSelection)
+    state.SelectedNames.Clear();
   state.FocusedName = newName;
   state.FocusedName_Defined = true;
   state.SelectFocused = true;

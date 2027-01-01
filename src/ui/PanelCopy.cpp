@@ -799,18 +799,17 @@ void Panel::GetFilePaths(const CRecordVector<UInt32> &indices, UStringVector &pa
   }
 }
 
-void Panel::GetSelectedFsPaths(UStringVector &paths, bool outermost) const
+void Panel::GetSelectedFsPaths(UStringVector &paths, bool outermost, bool withCursor) const
 {
   paths.Clear();
   if (!IsFSFolder())
     return;
   // as listed: a folder's own order is any (sorted on Windows)
-  QModelIndexList rows = _selection->selectedRows();
+  QModelIndexList rows = OperatedRows(withCursor);
   std::sort(rows.begin(), rows.end());
   CRecordVector<UInt32> indices;
   for (const QModelIndex &i : rows)
-    if (!_model->IsParentRow(i.row()))
-      indices.Add(_model->RealIndex(i.row()));
+    indices.Add(_model->RealIndex(i.row()));
   if (outermost)
     RemoveItemsInFolders(indices);
   GetFilePaths(indices, paths, true);

@@ -155,7 +155,7 @@ We can then use upstream code unchanged for the original dialogs:
 
 - **Backslashes in zip paths** are treated as folder separators. If the zip wasn't made on Windows, a notification lets you treat them as part of the file name instead.
 - **Names Windows can't store** (`: * ? " < > | \`, trailing dots and spaces, CON or NUL) are changed as Windows 7-Zip changes them when extracting to a FAT, exFAT or NTFS volume or an SMB share (`src/core/WinFsNames.cpp`). Linux's filesystem driver can also refuse if the destination cannot support such file names. Otherwise they are kept as-is. `Z7QT_WINDOWS_NAMES=1` or `0` forces it on or off.
-- **Options.** File associations are left out. It relies on your system's file associations. Settings with no effect on Linux are greyed out: the system menu and the alternative selection mode.
+- **Options.** File associations are left out. It relies on your system's file associations. "Show system menu", which has no effect on Linux, is greyed out.
 - **Auto Refresh** notices what another computer changes on a network share only when files are added, removed or renamed. Linux reports no other changes made there.
 - **Create SFX archive** is greyed out unless there is a `7z.sfx` next to the program. 7-Zip only provides one for Windows.
 - **Free space** is checked before each file is extracted. If a file is larger than what the volume has left, you can continue or cancel (`src/core/FreeSpace.cpp`). Windows 7-Zip doesn't ask.

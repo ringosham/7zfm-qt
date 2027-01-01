@@ -18,7 +18,7 @@
 
 using namespace NWindows;
 
-// 7zfm-qt: these do nothing here. The checkboxes keep what is saved.
+// 7zfm-qt: this does nothing here. The checkbox keeps what is saved.
 class CSettingsPage2: public CSettingsPage
 {
   bool OnMessage(UINT message, WPARAM wParam, LPARAM lParam) Z7_override
@@ -26,7 +26,6 @@ class CSettingsPage2: public CSettingsPage
     const bool res = CSettingsPage::OnMessage(message, wParam, lParam);
     if (message == WM_INITDIALOG)
     {
-      EnableItem(IDX_SETTINGS_ALTERNATIVE_SELECTION, false);
       EnableItem(IDX_SETTINGS_SHOW_SYSTEM_MENU, false);
     }
     return res;

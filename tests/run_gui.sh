@@ -755,6 +755,56 @@ check test "$(iconof "$RI/up" h)" = user-home
 check test "$(iconof "$RI/on" link)" = image-png
 check test "$(grep -c 'image-png$' "$RI/on")" = 4
 
+# Options > Settings > Alternative selection mode
+ALT="$Q/alt"; mkdir -p "$ALT/cfg/7zfm-qt" "$ALT/d" "$ALT/out"
+for i in 1 2 3 4 5; do echo $i > "$ALT/d/f$i.txt"; done
+printf '[Software]\n7-Zip\\FM\\AlternativeSelection=1\n' > "$ALT/cfg/7zfm-qt/7zfm-qt.conf"
+alt() { env XDG_CONFIG_HOME="$ALT/cfg" timeout 60 "$APP" "$ALT/d/" "$@" --screenshot "$ALT/s.png" >/dev/null 2>&1; }
+# the names with their marks: * selected, > the cursor
+marks() { tail -n +2 "$1" | cut -f1 | sed 's/\.txt//' | paste -sd' '; }
+altlist() { DESC="Alternative selection: $1"; rm -f "$ALT/l"; check alt --keys "$2,@list:$ALT/l"; check test "$(marks "$ALT/l")" = "$3"; }
+altlist "a new folder's first item isn't for commands" "@wait" "f1 f2 f3 f4 f5"
+altlist "the arrows move the cursor" "Down,Down" "f1 f2 >f3 f4 f5"
+altlist "Insert selects and goes on, the arrows leave it" "Insert,Insert,Down,Down" "*f1 *f2 f3 f4 >f5"
+altlist "Shift+Down selects, from the first item on" "@shift:Down;Down" "*f1 *f2 >*f3 f4 f5"
+altlist "Shift with the arrows goes on the same way over selected ones" "Down,Insert,Up,Up,@shift:Down;Down;Down" "*f1 *f2 *f3 >*f4 f5"
+altlist "Shift+Down deselects from a selected one" "Ctrl+A,Down,Shift+Down,Down" "*f1 f2 f3 >*f4 *f5"
+altlist "Shift+End" "Down,Down,Shift+End" "f1 f2 *f3 *f4 >*f5"
+altlist "Ctrl+Space" "Down,Ctrl+Space" "f1 >*f2 f3 f4 f5"
+altlist "a click only moves the cursor" "Insert,@click:f4.txt" "*f1 f2 f3 >f4 f5"
+altlist "Ctrl+click" "@ctrl+click:f2.txt,@ctrl+click:f4.txt" "f1 *f2 f3 >*f4 f5"
+altlist "Ctrl+click deselects" "Ctrl+A,@ctrl+click:f2.txt" "*f1 >f2 *f3 *f4 *f5"
+altlist "Shift+click selects from the last click, and only these" "Insert,@click:f2.txt,@shift+click:f4.txt" "f1 *f2 *f3 >*f4 f5"
+altlist "a click beside the items" "Insert,@click:f4.txt,@click:" "*f1 f2 f3 f4 f5"
+altlist "the invert and mask commands" "Insert,Num+*" "f1 >*f2 *f3 *f4 *f5"
+altlist "the icon view" "Ctrl+1,Insert,Right,@ctrl+click:f5.txt" "*f1 f2 f3 f4 >*f5"
+DESC="Alternative selection: F5 copies the selected items, not the cursor's"
+check alt --keys "Insert,Insert,Down,F5,Ctrl+A,@type:$ALT/out/,Return,@wait"
+check test "$(ls "$ALT/out" | paste -sd' ')" = "f1.txt f2.txt"
+DESC="Alternative selection: F5 copies the cursor's item if none is selected"
+check alt --keys "Down,Down,Down,F5,Ctrl+A,@type:$ALT/out/,Return,@wait"
+check test "$(ls "$ALT/out" | paste -sd' ')" = "f1.txt f2.txt f4.txt"
+cp -r "$ALT/d" "$ALT/d0"
+altlist "renaming keeps the selection" "Insert,Insert,@action:rename:f9.txt,@wait" "*f1 *f2 f4 f5 >f9"
+altlist "renaming a selected item too" "Insert,Insert,Up,@action:rename:f0.txt,@wait" ">*f0 *f1 f4 f5 f9"
+rm -rf "$ALT/d"; mv "$ALT/d0" "$ALT/d"
+altlist "Select All in the icon view" "Ctrl+1,Ctrl+A" "*f1 *f2 *f3 *f4 *f5"
+DESC="Alternative selection: Enter on .. goes up, with others selected"
+printf '7-Zip\\FM\\ShowDots=1\n' >> "$ALT/cfg/7zfm-qt/7zfm-qt.conf"; rm -f "$ALT/l" "$WORK/opened.txt"
+check alt --keys "Down,Insert,Insert,Home,Return,@list:$ALT/l"
+check grep -q "^>*d	" "$ALT/l"; check test ! -e "$WORK/opened.txt"
+sed -i '/ShowDots/d' "$ALT/cfg/7zfm-qt/7zfm-qt.conf"
+DESC="Alternative selection: Diff takes the file of the same name, not the other panel's cursor"
+mkdir -p "$ALT/e" "$ALT/cfg2/7zfm-qt"; cp "$ALT/d"/* "$ALT/e/"
+printf '#!/bin/sh\nprintf "%%s\\n" "$@" > "%s"\n' "$ALT/diff.txt" > "$ALT/differ.sh"; chmod +x "$ALT/differ.sh"
+printf '[MainWindow]\nNumPanels=2\n\n[Software]\n7-Zip\\FM\\AlternativeSelection=1\n7-Zip\\FM\\PanelPath1=%s\n7-Zip\\FM\\Diff=%s\n' "$ALT/e/" "$ALT/differ.sh" > "$ALT/cfg2/7zfm-qt/7zfm-qt.conf"
+check env XDG_CONFIG_HOME="$ALT/cfg2" timeout 60 "$APP" "$ALT/d/" --keys "Tab,Down,Down,Down,Tab,Down,Alt+F,F,@sleep:1000" --screenshot "$ALT/s.png"
+check test "$(cat "$ALT/diff.txt")" = "$(printf '%s\n' "$ALT/d/f2.txt" "$ALT/e/f2.txt")"
+DESC="Alternative selection: another Delete doesn't delete the next item"
+cp -r "$ALT/d" "$ALT/keep"
+check alt --keys "Down,Shift+Delete,Return,@wait,Shift+Delete,Return,@wait"
+check test "$(ls "$ALT/d" | paste -sd' ')" = "f1.txt f3.txt f4.txt f5.txt"
+
 # controls that do nothing are greyed out
 DESC="Options: the settings with no effect are disabled, and keep what is saved"
 mkdir -p "$Q/cfg-dead/7zfm-qt"
@@ -762,7 +812,7 @@ printf '[Software]\n7-Zip\\FM\\AlternativeSelection=1\n' > "$Q/cfg-dead/7zfm-qt/
 dead() { env XDG_CONFIG_HOME="$Q/cfg-dead" timeout 60 "$APP" "$F/" --action options "$@" >/dev/null 2>&1; }
 check dead --screenshot "$Q/dead.png"
 check grep -qxF 'Show real file &icons' "$Q/dead.png.txt"
-check grep -qxF '&Alternative selection mode (disabled)' "$Q/dead.png.txt"
+check grep -qxF '&Alternative selection mode' "$Q/dead.png.txt"
 check grep -qxF 'Show system &menu (disabled)' "$Q/dead.png.txt"
 check grep -qxF 'Show ".." item' "$Q/dead.png.txt"
 check dead --keys "Tab,Space,Return,@wait" --screenshot "$Q/dead2.png"

@@ -397,7 +397,7 @@ bool MainWindow::GetDiffPaths(QStringList &paths) const
   if (names.Size() != 1 || _numPanels < 2 || !other->IsFSFolderPublic())
     return false;
   UStringVector otherNames;
-  other->GetSelectedFsPaths(otherNames);
+  other->GetSelectedFsPaths(otherNames, false, false);
   // the same path from the folder shown, but one that isn't flat has only its
   // own items
   unsigned start = GetPanel()->GetFsPathPublic().Len();
