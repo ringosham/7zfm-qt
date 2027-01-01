@@ -823,6 +823,35 @@ check off "&Delete"; check off "Rena&me"; check off "&Move To[.]*"; check off "C
 DESC="GUI: a command greyed out in the menu keeps its shortcut"
 check menu 14 "$F/" --keys "@rclick:,Escape,@click:f3.txt,Delete"
 check test ! -e "$F/f3.txt"
+# the File menu (MainWindow::UpdateFileMenu)
+DESC="GUI: the File menu greys out what a read-only archive can't do"
+check menu file1 "$FX/small-fat.tar.xz" --keys "@wait,Ctrl+A,Alt+F"
+for i in "&Delete" "Rena&me" "&Move To[.]*" "Create Folder" "Create File" "Comme&nt[.]*" "&Link[.]*"; do check off "$i"; done
+check on "&Open"; check on "&Copy To[.]*"; check on "&View"; check on "E&xit"
+DESC="GUI: and not in an archive that can be changed"
+check menu file2 "$Q/good.zip" --keys "Ctrl+A,Alt+F"
+for i in "&Delete" "Rena&me" "&Move To[.]*" "Create Folder" "Comme&nt[.]*"; do check on "$i"; done
+DESC="GUI: in a folder with nothing selected, it has what works on the focused item"
+mkdir -p "$Q/menu-file" "$Q/menu-none"; cp "$Q/in/f1.txt" "$Q/menu-file/"
+check menu file3 "$Q/menu-file/" --keys "Alt+F"
+check on "&Open"; check on "&Edit"; check on "Rena&me"; check on "&Split file[.]*"; check off "&Delete"; check off "Comme&nt[.]*"
+DESC="GUI: in an empty folder, only what needs no item"
+check menu file4 "$Q/menu-none/" --keys "Alt+F"
+check off "&Open"; check off "&View"; check off "Rena&me"; check off "&Delete"; check on "Create Folder"; check on "P&roperties"
+DESC="GUI: a command greyed out in the File menu keeps its shortcut"
+check menu file5 "$Q/menu-file/" --keys "Alt+F,Escape,Escape,@click:f1.txt,Delete,@wait"
+check test ! -e "$Q/menu-file/f1.txt"
+DESC="GUI: after one Escape the menu bar still has the focus, and the File menu's shortcuts work"
+cp "$Q/in/f1.txt" "$Q/menu-file/"
+for i in "Alt+F,Escape,F7=Folder name:" "Alt+V,Escape,F7=Folder name:" "Alt+F,Escape,Shift+F4=File Name:" "Alt+F,Escape,F5=Copy to:"; do
+  rm -f "$Q/menu-esc.png.txt"
+  check menu esc "$Q/menu-file/" --keys "${i%=*}"
+  check grep -qxF "${i#*=}" "$X"
+done
+# Delete is greyed out in the menu: nothing is selected yet
+check menu esc2 "$Q/menu-file/" --keys "Alt+F,Escape,Ctrl+A,Delete,@wait"
+check test ! -e "$Q/menu-file/f1.txt"
+
 DESC="GUI: Shift+F4 creates a file, as Ctrl+N does"
 mkdir -p "$Q/menu-none"
 for i in Shift+F4 Ctrl+N; do

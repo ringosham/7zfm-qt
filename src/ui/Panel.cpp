@@ -1685,12 +1685,16 @@ static bool GetFolderBool(IFolderFolder *folder, PROPID propID)
       && prop.vt == VT_BOOL && prop.boolVal != VARIANT_FALSE;
 }
 
-Panel::CItemMenuState Panel::GetItemMenuState() const
+Panel::CItemMenuState Panel::GetItemMenuState(bool useFocused) const
 {
   CItemMenuState st;
   CRecordVector<UInt32> indices;
   Get_ItemIndices_Operated(indices);
+  st.NumSelected = indices.Size();
+  if (useFocused)
+    Get_ItemIndices_OperatedOrFocused(indices);
   st.NumItems = indices.Size();
+  st.OnParentItem = useFocused && indices.IsEmpty() && _model->IsParentRow(_selection->currentIndex().row());
   st.ThereAreDirs = false;
   FOR_VECTOR (i, indices)
     if (IsItem_Folder(indices[i]))

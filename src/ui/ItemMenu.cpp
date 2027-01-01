@@ -116,13 +116,15 @@ void MainWindow::Add7ZipMenu(QMenu &menu, Panel *panel, CMenuCommands &commands)
     add(FormatReducedName(IDS_CONTEXT_COMPRESS_TO, arcName + L".zip"), "--add-zip");
 }
 
-// upstream CFileMenu::Load, but also with nothing selected: these commands
-// would take the focused item then
+// upstream CFileMenu::Load, but also with no item to work on
 static bool IsCommandEnabled(UInt32 id, const Panel::CItemMenuState &st)
 {
   switch (id)
   {
     case IDM_OPEN:
+      if (st.OnParentItem)
+        return true;
+      return st.NumItems != 0 && !st.IsHash;
     case IDM_OPEN_INSIDE:
     case IDM_OPEN_INSIDE_ONE:
     case IDM_OPEN_INSIDE_PARSER:
@@ -140,8 +142,9 @@ static bool IsCommandEnabled(UInt32 id, const Panel::CItemMenuState &st)
       // (only archives have comments here)
       return st.NumItems != 0 && !st.ReadOnly && !st.IsHash && !st.IsFs;
     case IDM_RENAME:
-    case IDM_DELETE:
       return st.NumItems != 0 && !st.ReadOnly;
+    case IDM_DELETE:
+      return st.NumSelected != 0 && !st.ReadOnly;
     case IDM_LINK:
       return st.NumItems == 1 && st.IsFs;
     case IDM_SPLIT:
@@ -149,6 +152,17 @@ static bool IsCommandEnabled(UInt32 id, const Panel::CItemMenuState &st)
       return st.NumItems == 1 && st.IsFs && !st.ThereAreDirs;
   }
   return true;
+}
+
+// with nothing selected, the File menu's commands take the focused item, but
+// Delete doesn't
+void MainWindow::UpdateFileMenu()
+{
+  UpdateDiffAction();
+  const Panel::CItemMenuState st = GetPanel()->GetItemMenuState(true);
+  for (QAction *a : _fileMenu->actions())
+    if (a != _diffAction && !a->isSeparator() && !a->menu())
+      a->setEnabled(IsCommandEnabled(a->data().toUInt(), st));
 }
 
 void MainWindow::ShowItemMenu(unsigned panelIndex, const QPoint &pos)
@@ -163,8 +177,8 @@ void MainWindow::ShowItemMenu(unsigned panelIndex, const QPoint &pos)
     Add7ZipMenu(menu, panel, commands);
   menu.addSeparator();
 
-  // Not the File menu's own actions: one disabled here would lose its
-  // shortcut, which is the window's.
+  // not the File menu's own actions, which are for the focused item if none
+  // is selected
   UpdateDiffAction();
   for (QAction *a : _fileMenu->actions())
   {
@@ -180,7 +194,7 @@ void MainWindow::ShowItemMenu(unsigned panelIndex, const QPoint &pos)
       if (!a->shortcut().isEmpty())
         text += QLatin1Char('\t') + a->shortcut().toString(QKeySequence::NativeText);
       QAction *item = menu.addAction(text);
-      item->setEnabled(a->isEnabled() && IsCommandEnabled(a->data().toUInt(), st));
+      item->setEnabled(a == _diffAction ? a->isEnabled() : IsCommandEnabled(a->data().toUInt(), st));
       if (a->data().toUInt() == IDM_PROPERTIES)
         commands.insert(item, [panel]() { panel->Properties(false); });
       else

@@ -45,6 +45,7 @@ private:
   bool GetDiffPaths(QStringList &paths) const;
   void DiffFiles();                        // File > Diff
   void UpdateDiffAction();
+  void UpdateFileMenu();
   // the items' context menu (ItemMenu.cpp)
   typedef QHash<QAction *, std::function<void()>> CMenuCommands;
   void ShowItemMenu(unsigned panelIndex, const QPoint &pos);

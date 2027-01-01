@@ -199,13 +199,15 @@ public:
   // what the items' context menu needs to know (upstream CFileMenu)
   struct CItemMenuState
   {
-    unsigned NumItems;   // selected
+    unsigned NumItems;   // selected, or the focused one if asked for
+    unsigned NumSelected;
+    bool OnParentItem;   // no item, but the ".." one has the focus
     bool ThereAreDirs;
     bool IsFs;           // a file-system folder, not in an archive
     bool ReadOnly;
     bool IsHash;         // a checksum file opened as an archive
   };
-  CItemMenuState GetItemMenuState() const;
+  CItemMenuState GetItemMenuState(bool useFocused = false) const;
   void ShowItemMenu(const QContextMenuEvent *e);  // NULL: from the keyboard
   void OpenSelectedAsArchive();
 

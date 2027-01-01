@@ -479,7 +479,6 @@ void MainWindow::CreateMenus()
   a = file->addAction(M(IDM_DIFF, "Di&ff"), this, [this]() { DiffFiles(); });
   _diffAction = a;
   UpdateDiffAction();
-  connect(file, &QMenu::aboutToShow, a, [this]() { UpdateDiffAction(); });
   file->addSeparator();
   a = file->addAction(M(IDM_CREATE_FOLDER, "Create Folder"), this, [this]() { GetPanel()->CreateFolder(); });
   setId(IDM_CREATE_FOLDER);
@@ -494,6 +493,15 @@ void MainWindow::CreateMenus()
   file->addSeparator();
   a = _exitAction = file->addAction(M(kLang_Exit, "E&xit"), this, &QWidget::close);
   a->setShortcuts({ QKeySequence(Qt::ALT | Qt::Key_F4), QKeySequence(Qt::CTRL | Qt::Key_W) });
+
+  // The menu greys out what can't work while it is open. A disabled action's
+  // shortcut doesn't work, and by the time a key is pressed something else may
+  // be selected: so they are enabled again when it closes.
+  connect(file, &QMenu::aboutToShow, this, &MainWindow::UpdateFileMenu);
+  connect(file, &QMenu::aboutToHide, this, [file]() {
+    for (QAction *item : file->actions())
+      item->setEnabled(true);
+  });
 
   // ---- Edit ----
   QMenu *edit = menuBar()->addMenu(M(IDM_EDIT, "&Edit"));
