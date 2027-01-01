@@ -2,11 +2,16 @@
 
 #include "UiHooksQt.h"
 
+#include "7zip/UI/FileManager/LangUtils.h"
+#include "7zip/UI/FileManager/resource.h"
+
 #include "../fm/ExtractDialog.h"
 #include "ExtractDialogQt.h"
 #include "OverwriteDialog.h"
 #include "PanelProperties.h"
 #include "FolderModel.h"
+#include "Network.h"
+#include "NetworkFolder.h"
 #include "PasswordDialog.h"
 #include "PropertiesDialog.h"
 #include "ProgressDialog.h"
@@ -106,4 +111,22 @@ INT_PTR CExtractDialog::Create(HWND)
   if (!g_UiHooks)
     return IDCANCEL;
   return g_UiHooks->RunExtractDialog(*this) ? IDOK : IDCANCEL;
+}
+
+bool UiHooksQt::FindNetworkPlaces(const UString &url, CObjectVector<CNetworkPlace> &places)
+{
+  QList<CFoundPlace> found;
+  QString error;
+  if (!(url.IsEmpty() ? FindNetworkServers(found, error) : FindNetworkShares(ToQ(url), found, error)))
+  {
+    ShowError(LangString(IDS_NETWORK) + L"\n\n" + ToU(error));
+    return false;
+  }
+  for (const CFoundPlace &f : found)
+  {
+    CNetworkPlace &p = places.AddNew();
+    p.Name = ToU(f.Name);
+    p.Url = ToU(f.Url);
+  }
+  return true;
 }

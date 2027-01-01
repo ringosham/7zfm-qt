@@ -40,6 +40,7 @@
 #include "IconProvider.h"
 #include "ListFormat.h"
 #include "Messages.h"
+#include "Network.h"
 #include "PanelProperties.h"
 #include "PropertiesDialog.h"
 #include "QtConv.h"
@@ -642,6 +643,16 @@ bool Panel::IsRootFolder() const { return GetFolderTypeID() == L"RootFolder"; }
 bool Panel::IsFSFolder() const { return GetFolderTypeID() == L"FSFolder"; }
 bool Panel::IsFSDrivesFolder() const { return GetFolderTypeID() == L"FSDrives"; }
 
+bool Panel::IsNetFolder() const { return GetFolderTypeID() == L"NetFolder"; }
+
+UString Panel::GetNetItemUrl(unsigned index) const
+{
+  NCOM::CPropVariant prop;
+  if (_folder->GetProperty(index, kpidPath, &prop) != S_OK || prop.vt != VT_BSTR)
+    return UString();
+  return prop.bstrVal;
+}
+
 UString Panel::GetFsPath() const
 {
   return _currentFolderPrefix;
@@ -678,6 +689,21 @@ HRESULT Panel::BindToPath(const UString &fullPath, const UString &arcFormat, COp
 
   openRes.ArchiveIsOpened = false;
   openRes.Encrypted = false;
+
+  // 7zfm-qt: a network address, by the local path the desktop has for it
+  if (IsNetworkUrl(ToQ(path)))
+  {
+    QString error;
+    bool isServer = false;
+    const QString local = MountNetworkUrl(ToQ(path), error, isServer);
+    if (!local.isEmpty())
+      path = ToU(local);
+    else if (!isServer)
+    {
+      openRes.ErrorMessage = ToU(QUrl(ToQ(path)).toDisplayString() + QStringLiteral("\n\n") + error);
+      return E_FAIL;
+    }
+  }
 
   for (; !_parentFolders.isEmpty(); CloseOneLevel())
   {
@@ -917,11 +943,18 @@ HRESULT Panel::BindToPathAndRefresh(const UString &path)
     s.Delete(0);
     s.Insert(0, ToU(QDir::homePath()));
   }
+  const CMyComPtr<IFolderFolder> oldFolder = _folder;
   const HRESULT res = BindToPath(s, UString(), openRes);
   if (res != S_OK && res != E_ABORT && !openRes.ErrorMessage.IsEmpty())
     MessageBox_Error(openRes.ErrorMessage);
   else if (res != S_OK && res != E_ABORT && res != S_FALSE)
     MessageBox_Error_HRESULT(res);
+  if (res != S_OK && _folder && _folder == oldFolder && IsNetworkUrl(ToQ(s)))
+  {
+    // the address wasn't reached: a network folder needn't be read again
+    LoadFullPathAndShow();
+    return res;
+  }
   if (!_folder)
     SetToRootFolder();
   RefreshListCtrl();
@@ -944,11 +977,14 @@ HRESULT Panel::BindToStartPath(const UString &path, const UString &arcFormat)
             IDS_CANT_OPEN_ENCRYPTED_ARCHIVE :
             IDS_CANT_OPEN_ARCHIVE,
           path);
+    else if (IsNetworkUrl(ToQ(path)) && !openRes.ErrorMessage.IsEmpty())
+      m.Empty();
     else
       m = HResultToMessage(res);
     if (!openRes.ErrorMessage.IsEmpty())
     {
-      m.Add_LF();
+      if (!m.IsEmpty())
+        m.Add_LF();
       m += openRes.ErrorMessage;
     }
     MessageBox_Error(m);
@@ -1651,11 +1687,17 @@ void Panel::OpenItemInArchive(unsigned index, bool tryInternal, bool tryExternal
 
 void Panel::OpenFolder(unsigned index)
 {
+  if (IsNetFolder())
+  {
+    BindToPathAndRefresh(GetNetItemUrl(index));
+    return;
+  }
   CMyComPtr<IFolderFolder> newFolder;
   const HRESULT res = _folder->BindToFolder(index, &newFolder);
   if (res != S_OK)
   {
-    MessageBox_Error_HRESULT(res);
+    if (res != E_ABORT)
+      MessageBox_Error_HRESULT(res);
     return;
   }
   if (!newFolder)

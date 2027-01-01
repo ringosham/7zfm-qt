@@ -328,6 +328,8 @@ private:
   bool IsFSFolder() const;
   bool IsRootFolder() const;
   bool IsFSDrivesFolder() const;
+  bool IsNetFolder() const;
+  UString GetNetItemUrl(unsigned index) const;  // in such a folder
   UString GetFolderTypeID() const;
 
   HRESULT OpenAsArc(IInStream *inStream, const CTempFileInfo &tempFileInfo,

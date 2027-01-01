@@ -967,6 +967,66 @@ rm -f "$CM.png.txt"; chmod 444 "$CM.real"; check comment a.txt three; check test
 DESC="Comment: a name with a quotation mark has none"
 echo 1 > "$CM/q\"q"; rm -f "$CM.png.txt"; check comment 'q"q' x; check test ! -e "$ION"; check grep -q "not supported" "$CM.png.txt"; rm "$CM/q\"q"
 
+# the network: addresses, and the Network folder with what Avahi and GVfs find
+if [ -n "${FAKE_KIOFUSE:-}" ] && command -v dbus-run-session >/dev/null 2>&1; then
+NW="$Q/net"; mkdir -p "$NW/kde" "$NW/gtk" "$NW/none" "$NW/root/share dir" "$NW/bin"; echo 1 > "$NW/root/n.txt"; cp "$Q/good.zip" "$NW/root/"
+printf '[D-BUS Service]\nName=org.kde.KIOFuse\nExec=%s\n' "$FAKE_KIOFUSE" > "$NW/kde/org.kde.KIOFuse.service"
+printf '[D-BUS Service]\nName=org.freedesktop.Avahi\nExec=%s avahi\n' "$FAKE_KIOFUSE" > "$NW/gtk/org.freedesktop.Avahi.service"
+cp "$NW/gtk/org.freedesktop.Avahi.service" "$NW/kde/"
+# a bus of its own, without the services that are installed here
+for i in kde gtk none; do
+  echo "<busconfig><type>session</type><listen>unix:tmpdir=/tmp</listen><servicedir>$NW/$i</servicedir><policy context='default'><allow send_destination='*' eavesdrop='true'/><allow eavesdrop='true'/><allow own='*'/></policy></busconfig>" > "$NW/$i.conf"
+done
+# GVfs: only smb://server/share can be mounted
+cat > "$NW/bin/gio" <<EOF
+#!/bin/sh
+echo "\$*" >> "\$GIO_LOG"
+case "\$*" in
+"mount smb://server/share"*) ;;
+"info smb://server/share"*) echo "display name: x"; echo "local path: $NW/root\$(echo "\${2#smb://server/share}" | sed 's/%20/ /g')" ;;
+"info smb://server/") echo "display name: server" ;;
+"list -u smb://server/") echo "smb://server/share"; echo "smb://server/my%20files" ;;
+*) echo "gio: \$2: no such server" >&2; exit 2 ;;
+esac
+EOF
+chmod +x "$NW/bin/gio"
+# net <kde|gtk|none> <folder> <keys>: with that desktop's services only. Each
+# has its own output: the list in $L, a dialog in $S.txt, gio's calls in $G
+OLDL=$L; NN=0
+net() {
+  d=$1; NN=$((NN + 1)); S="$NW/s$NN.png"; G="$NW/gio$NN"; L="$NW/l$NN"
+  env GIO_LOG="$G" FAKE_KIOFUSE_ROOT="$NW/root" PATH="$NW/bin:$PATH" XDG_CONFIG_HOME="$NW/cfg" \
+    dbus-run-session --config-file="$NW/$d.conf" -- sh -c 'DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS timeout 60 "$@" >/dev/null 2>&1' sh "$APP" "$2" --keys "$3,@list:$L" --screenshot "$S"
+}
+DESC="Network: an address opens through kio-fuse, a folder or an archive"
+check net kde "smb://server/share/" "@wait"; check test "$(listed)" = "share dir good.zip n.txt"; check test ! -e "$G"
+check net kde "$Q/" "Ctrl+L,Ctrl+A,@type:smb://server/share/good.zip,Return,@wait"; check grep -q "f3.txt" "$L"
+DESC="Network: one that can't be opened says why, and the folder stays"
+check net kde "$NW/root/" "Ctrl+L,Ctrl+A,@type:smb://me:secret@other/,Return,@wait"; check grep -q "kio-fuse: .*failed to mount" "$S.txt"; check test ! -e "$G"
+check net kde "$NW/root/" "Ctrl+L,Ctrl+A,@type:smb://other/,Return,@wait,Return,@wait"; check test "$(listed)" = "share dir good.zip n.txt"
+DESC="Network: an archive there whose password isn't given leaves the list and the folder the same"
+"$SEVENZZ" a -pSECRET -mhe=on "$NW/root/enc.7z" "$NW/root/n.txt" >/dev/null
+check net kde "$NW/root/" "Ctrl+L,Ctrl+A,@type:smb://server/share/enc.7z,Return,@wait,Escape,@wait,Escape,@wait"; check grep -q "Devices" "$L"; mv "$NW/root/enc.7z" "$NW/"
+DESC="Network: other addresses aren't servers"
+check net gtk "$Q/" "Ctrl+L,Ctrl+A,@type:file:///etc,Return,@wait"; check grep -q "Devices" "$L"; check test ! -e "$G"
+DESC="Network: without kio-fuse, through GVfs"
+check net gtk "smb://server/share/share dir" "@wait,@action:up,@wait"; check test "$(listed)" = "share dir good.zip n.txt"
+check net gtk "$Q/" "Ctrl+L,Ctrl+A,@type:dav://me:secret@other/x,Return,@wait"; check grep -q "no such server" "$S.txt"; check sh -c "! grep -q secret '$G' '$S.txt'"
+DESC="Network: the servers that Avahi finds, each once"
+check net kde "$Q/" "Ctrl+L,Ctrl+A,@type:network:/,Return,@wait"; check test "$(sed 1d "$L" | sed 's/^[*]//' | cut -f1,2 | tr '\t' '|' | paste -sd' ')" = "NAS (smb)|smb://server/ NAS (webdav)|webdav://server:8080/dav%20dir"
+DESC="Network: it is in the Computer folder, and a server opens"
+check net kde "/" "@action:up,@wait,@select:Network,Return,@wait,@select:NAS (smb),Return,@wait"; check test "$(listed)" = "share dir good.zip n.txt"
+DESC="Network: GVfs' servers have a folder of their shares"
+check net gtk "$Q/" "Ctrl+L,Ctrl+A,@type:network:/,Return,@wait,@select:NAS (smb),Return,@wait"; check test "$(listed)" = "my files share"
+check net gtk "smb://server/" "@wait,@select:share,Return,@wait"; check test "$(listed)" = "share dir good.zip n.txt"
+DESC="Network: without Avahi it says so, and the folder stays"
+check net none "/" "@action:up,@wait,@select:Network,Return,@wait"; check grep -q "Avahi: " "$S.txt"
+check net none "/" "@action:up,@wait,@select:Network,Return,@wait,Return,@wait"; check grep -q "Devices" "$L"
+L=$OLDL
+else
+  echo "SKIP: network folder (no dbus-run-session)"
+fi
+
 # Tools > Delete Temporary Files. (Not 7zO.*, which a start cleans up)
 TMPF="$Q/cache-temp/7zfm-qt/7zfm-qt"; A1=7zO11111111 A2=7zE22222222 A3=7zO33333333 LN=7zO44444444
 temps() {

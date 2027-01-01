@@ -4,6 +4,7 @@
 
 #include <QApplication>
 #include <QDBusConnection>
+#include <QDBusError>
 #include <QDBusMessage>
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
@@ -11,7 +12,7 @@
 #include <QFileInfo>
 #include <QUrl>
 
-QString KioFuseLocalPath(const QUrl &url, QString &error)
+QString KioFuseLocalPath(const QUrl &url, QString &error, bool *isMissing)
 {
   // long enough to type a password, which KDE asks for if it has none
   const int kTimeoutMs = 120 * 1000;
@@ -32,10 +33,14 @@ QString KioFuseLocalPath(const QUrl &url, QString &error)
   if (reply.isError())
   {
     error = QStringLiteral("kio-fuse: ") + reply.error().message();
+    if (isMissing)
+      *isMissing = reply.error().type() == QDBusError::ServiceUnknown
+          || reply.error().type() == QDBusError::Disconnected
+          || reply.error().name().startsWith(QLatin1String("org.freedesktop.DBus.Error.Spawn."));
     return QString();
   }
   const QString path = reply.value();
-  if (!path.startsWith(QLatin1Char('/')) || !QFileInfo(path).isDir())
+  if (!path.startsWith(QLatin1Char('/')) || !(isMissing ? QFileInfo::exists(path) : QFileInfo(path).isDir()))
   {
     error = QStringLiteral("kio-fuse: ") + path;
     return QString();

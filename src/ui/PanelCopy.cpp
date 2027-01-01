@@ -557,7 +557,7 @@ void Panel::CopyToPanel(Panel &destPanel, bool move, bool copyToSame)
     {
       if (destPanel.IsFSFolder())
         destIsFsPath = true;
-      else if (destPanel.IsFSDrivesFolder() || destPanel.IsRootFolder())
+      else if (destPanel.IsFSDrivesFolder() || destPanel.IsRootFolder() || destPanel.IsNetFolder())
       {
         MessageBox_Error(LangString(IDS_OPERATION_IS_NOT_SUPPORTED));
         return;
@@ -721,6 +721,8 @@ void Panel::OpenSubFolderIn(Panel &destPanel)
     return;
   UString path = GetFsPath() + GetItemRelPath((unsigned)focusedItem);
   path.Add_PathSepar();
+  if (IsNetFolder())
+    path = GetNetItemUrl((unsigned)focusedItem);
   destPanel.BindToPathAndRefresh(path);
 }
 

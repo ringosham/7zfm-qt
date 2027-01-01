@@ -1,8 +1,9 @@
 // RootFolder.h -- the "Computer" folder above "/" (upstream RootFolder.cpp
 // + FSDrives.cpp, which list drives and \\.\PhysicalDriveN on Windows).
 //
-// Items: "/" , the home directory, every mounted volume, and "Devices"
-// (block devices, which open as raw disk images, read-only).
+// Items: "/" , the home directory, every mounted volume, "Network"
+// (NetworkFolder.h), and "Devices" (block devices, which open as raw disk
+// images, read-only).
 
 #ifndef Z7QT_ROOT_FOLDER_H
 #define Z7QT_ROOT_FOLDER_H
@@ -16,11 +17,12 @@
 struct CRootItem
 {
   UString Name;       // shown, and used to bind
-  FString Path;       // target directory, empty for "Devices"
+  FString Path;       // target directory, empty for "Devices" and "Network"
   UString Type;       // file system type / description
   UInt64 TotalSize;
   UInt64 FreeSpace;
   bool SizeDefined;
+  bool IsNetwork = false;
 };
 
 class CRootFolder Z7_final:

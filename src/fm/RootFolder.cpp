@@ -9,9 +9,11 @@
 #include "7zip/PropID.h"
 
 #include "FsFolder.h"
+#include "NetworkFolder.h"
 #include "QtConv.h"
 
 #include "7zip/UI/FileManager/LangUtils.h"
+#include "7zip/UI/FileManager/resource.h"
 #include "LangIds.h"
 
 #include <QDir>
@@ -95,6 +97,13 @@ void CRootFolder::Init()
   }
   {
     CRootItem &it = _items.AddNew();
+    it.Name = LangString(IDS_NETWORK);
+    it.IsNetwork = true;
+    it.SizeDefined = false;
+    it.TotalSize = it.FreeSpace = 0;
+  }
+  {
+    CRootItem &it = _items.AddNew();
     it.Name = L"" Z7QT_DEVICES_NAME;
     it.Type = LangString(IDS_Z7QT_BLOCK_DEVICES);
     it.SizeDefined = false;
@@ -152,12 +161,23 @@ static HRESULT BindToDevices(IFolderFolder **resultFolder)
   return S_OK;
 }
 
+static HRESULT BindToNetwork(const UString &url, IFolderFolder **resultFolder)
+{
+  CNetworkFolder *spec = new CNetworkFolder;
+  CMyComPtr<IFolderFolder> f = spec;
+  RINOK(spec->Init(url))
+  *resultFolder = f.Detach();
+  return S_OK;
+}
+
 Z7_COM7F_IMF(CRootFolder::BindToFolder(UInt32 index, IFolderFolder **resultFolder))
 {
   *resultFolder = NULL;
   if (index >= _items.Size())
     return E_INVALIDARG;
   const CRootItem &it = _items[index];
+  if (it.IsNetwork)
+    return BindToNetwork(UString(), resultFolder);
   if (it.Path.IsEmpty())
     return BindToDevices(resultFolder);
   return BindToPath(it.Path, resultFolder);
@@ -171,6 +191,11 @@ Z7_COM7F_IMF(CRootFolder::BindToFolder(const wchar_t *name, IFolderFolder **resu
     return BindToDevices(resultFolder);
   if (!n.IsEmpty() && n[0] == '/')
     return BindToPath(us2fs(n), resultFolder);
+  if (n == L"" Z7QT_NETWORK_PATH || n == LangString(IDS_NETWORK) || n == LangString(IDS_NETWORK) + L"/")
+    return BindToNetwork(UString(), resultFolder);
+  // a server whose shares are folders, but not itself (Panel::BindToPath)
+  if (n.IsPrefixedBy_Ascii_NoCase("smb://"))
+    return BindToNetwork(n, resultFolder);
   return E_INVALIDARG;
 }
 

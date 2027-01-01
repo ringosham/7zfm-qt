@@ -19,8 +19,10 @@ class QUrl;
 
 // The path where KDE's kio-fuse shows (url), a folder; it is started if
 // needed. Waits for the server, with the window blocked: anything may have
-// happened to the caller's objects meanwhile. Empty: (error) says why not
-QString KioFuseLocalPath(const QUrl &url, QString &error);
+// happened to the caller's objects meanwhile. Empty: (error) says why not.
+// With (isMissing), which tells whether there is a kio-fuse at all, (url) can
+// be a file too.
+QString KioFuseLocalPath(const QUrl &url, QString &error, bool *isMissing = nullptr);
 // has KDE's file managers list (url) again: they can't watch a network
 // folder, and kio-fuse doesn't tell them about new files
 void NotifyKdeFilesAdded(const QUrl &url);

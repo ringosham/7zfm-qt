@@ -14,6 +14,8 @@
 #include "ui/UiLang.h"
 #include "ui/DndExtract.h"
 #include "ui/DragFolder.h"
+#include "ui/FolderModel.h"
+#include "ui/Network.h"
 #include "ui/ProgressDialog.h"
 #include "ui/ShellCommand.h"
 #include "ui/TempCleanup.h"
@@ -211,7 +213,7 @@ int main(int argc, char *argv[])
     else if (!start.isEmpty() && args[i].startsWith(QLatin1String("-t")))
       startFormat = args[i].mid(2);  // "archive -tFORMAT", as upstream's FM.cpp
     else if (start.isEmpty())
-      start = AbsoluteArgPath(args[i]);
+      start = IsNetworkUrl(args[i]) ? args[i] : AbsoluteArgPath(args[i]);
   }
 
   // a 7zG or menu command shows only its own dialogs, like upstream's 7zG.exe
@@ -248,7 +250,7 @@ int main(int argc, char *argv[])
     *next = [step, next, isOpened](int i, bool isWait, int tries) {
       const QWidget *const modal = QApplication::activeModalWidget();
       const ProgressDialog *const progress = ProgressDialog::Current();
-      const bool isBusy = (!*isOpened || (progress && (isWait || !progress->isVisible())))
+      const bool isBusy = (!*isOpened || (progress && (isWait || !progress->isVisible())) || (isWait && FolderAccess_IsBlocked()))
           && (!modal || modal == progress);
       if (isBusy && tries < 400)
         QTimer::singleShot(50, qApp, [next, i, isWait, tries]() { (*next)(i, isWait, tries + 1); });

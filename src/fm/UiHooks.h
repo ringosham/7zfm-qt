@@ -13,6 +13,7 @@
 
 class CProgressSync;
 class CExtractDialog;
+struct CNetworkPlace;
 
 // upstream NOverwriteDialog::CFileInfo
 struct COverwriteFileInfo
@@ -88,6 +89,10 @@ struct IUiHooks
 
   // upstream CListViewDialog (hash results, properties)
   virtual void ShowPropertyList(const UString &title, const UStringVector &names, const UStringVector &values) = 0;
+
+  // the network's servers, or the shares of the one at (url). false: none
+  // could be looked for, which it has shown
+  virtual bool FindNetworkPlaces(const UString &url, CObjectVector<CNetworkPlace> &places) = 0;
 };
 
 #endif
