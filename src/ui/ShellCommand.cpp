@@ -38,6 +38,7 @@ static const char * const kCommands[] =
 {
   "--extract", "--extract-here", "--extract-to", "--test",
   "--add", "--add-7z", "--add-zip", "--hash", "--hash-file", "--hash-test",
+  "--add-email", "--add-7z-email", "--add-zip-email",
   "--run-add", "--run-extract"
 };
 
@@ -187,18 +188,19 @@ int RunShellCommand(const QString &cmd, const UStringVector &params, const UStri
         true) != S_OK)
       exitCode = 1;
   }
-  else if (cmd == QLatin1String("--add") || cmd == QLatin1String("--add-7z")
-      || cmd == QLatin1String("--add-zip"))
+  else if (cmd.startsWith(QLatin1String("--add")))
   {
+    const bool email = cmd.endsWith(QLatin1String("-email"));
+    const QString type = email ? cmd.chopped(6) : cmd;
     UString arcName_base;
     UString arcName = CreateArchiveName(paths,
         false, // isHash
         paths.Size() == 1 ? &fi0 : NULL,
         arcName_base);
     UString arcType;
-    if (cmd != QLatin1String("--add"))
+    if (type != QLatin1String("--add"))
     {
-      arcType = (cmd == QLatin1String("--add-7z")) ? "7z" : "zip";
+      arcType = (type == QLatin1String("--add-7z")) ? "7z" : "zip";
       arcName.Add_Dot();
       arcName += arcType;
     }
@@ -206,7 +208,7 @@ int RunShellCommand(const QString &cmd, const UStringVector &params, const UStri
     if (CompressFiles(folderPrefix, arcName, arcType,
         showDialog, // addExtension
         paths,
-        false, // email
+        email,
         showDialog,
         true) != S_OK)
       exitCode = 1;

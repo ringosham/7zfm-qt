@@ -15,6 +15,7 @@
 #include "Agent.h"
 #include "CompressCall.h"
 #include "Messages.h"
+#include "SendEmail.h"
 
 static HWND g_HWND = NULL;
 
@@ -114,6 +115,8 @@ HRESULT CompressFiles(
       throw CSystemException(E_FAIL);
     return E_FAIL;
   }
+  if (uo.EMailMode && !SendByEmail(uo))
+    return E_FAIL;
 
   MY_TRY_FINISH
   return S_OK;

@@ -114,11 +114,18 @@ void MainWindow::Add7ZipMenu(QMenu &menu, Panel *panel, CMenuCommands &commands)
   UString baseName;
   const UString arcName = CreateArchiveName(paths, false, paths.Size() == 1 ? &fi0 : NULL, baseName);
   add(UiString(IDS_CONTEXT_COMPRESS), "--add");
+  add(UiString(IDS_CONTEXT_COMPRESS_EMAIL), "--add-email");
   // not over the item itself
   if (!(arcName + L".7z").IsEqualTo_NoCase(fs2us(fi0.Name)))
+  {
     add(FormatReducedName(IDS_CONTEXT_COMPRESS_TO, arcName + L".7z"), "--add-7z");
+    add(FormatReducedName(IDS_CONTEXT_COMPRESS_TO_EMAIL, arcName + L".7z"), "--add-7z-email");
+  }
   if (!(arcName + L".zip").IsEqualTo_NoCase(fs2us(fi0.Name)))
+  {
     add(FormatReducedName(IDS_CONTEXT_COMPRESS_TO, arcName + L".zip"), "--add-zip");
+    add(FormatReducedName(IDS_CONTEXT_COMPRESS_TO_EMAIL, arcName + L".zip"), "--add-zip-email");
+  }
 }
 
 // upstream CFileMenu::Load, but also with no item to work on

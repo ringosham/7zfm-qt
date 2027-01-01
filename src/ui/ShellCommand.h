@@ -20,6 +20,9 @@
 //   --add FILES...            Add to archive... (the compress dialog)
 //   --add-7z FILES...         Add to "NAME.7z"
 //   --add-zip FILES...        Add to "NAME.zip"
+//   --add-email FILES...      Compress and email..., with the compress dialog
+//   --add-7z-email FILES...   Compress to "NAME.7z" and email
+//   --add-zip-email FILES...  Compress to "NAME.zip" and email
 //   --hash METHOD FILES...    CRC SHA: CRC32 CRC64 XXH64 MD5 SHA1 SHA256
 //                             SHA384 SHA512 SHA3-256 BLAKE2sp, or * for all
 //   --hash-file FILES...      CRC SHA > SHA-256 -> NAME.sha256

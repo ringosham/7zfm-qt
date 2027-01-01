@@ -21,6 +21,7 @@
 #include "ExtractGUI.h"
 #include "HashGUI.h"
 #include "Messages.h"
+#include "SendEmail.h"
 #include "SevenZipG.h"
 
 using namespace NWindows;
@@ -253,6 +254,9 @@ static int Main2(UStringVector &commandStrings)
         throw CSystemException(E_FAIL);
       return NExitCode::kWarning;
     }
+    // 7zfm-qt: upstream's UpdateArchive() does it, on Windows only
+    if (options.UpdateOptions.EMailMode && !SendByEmail(options.UpdateOptions))
+      return NExitCode::kFatalError;
   }
   else if (options.Command.CommandType == NCommandType::kHash)
   {

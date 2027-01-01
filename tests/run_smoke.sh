@@ -44,6 +44,10 @@ check grep -qxF 'Exec=7zfm-qt %f "-t#:e"' "$M/kio/7zfm-qt-open-as.desktop"
 check grep -q '^ItemsList=7zfm-qt-open;7zfm-qt-menu-open-as;' "$M/fma/7zfm-qt-menu.desktop"
 check grep -qxF 'Exec=7zfm-qt --hash-test %F' "$M/kio/7zfm-qt-hash.desktop"
 check grep -qxF 'Name[de]=Archiv überprüfen : Prüfsumme' "$M/fma/7zfm-qt-hash-test.desktop"
+DESC="menu entries: Compress and email"
+check grep -qxF 'Name[de]=Archivieren in "*.7z" und versenden' "$M/fma/7zfm-qt-add-7z-email.desktop"
+check grep -qxF 'Exec=7zfm-qt --add-email %F' "$M/kio/7zfm-qt-add.desktop"
+check test "$(ls "$M"/nemo | grep -c email)" = 1
 DESC="menu entries: none for mng and mng2, which have no locale name"
 check sh -c "! grep -rq '\\[mng' '$M'"
 if command -v desktop-file-validate >/dev/null 2>&1; then

@@ -34,8 +34,11 @@ MAIN = [
     ("extract-to", 'Extract to "*/"', "--extract-to", True),
     ("test", "Test archive", "--test", True),
     ("add", "Add to archive...", "--add", False),
+    ("add-email", "Compress and email...", "--add-email", False),
     ("add-7z", 'Add to "*.7z"', "--add-7z", False),
+    ("add-7z-email", 'Compress to "*.7z" and email', "--add-7z-email", False),
     ("add-zip", 'Add to "*.zip"', "--add-zip", False),
+    ("add-zip-email", 'Compress to "*.zip" and email', "--add-zip-email", False),
 ]
 
 # upstream's string for each, and what fills its {0}
@@ -47,8 +50,11 @@ MAIN_LANG = {
     "extract-to": (2327, '"*/"'),
     "test": (2325, None),
     "add": (2324, None),
+    "add-email": (2329, None),
     "add-7z": (2328, '"*.7z"'),
+    "add-7z-email": (2330, '"*.7z"'),
     "add-zip": (2328, '"*.zip"'),
+    "add-zip-email": (2330, '"*.zip"'),
 }
 
 # 7zfm-qt's own strings for the .desktop file (src/core/LangIds.h)
@@ -260,9 +266,10 @@ def gen_kio(out, arc_types, english, langs):
 
 def gen_nemo(out, arc_types, english, langs):
     # Nemo has no submenus for packaged actions: the 7-Zip commands and the
-    # all-methods checksum, prefixed so that they sort together
+    # all-methods checksum, prefixed so that they sort together; of those that
+    # email, only the one with the dialog
     for submenu, ident, label, mode, arc in entries():
-        if submenu == "CRC SHA" and ident != "hash-all":
+        if submenu == "CRC SHA" and ident != "hash-all" or ident in ("add-7z-email", "add-zip-email"):
             continue
         name = f"7-Zip: {label}" if submenu == "7-Zip" else "CRC SHA: *"
         names = main_names(english, langs, ident, "7-Zip: ") if submenu == "7-Zip" else []
