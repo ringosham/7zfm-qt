@@ -575,6 +575,16 @@ else
   echo "SKIP: failed trash (the trash works without a data folder here)"
 fi
 
+DESC="GUI: Delete moves names that aren't UTF-8 to the trash too, one of the same name as well"
+N=$(printf 'caf\351'); F="$Q/$(printf 'd\344r')"; mkdir -p "$F"
+for i in 1 2; do
+  echo $i > "$F/$N.txt"
+  check sel "$F/" --keys "Ctrl+A,Delete,@wait" --screenshot "$Q/del4.png"
+  check test ! -e "$F/$N.txt" -a ! -e "$Q/del4.png.txt"
+done
+check test "$(cat "$Q/data/Trash/files/$N.txt" "$Q/data/Trash/files/$N.txt.2")" = "$(printf '1\n2')"
+check grep -qxF "Path=$Q/d%E4r/caf%E9.txt" "$Q/data/Trash/info/$N.txt.trashinfo"
+
 # the flat view has items of the same name
 flat() { n=$1; shift; mkdir -p "$Q/$n"; cp "$Q/flat.zip" "$Q/$n/"; sel "$Q/$n/flat.zip" --action flat --screenshot "$Q/$n.png" "$@"; }
 DESC="GUI: in the flat view, a refresh keeps the selected one of two items with the same name"
@@ -1239,6 +1249,24 @@ check sh -c "cd '$M/content' && sha256sum -c --quiet hello.txt.sha256"
 DESC="Menu: the CRC SHA result window opens"
 check run --screenshot "$WORK/m-hash.png" --hash SHA256 "$M/content/hello.txt"
 check test -s "$WORK/m-hash.png"
+
+DESC="Menu: names that aren't UTF-8, of the file, its folder and the current folder"
+N=$(printf 'caf\351'); E="$M/$(printf 'd\344r')"; mkdir -p "$E" && cp "$M/content.7z" "$E/$N.7z"
+check run --screenshot "$WORK/m-enc.png" --test "$E/$N.7z"
+check grep -q "There are no errors" "$WORK/m-enc.png.txt"
+check run --extract-to "$E/$N.7z"
+check cmp -s "$E/$N/content/hello.txt" "$FX/content/hello.txt"
+(cd "$E" && run --add-zip "$N.7z") || true
+check sh -c "'$SEVENZZ' t \"\$1\" >/dev/null" sh "$E/${N}_2.zip"
+DESC="7zG: and on its command line"
+check run x "$E/$N.7z" -o"$E/o$N"
+check cmp -s "$E/o$N/content/hello.txt" "$FX/content/hello.txt"
+DESC="GUI: and as the archive to open"
+check run "$E/$N.7z" --keys "@list:$M/list.txt" --screenshot "$WORK/m-enc2.png"
+check grep -q "^content" "$M/list.txt"
+DESC="Menu: a missing file is reported"
+check run --screenshot "$WORK/m-missing.png" --test "$M/nothing.7z"
+check grep -qxF "Cannot find file: $M/nothing.7z" "$WORK/m-missing.png.txt"
 
 # installers open at the files they hold, not at their launcher's sections
 I="$WORK/setup"

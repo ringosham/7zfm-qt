@@ -7,6 +7,7 @@
 #include "Common/MyException.h"
 #include "Common/StringConvert.h"
 
+#include "Windows/FileDir.h"
 #include "Windows/FileFind.h"
 
 #include "7zip/UI/Common/ArchiveName.h"
@@ -18,10 +19,11 @@
 #include "CompressCall.h"
 #include "HashGUI.h"
 #include "Messages.h"
-#include "UiLang.h"
 #include "QtConv.h"
 #include "ShellCommand.h"
+#include "UiLang.h"
 
+#include <QDir>
 #include <QFileInfo>
 
 #include <cstdio>
@@ -40,6 +42,16 @@ bool IsShellCommand(const QString &arg)
     if (arg == QLatin1String(c))
       return true;
   return false;
+}
+
+QString AbsoluteArgPath(const QString &arg)
+{
+  // not QFileInfo for a relative one: the current folder's name may not be
+  // UTF-8 either
+  FString dir;
+  if (arg.startsWith(QLatin1Char('/')) || !NWindows::NFile::NDir::GetCurrentDir(dir))
+    return QFileInfo(arg).absoluteFilePath();
+  return QDir::cleanPath(ToQ(fs2us(dir)) + QLatin1Char('/') + arg);
 }
 
 static void ShowError(const UString &message)
@@ -98,15 +110,7 @@ bool RunShellCommand(const QStringList &args, int &exitCode)
   // file managers pass absolute paths; keep symbolic links as they are
   UStringVector paths;
   for (int i = first; i < args.size(); i++)
-  {
-    const QFileInfo fi(args[i]);
-    if (!fi.exists() && !fi.isSymLink())
-    {
-      ShowError(ToU(UiString(IDS_Z7QT_CANNOT_FIND_FILE) + QLatin1Char(' ') + args[i]));
-      return true;
-    }
-    paths.Add(ToU(fi.absoluteFilePath()));
-  }
+    paths.Add(ToU(AbsoluteArgPath(args[i])));
   exitCode = RunShellCommand(cmd, method, paths);
   return true;
 }

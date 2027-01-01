@@ -357,7 +357,7 @@ Z7_COM7F_IMF(CFsFolder::Rename(UInt32 index, const wchar_t *newName, IProgress *
 
 Z7_COM7F_IMF(CFsFolder::Delete(const UInt32 *indices, UInt32 numItems, IProgress *progress))
 {
-  // permanent delete; the panel uses the trash (QFile::moveToTrash) unless
+  // permanent delete; the panel uses the trash (ui/Trash.cpp) unless
   // Shift is held, like Explorer's recycle bin in 7zFM
   RINOK(progress ? progress->SetTotal(numItems) : S_OK)
   for (UInt32 i = 0; i < numItems; i++)

@@ -18,6 +18,7 @@
 #include "FolderModel.h"
 #include "Messages.h"
 #include "QtConv.h"
+#include "Trash.h"
 #include "SplitPanel.h"
 #include "LinkDialog.h"
 #include "CompressCall.h"
@@ -78,10 +79,10 @@ void Panel::DeleteItems(bool toTrash)
     FOR_VECTOR (i, indices)
     {
       const UString relPath = GetItemRelPath(indices[i]);
-      const QString path = ToQ(GetFsPath() + relPath);
-      if (!QFile::moveToTrash(path))
+      const UString path = GetFsPath() + relPath;
+      if (!MoveToTrash(us2fs(path)))
       {
-        failed << path;
+        failed << ToQ(path);
         failedNames.Add(relPath);
       }
     }

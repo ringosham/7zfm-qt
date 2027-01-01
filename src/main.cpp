@@ -174,7 +174,11 @@ int main(int argc, char *argv[])
   QStringList keys;   // with --screenshot: --keys "Ctrl+PgDown,Down,Return" replays keys first
   QStringList shellArgs;
   bool sevenZipG = false;
-  const QStringList args = app.arguments();
+  // app.arguments(), but with the bytes of names that aren't UTF-8 kept in
+  // 7-Zip's way, so that ToU() gives the name back
+  QStringList args;
+  for (int i = 0; i < argc; i++)
+    args << ToQ(fs2us(FString(argv[i])));
   for (int i = 1; i < args.size(); i++)
   {
     // "7zfm-qt x archive.7z -o...": 7zG's command line (gui/GUI.cpp)
@@ -194,7 +198,7 @@ int main(int argc, char *argv[])
     else if (args[i] == QLatin1String("--action") && i + 1 < args.size())
       keys.append(QStringLiteral("@action:") + args[++i]);
     else if (start.isEmpty())
-      start = QFileInfo(args[i]).absoluteFilePath();
+      start = AbsoluteArgPath(args[i]);
   }
 
   // a 7zG or menu command shows only its own dialogs, like upstream's 7zG.exe

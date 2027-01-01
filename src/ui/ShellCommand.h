@@ -32,4 +32,7 @@ int RunShellCommand(const QString &cmd, const UString &method, const UStringVect
 
 bool IsShellCommand(const QString &arg);
 
+// the full path of a command-line argument
+QString AbsoluteArgPath(const QString &arg);
+
 #endif
