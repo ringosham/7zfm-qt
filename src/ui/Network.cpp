@@ -6,6 +6,7 @@
 #include "FolderModel.h"
 #include "LangIds.h"
 #include "UiLang.h"
+#include "WsDiscovery.h"
 
 #include <QApplication>
 #include <QDBusArgument>
@@ -272,8 +273,6 @@ bool CAvahiSearch::Run()
   Wait(_loop);
   for (const QString &path : browsers)
     bus.send(QDBusMessage::createMethodCall(QLatin1String(kAvahi), path, browser, QStringLiteral("Free")));
-  std::sort(Places.begin(), Places.end(), [](const CFoundPlace &a, const CFoundPlace &b) {
-    return QString::localeAwareCompare(a.Name, b.Name) < 0; });
   return true;
 }
 
@@ -333,14 +332,30 @@ void CAvahiSearch::Add(const QDBusMessage &m)
 
 bool FindNetworkServers(QList<CFoundPlace> &places, QString &error)
 {
+  // both at once
+  WsDiscovery computers;
   CAvahiSearch search;
-  if (!search.Run())
+  const bool hasAvahi = search.Run();
+  if (!computers.IsFinished())
   {
-    error = search.Error;
-    return false;
+    QEventLoop loop;
+    QObject::connect(&computers, &WsDiscovery::Finished, &loop, &QEventLoop::quit);
+    Wait(loop);
   }
   places = search.Places;
-  return true;
+  for (const WsDiscovery::CComputer &c : computers.Computers())
+  {
+    const CFoundPlace place = { c.Name + QLatin1String(" (smb)"), QStringLiteral("smb://") + c.Host + QLatin1Char('/') };
+    // many servers answer both
+    const bool isKnown = std::any_of(places.cbegin(), places.cend(), [&](const CFoundPlace &p) {
+      return p.Url == place.Url || p.Name.compare(place.Name, Qt::CaseInsensitive) == 0; });
+    if (!isKnown)
+      places.append(place);
+  }
+  std::sort(places.begin(), places.end(), [](const CFoundPlace &a, const CFoundPlace &b) {
+    return QString::localeAwareCompare(a.Name, b.Name) < 0; });
+  error = search.Error;
+  return hasAvahi || !places.isEmpty();
 }
 
 #include "Network.moc"

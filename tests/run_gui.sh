@@ -16,6 +16,8 @@ export PULSE_SERVER=unix:/dev/null PIPEWIRE_REMOTE=none
 # English, as the checks read it, whatever the desktop's language; the
 # language files of this source tree, not an installed copy's
 export LANGUAGE=en Z7QT_LANG_DIR="$SRC/data/lang"
+# nothing is asked in the real network
+export Z7QT_TEST_WSD=127.0.0.1:9
 # nothing opens on the desktop
 mkdir -p "$WORK/bin"; printf '#!/bin/sh\necho "$*" >> "%s/opened.txt"\n' "$WORK" > "$WORK/bin/xdg-open"; chmod +x "$WORK/bin/xdg-open"
 export PATH="$WORK/bin:$PATH"
@@ -1021,6 +1023,17 @@ check net kde "/" "@action:up,@wait,@select:Network,Return,@wait,@select:NAS (sm
 DESC="Network: GVfs' servers have a folder of their shares"
 check net gtk "$Q/" "Ctrl+L,Ctrl+A,@type:network:/,Return,@wait,@select:NAS (smb),Return,@wait"; check test "$(listed)" = "my files share"
 check net gtk "smb://server/" "@wait,@select:share,Return,@wait"; check test "$(listed)" = "share dir good.zip n.txt"
+if command -v python3 >/dev/null 2>&1; then
+  DESC="Network: the computers that answer WS-Discovery, without Avahi"
+  : > "$NW/wsd.log"; python3 -I "$SRC/tests/fake_wsd.py" "$NW/wsd.log" > "$NW/wsd" & WSD=$!
+  for i in 1 2 3 4 5 6 7 8 9 10; do [ -s "$NW/wsd" ] || sleep 0.3; done; export Z7QT_TEST_WSD="$(cat "$NW/wsd")"
+  check net none "/" "@action:up,@wait,@select:Network,Return,@wait"; check test "$(sed 1d "$L" | sed 's/^[*]//' | cut -f1,2 | tr '\t' '|' | paste -sd' ')" = "127.0.0.2 (smb)|smb://127.0.0.2/ PI-BOX (smb)|smb://127.0.0.1/"
+  DESC="Network: only the computer that answers is asked for its name, once"
+  check test "$(cat "$NW/wsd.log")" = "127.0.0.1 /x Get"
+  DESC="Network: with Avahi, what both find is there once"
+  check net gtk "$Q/" "Ctrl+L,Ctrl+A,@type:network:/,Return,@wait"; check test "$(sed 1d "$L" | sed 's/^[*]//' | cut -f1 | paste -sd'|')" = "127.0.0.2 (smb)|NAS (smb)|NAS (webdav)|PI-BOX (smb)"
+  export Z7QT_TEST_WSD=127.0.0.1:9; kill $WSD
+fi
 DESC="Network: without Avahi it says so, and the folder stays"
 for i in none off; do
   check net $i "/" "@action:up,@wait,@select:Network,Return,@wait"; check grep -q "^Avahi, .* isn't running" "$S.txt"; check grep -q "such as smb://server/share$" "$S.txt"
