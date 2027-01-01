@@ -23,4 +23,3 @@ Tidak dapat membuat folder sementara
 Pengelola arsip
 Buka arsip, citra disk, atau partisi apa pun
 Ruang kosong mungkin tidak cukup untuk berkas ini.
-Avahi, layanan yang menemukan server di jaringan, tidak berjalan.\nAnda tetap dapat mengetik alamat di bilah alamat, seperti {0}

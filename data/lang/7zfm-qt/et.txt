@@ -23,4 +23,3 @@ Ajutist kausta ei saa luua
 Arhiivihaldur
 Avage mis tahes arhiiv, kettatõmmis või partitsioon
 Selle faili jaoks ei pruugi olla piisavalt vaba ruumi.
-Teenus Avahi, mis leiab võrgust servereid, ei tööta.\nAadressiribale saab siiski aadressi sisestada, näiteks {0}

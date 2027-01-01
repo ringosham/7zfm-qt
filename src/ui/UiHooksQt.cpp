@@ -117,7 +117,9 @@ bool UiHooksQt::FindNetworkPlaces(const UString &url, CObjectVector<CNetworkPlac
 {
   QList<CFoundPlace> found;
   QString error;
-  if (!(url.IsEmpty() ? FindNetworkServers(found, error) : FindNetworkShares(ToQ(url), found, error)))
+  if (url.IsEmpty())
+    found = FindNetworkServers();
+  else if (!FindNetworkShares(ToQ(url), found, error))
   {
     ShowError(LangString(IDS_NETWORK) + L"\n\n" + ToU(error));
     return false;

@@ -23,4 +23,3 @@ No es pot crear una carpeta temporal
 Gestor d'arxius
 Obriu qualsevol arxiu, imatge de disc o partició
 És possible que no hi hagi prou espai lliure per a aquest fitxer.
-L'Avahi, el servei que troba servidors a la xarxa, no s'està executant.\nEncara podeu escriure una adreça a la barra d'adreces, com ara {0}

@@ -26,10 +26,10 @@ struct CFoundPlace
   QString Url;
 };
 
-// What answers WS-Discovery (WsDiscovery.h) or announces itself by DNS-SD
-// (Avahi). false: nothing was found, and (error) says why Avahi couldn't help
-bool FindNetworkServers(QList<CFoundPlace> &places, QString &error);
-// a server's shares, by GVfs
+// what answers WS-Discovery (WsDiscovery.h) or, if Avahi runs, announces
+// itself by DNS-SD
+QList<CFoundPlace> FindNetworkServers();
+// a server's shares, by GVfs; false: (error) says why not
 bool FindNetworkShares(const QString &url, QList<CFoundPlace> &places, QString &error);
 
 #endif

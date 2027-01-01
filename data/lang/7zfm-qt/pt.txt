@@ -23,4 +23,3 @@ Não é possível criar uma pasta temporária
 Gestor de arquivos
 Abra qualquer arquivo, imagem de disco ou partição
 Pode não haver espaço livre suficiente para este ficheiro.
-O Avahi, o serviço que encontra servidores na rede, não está em execução.\nAinda pode escrever um endereço na barra de endereços, como {0}

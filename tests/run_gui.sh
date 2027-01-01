@@ -1034,11 +1034,10 @@ if command -v python3 >/dev/null 2>&1; then
   check net gtk "$Q/" "Ctrl+L,Ctrl+A,@type:network:/,Return,@wait"; check test "$(sed 1d "$L" | sed 's/^[*]//' | cut -f1 | paste -sd'|')" = "127.0.0.2 (smb)|NAS (smb)|NAS (webdav)|PI-BOX (smb)"
   export Z7QT_TEST_WSD=127.0.0.1:9; kill $WSD
 fi
-DESC="Network: without Avahi it says so, and the folder stays"
+DESC="Network: with nothing found and no Avahi, the folder is empty, without a message"
 for i in none off; do
-  check net $i "/" "@action:up,@wait,@select:Network,Return,@wait"; check grep -q "^Avahi, .* isn't running" "$S.txt"; check grep -q "such as smb://server/share$" "$S.txt"
+  check net $i "/" "@action:up,@wait,@select:Network,Return,@wait"; check test "$(cat "$L")" = "Name	Path	"; check test ! -e "$S.txt"
 done
-check net none "/" "@action:up,@wait,@select:Network,Return,@wait,Return,@wait"; check grep -q "Devices" "$L"
 L=$OLDL
 else
   echo "SKIP: network folder (no dbus-run-session)"

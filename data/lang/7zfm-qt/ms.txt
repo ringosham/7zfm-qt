@@ -23,4 +23,3 @@ Tidak dapat mencipta folder sementara
 Pengurus arkib
 Buka sebarang arkib, imej cakera atau partisyen
 Ruang kosong mungkin tidak mencukupi untuk fail ini.
-Avahi, perkhidmatan yang mencari pelayan dalam rangkaian, tidak berjalan.\nAnda masih boleh menaip alamat dalam bar alamat, seperti {0}

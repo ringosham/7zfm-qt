@@ -23,4 +23,3 @@ A kò lè ṣẹ̀dá fódà ìgbà díẹ̀
 Alákòóso àkójọpọ̀
 Ṣí àkójọpọ̀ èyíkéyìí, àwòrán disiki tàbí ìpín
 Ó ṣeé ṣe kí ààyè òfìfo má tó fún fáìlì yìí.
-Avahi, iṣẹ́ tí ó ń wá àwọn olupin nínú nẹ́tíwọ́ọ̀kì, kò ṣiṣẹ́.\nO ṣì lè tẹ àdírẹ́sì sínú ọ̀pá àdírẹ́sì, bíi {0}

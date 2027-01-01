@@ -23,4 +23,3 @@ Kan nie 'n tydelike vouer skep nie
 Argiefbestuurder
 Open enige argief, skyfbeeld of partisie
 Daar is dalk nie genoeg vrye spasie vir hierdie lêer nie.
-Avahi, die diens wat bedieners in die netwerk vind, loop nie.\nU kan steeds 'n adres in die adresbalk tik, soos {0}

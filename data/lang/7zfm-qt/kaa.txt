@@ -23,4 +23,3 @@ Waqıtsha papka jaratıw múmkin emes
 Arxiv basqarıwshı
 Qálegen arxivti, disk obrazın yamasa bólimdi ashıń
 Bul fayl ushın bos orın jetpewi múmkin.
-Tarmaqtaǵı serverlerdi tabatuǵın Avahi xızmeti islemey atır.\nSonda da mánzil qatarına mánzil jaza alasız, máselen {0}

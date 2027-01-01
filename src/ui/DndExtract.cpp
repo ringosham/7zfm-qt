@@ -12,7 +12,8 @@
 #include <QFileInfo>
 #include <QUrl>
 
-bool IsServiceMissing(const QDBusError &error)
+// whether there is no such service, or it can't be started
+static bool IsServiceMissing(const QDBusError &error)
 {
   const QString name = error.name();
   return error.type() == QDBusError::ServiceUnknown

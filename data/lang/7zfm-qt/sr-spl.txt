@@ -23,4 +23,3 @@ Nije moguće napraviti privremenu fasciklu
 Upravnik arhiva
 Otvorite bilo koju arhivu, otisak diska ili particiju
 Možda nema dovoljno slobodnog prostora za ovu datoteku.
-Avahi, usluga koja pronalazi servere u mreži, nije pokrenuta.\nI dalje možete da upišete adresu u traku za adresu, na primer {0}

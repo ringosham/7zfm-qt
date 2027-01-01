@@ -23,4 +23,3 @@ Impossible de créer un dossier temporaire
 Gestionnaire d'archives
 Ouvrez toute archive, image disque ou partition
 L'espace libre est peut-être insuffisant pour ce fichier.
-Avahi, le service qui trouve les serveurs du réseau, n'est pas en cours d'exécution.\nVous pouvez toujours saisir une adresse dans la barre d'adresse, par exemple {0}

@@ -4,8 +4,6 @@
 
 #include "DndExtract.h"
 #include "FolderModel.h"
-#include "LangIds.h"
-#include "UiLang.h"
 #include "WsDiscovery.h"
 
 #include <QApplication>
@@ -194,8 +192,7 @@ class CAvahiSearch : public QObject
   Q_OBJECT
 public:
   QList<CFoundPlace> Places;
-  QString Error;
-  bool Run();
+  void Run();
 private slots:
   void ItemNew(int iface, int protocol, const QString &name, const QString &type, const QString &domain, uint flags);
   void AllForNow() { Done(); }
@@ -220,7 +217,7 @@ bool AreLocalNamesKnown()
   return false;
 }
 
-bool CAvahiSearch::Run()
+void CAvahiSearch::Run()
 {
   QDBusConnection bus = QDBusConnection::systemBus();
   const auto server = [&bus](const char *method, const QVariantList &args) {
@@ -238,12 +235,7 @@ bool CAvahiSearch::Run()
       Wait(_loop);
     }
     if (watcher.isError())
-    {
-      Error = IsServiceMissing(watcher.error())
-          ? UiFormat(IDS_Z7QT_NO_AVAHI, QStringLiteral("smb://server/share"))
-          : QStringLiteral("Avahi: ") + watcher.error().message();
-      return false;
-    }
+      return;  // many systems don't run it
   }
 
   _byName = AreLocalNamesKnown();
@@ -273,7 +265,6 @@ bool CAvahiSearch::Run()
   Wait(_loop);
   for (const QString &path : browsers)
     bus.send(QDBusMessage::createMethodCall(QLatin1String(kAvahi), path, browser, QStringLiteral("Free")));
-  return true;
 }
 
 void CAvahiSearch::ItemNew(int iface, int protocol, const QString &name, const QString &type, const QString &domain, uint)
@@ -330,19 +321,19 @@ void CAvahiSearch::Add(const QDBusMessage &m)
 
 }
 
-bool FindNetworkServers(QList<CFoundPlace> &places, QString &error)
+QList<CFoundPlace> FindNetworkServers()
 {
   // both at once
   WsDiscovery computers;
   CAvahiSearch search;
-  const bool hasAvahi = search.Run();
+  search.Run();
   if (!computers.IsFinished())
   {
     QEventLoop loop;
     QObject::connect(&computers, &WsDiscovery::Finished, &loop, &QEventLoop::quit);
     Wait(loop);
   }
-  places = search.Places;
+  QList<CFoundPlace> places = search.Places;
   for (const WsDiscovery::CComputer &c : computers.Computers())
   {
     const CFoundPlace place = { c.Name + QLatin1String(" (smb)"), QStringLiteral("smb://") + c.Host + QLatin1Char('/') };
@@ -354,8 +345,7 @@ bool FindNetworkServers(QList<CFoundPlace> &places, QString &error)
   }
   std::sort(places.begin(), places.end(), [](const CFoundPlace &a, const CFoundPlace &b) {
     return QString::localeAwareCompare(a.Name, b.Name) < 0; });
-  error = search.Error;
-  return hasAvahi || !places.isEmpty();
+  return places;
 }
 
 #include "Network.moc"

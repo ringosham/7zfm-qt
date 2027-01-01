@@ -23,4 +23,3 @@ Kan ikke opprette en midlertidig mappe
 Arkivbehandler
 Åpne ethvert arkiv, diskbilde eller partisjon
 Det er kanskje ikke nok ledig plass til denne filen.
-Avahi, tjenesten som finner tjenere i nettverket, kjører ikke.\nDu kan fortsatt skrive en adresse i adresselinjen, for eksempel {0}

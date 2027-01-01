@@ -23,4 +23,3 @@ Vaqtinchalik jild yaratib boʻlmadi
 Arxiv boshqaruvchisi
 Istalgan arxiv, disk tasviri yoki bo‘limni oching
 Bu fayl uchun boʻsh joy yetarli boʻlmasligi mumkin.
-Tarmoqdagi serverlarni topadigan Avahi xizmati ishlamayapti.\nShunga qaramay, manzil satriga manzil yozishingiz mumkin, masalan {0}

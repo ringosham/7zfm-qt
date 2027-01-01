@@ -23,4 +23,3 @@ Haiwezi kuunda folda ya muda
 Kidhibiti cha kumbukumbu
 Fungua kumbukumbu yoyote, picha ya diski au kizigeu
 Huenda hakuna nafasi ya kutosha kwa faili hii.
-Avahi, huduma inayotafuta seva kwenye mtandao, haiendeshwi.\nBado unaweza kuandika anwani kwenye upau wa anwani, kama vile {0}

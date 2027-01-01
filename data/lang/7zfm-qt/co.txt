@@ -23,4 +23,3 @@ Impussibule di creà un cartulare timpurariu
 Gestore d'archivii
 Apre ogni archiviu, imagine di discu o partizione
 Ci hè u risicu ch'ellu ùn ci sia micca abbastanza spaziu liberu per stu schedariu.
-Avahi, u serviziu chì trova i servitori nant'à a reta, ùn hè micca in funzione.\nPudete sempre scrive un indirizzu in a barra d'indirizzu, cum'è {0}

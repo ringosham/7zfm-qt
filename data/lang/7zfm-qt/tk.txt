@@ -23,4 +23,3 @@ Wagtlaýyn bukja döredip bolmaýar
 Arhiw dolandyryjy
 Islendik arhiwi, disk keşbini ýa-da bölümi açyň
 Bu faýl üçin boş ýer ýeterlik bolmazlygy mümkin.
-Tordaky serwerleri tapýan Avahi hyzmaty işlemeýär.\nŞonda-da salgy setirine salgy ýazyp bilersiňiz, mysal üçin {0}

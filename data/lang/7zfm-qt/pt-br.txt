@@ -23,4 +23,3 @@ Não é possível criar uma pasta temporária
 Gerenciador de arquivos compactados
 Abra qualquer arquivo compactado, imagem de disco ou partição
 Talvez não haja espaço livre suficiente para este arquivo.
-O Avahi, o serviço que encontra servidores na rede, não está em execução.\nVocê ainda pode digitar um endereço na barra de endereços, como {0}

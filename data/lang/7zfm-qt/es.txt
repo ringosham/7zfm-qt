@@ -23,4 +23,3 @@ No se puede crear una carpeta temporal
 Gestor de archivos comprimidos
 Abra cualquier archivo comprimido, imagen de disco o partición
 Puede que no haya suficiente espacio libre para este archivo.
-Avahi, el servicio que encuentra servidores en la red, no está en ejecución.\nAún puede escribir una dirección en la barra de direcciones, como {0}

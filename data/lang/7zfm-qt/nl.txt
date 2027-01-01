@@ -23,4 +23,3 @@ Kan geen tijdelijke map maken
 Archiefbeheer
 Open elk archief, schijfkopie of partitie
 Er is mogelijk niet genoeg beschikbare ruimte voor dit bestand.
-Avahi, de dienst die servers in het netwerk vindt, is niet actief.\nU kunt nog steeds een adres in de adresbalk typen, zoals {0}

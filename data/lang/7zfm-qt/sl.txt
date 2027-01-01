@@ -23,4 +23,3 @@ Začasne mape ni mogoče ustvariti
 Upravljalnik arhivov
 Odprite kateri koli arhiv, odtis diska ali razdelek
 Za to datoteko morda ni dovolj prostega prostora.
-Storitev Avahi, ki najde strežnike v omrežju, se ne izvaja.\nV naslovno vrstico lahko še vedno vnesete naslov, na primer {0}

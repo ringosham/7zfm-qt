@@ -23,4 +23,3 @@ Ne povas krear provizora dosiero
 Arkivo-administrilo
 Apertez irga arkivo, disko-imajo o partisuro
 Posible ne esas suficanta libera spaco por ica arkivo.
-Avahi, la servo qua trovas servili en la reto, ne funcionas.\nVu ankore povas tipar adreso en la adreso-bareto, exemple {0}

@@ -90,8 +90,8 @@ struct IUiHooks
   // upstream CListViewDialog (hash results, properties)
   virtual void ShowPropertyList(const UString &title, const UStringVector &names, const UStringVector &values) = 0;
 
-  // the network's servers, or the shares of the one at (url). false: none
-  // could be looked for, which it has shown
+  // the network's servers, or the shares of the one at (url). false: these
+  // couldn't be listed, which it has shown
   virtual bool FindNetworkPlaces(const UString &url, CObjectVector<CNetworkPlace> &places) = 0;
 };
 

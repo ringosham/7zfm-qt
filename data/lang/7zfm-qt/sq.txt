@@ -23,4 +23,3 @@ Nuk mund të krijohet një dosje e përkohshme
 Përgjegjës arkivash
 Hapni çdo arkiv, pasqyrë disku ose ndarje
 Mund të mos ketë hapësirë të lirë të mjaftueshme për këtë skedar.
-Avahi, shërbimi që gjen serverët në rrjet, nuk po funksionon.\nMund të shkruani ende një adresë në shiritin e adresave, si p.sh. {0}

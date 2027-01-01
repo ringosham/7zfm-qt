@@ -23,4 +23,3 @@ N'haller ket krouiñ un teuliad padennek
 Merour dielloù
 Digeriñ ne vern pe diell, skeudenn bladenn pe parzhadur
 Marteze n'eus ket trawalc'h a lec'h dieub evit ar restr-mañ.
-N'emañ ket Avahi, ar servij a gav servijerioù er rouedad, war erounit.\nGallout a rit bizskrivañ ur chomlec'h er varrenn chomlec'h c'hoazh, evel {0}

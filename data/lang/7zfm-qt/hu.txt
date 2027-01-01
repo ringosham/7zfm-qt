@@ -23,4 +23,3 @@ Nem hozható létre ideiglenes mappa
 Archívumkezelő
 Bármely archívum, lemezkép vagy partíció megnyitása
 Lehet, hogy nincs elég szabad terület ehhez a fájlhoz.
-Az Avahi, a hálózat kiszolgálóit megkereső szolgáltatás nem fut.\nA címsorba ettől még beírhat egy címet, például: {0}
