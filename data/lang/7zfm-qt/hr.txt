@@ -23,3 +23,4 @@ Nije moguće stvoriti privremenu mapu
 Upravitelj arhiva
 Otvorite bilo koju arhivu, sliku diska ili particiju
 Možda nema dovoljno slobodnog prostora za ovu datoteku.
+Avahi, usluga koja pronalazi poslužitelje u mreži, nije pokrenuta.\nI dalje možete upisati adresu u adresnu traku, na primjer {0}

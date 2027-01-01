@@ -23,3 +23,4 @@ Kin gjin tydlike map oanmeitsje
 Argyfbehearder
 Iepenje elk argyf, skiifbyld of partysje
 Der is miskien net genôch frije romte foar dizze triem.
+Avahi, de tsjinst dy't servers yn it netwurk fynt, draait net.\nJo kinne noch altyd in adres yn de adresbalke type, lykas {0}

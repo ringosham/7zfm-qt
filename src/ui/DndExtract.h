@@ -15,7 +15,11 @@
 #include <QObject>
 #include <QString>
 
+class QDBusError;
 class QUrl;
+
+// whether there is no such service, or it can't be started
+bool IsServiceMissing(const QDBusError &error);
 
 // The path where KDE's kio-fuse shows (url), a folder; it is started if
 // needed. Waits for the server, with the window blocked: anything may have

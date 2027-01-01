@@ -23,3 +23,4 @@ Impussibil creâ une cartele temporanie
 Gjestôr di archivis
 Vierç ogni archivi, imagjin di disc o partizion
 Al podarès no jessi avonde spazi libar par chest file.
+Avahi, il servizi che al cjate i servidôrs te rêt, nol è in esecuzion.\nTu puedis distès scrivi une direzion te sbare des direzions, come {0}

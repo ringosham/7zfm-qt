@@ -23,3 +23,4 @@ Nevar izveidot pagaidu mapi
 Arhīvu pārvaldnieks
 Atveriet jebkuru arhīvu, diska attēlu vai nodalījumu
 Šim failam, iespējams, nepietiek brīvas vietas.
+Pakalpojums Avahi, kas atrod serverus tīklā, nedarbojas.\nAdreses joslā joprojām var ierakstīt adresi, piemēram, {0}

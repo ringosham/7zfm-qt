@@ -12,6 +12,16 @@
 #include <QFileInfo>
 #include <QUrl>
 
+bool IsServiceMissing(const QDBusError &error)
+{
+  const QString name = error.name();
+  return error.type() == QDBusError::ServiceUnknown
+      || error.type() == QDBusError::Disconnected
+      || name == QLatin1String("org.freedesktop.DBus.Error.NameHasNoOwner")  // dbus-broker's
+      || name.startsWith(QLatin1String("org.freedesktop.DBus.Error.Spawn."))
+      || name.startsWith(QLatin1String("org.freedesktop.systemd1."));
+}
+
 QString KioFuseLocalPath(const QUrl &url, QString &error, bool *isMissing)
 {
   // long enough to type a password, which KDE asks for if it has none
@@ -34,9 +44,7 @@ QString KioFuseLocalPath(const QUrl &url, QString &error, bool *isMissing)
   {
     error = QStringLiteral("kio-fuse: ") + reply.error().message();
     if (isMissing)
-      *isMissing = reply.error().type() == QDBusError::ServiceUnknown
-          || reply.error().type() == QDBusError::Disconnected
-          || reply.error().name().startsWith(QLatin1String("org.freedesktop.DBus.Error.Spawn."));
+      *isMissing = IsServiceMissing(reply.error());
     return QString();
   }
   const QString path = reply.value();

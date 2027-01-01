@@ -23,3 +23,4 @@ Imposcibile creâ unna cartella temporannia
 Gestô d'archivi
 Arvi ògni archivio, inmagine de disco ò partiçion
 O spaçio libero o poriæ no bastâ pe sto file.
+Avahi, o serviçio ch'o treuva i servente inta ræ, o no l'é in esecuçion.\nT'peu ancon scrive un indirisso inta bara di indirissi, comme {0}

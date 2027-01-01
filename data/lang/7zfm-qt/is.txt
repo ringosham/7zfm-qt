@@ -23,3 +23,4 @@ Get ekki búið til tímabundna möppu
 Safnastjóri
 Opnaðu hvaða safn, diskmynd eða disksneið sem er
 Hugsanlega er ekki nóg laust pláss fyrir þessa skrá.
+Avahi, þjónustan sem finnur netþjóna á netinu, er ekki í gangi.\nÞú getur samt slegið inn vistfang í vistfangastikuna, til dæmis {0}

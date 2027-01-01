@@ -23,3 +23,4 @@ Kan ikke oprette en midlertidig mappe
 Arkivhåndtering
 Åbn ethvert arkiv, diskaftryk eller partition
 Der er muligvis ikke nok ledig plads til denne fil.
+Avahi, tjenesten der finder servere på netværket, kører ikke.\nDu kan stadig skrive en adresse i adresselinjen, f.eks. {0}

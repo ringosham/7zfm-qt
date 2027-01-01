@@ -23,3 +23,4 @@ Impossibile creare una cartella temporanea
 Gestore di archivi
 Apri qualsiasi archivio, immagine disco o partizione
 Lo spazio libero potrebbe non essere sufficiente per questo file.
+Avahi, il servizio che trova i server nella rete, non è in esecuzione.\nÈ comunque possibile digitare un indirizzo nella barra degli indirizzi, ad esempio {0}

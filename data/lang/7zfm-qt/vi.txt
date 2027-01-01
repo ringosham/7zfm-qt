@@ -23,3 +23,4 @@ Không thể tạo thư mục tạm
 Trình quản lý tệp nén
 Mở mọi tệp nén, ảnh đĩa hoặc phân vùng
 Có thể không đủ dung lượng trống cho tập tin này.
+Avahi, dịch vụ tìm máy chủ trong mạng, không chạy.\nBạn vẫn có thể gõ địa chỉ vào thanh địa chỉ, chẳng hạn {0}

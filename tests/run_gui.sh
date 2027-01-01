@@ -12,6 +12,7 @@ rm -rf "$WORK" && mkdir -p "$WORK/out"
 export QT_QPA_PLATFORM=offscreen XDG_CONFIG_HOME="$WORK/cfg" XDG_CACHE_HOME="$WORK/cache"
 # no sounds: KDE's theme plays one for each message box
 export QT_QPA_PLATFORMTHEME=generic CANBERRA_DRIVER=null
+export PULSE_SERVER=unix:/dev/null PIPEWIRE_REMOTE=none
 # English, as the checks read it, whatever the desktop's language; the
 # language files of this source tree, not an installed copy's
 export LANGUAGE=en Z7QT_LANG_DIR="$SRC/data/lang"
@@ -974,7 +975,8 @@ printf '[D-BUS Service]\nName=org.kde.KIOFuse\nExec=%s\n' "$FAKE_KIOFUSE" > "$NW
 printf '[D-BUS Service]\nName=org.freedesktop.Avahi\nExec=%s avahi\n' "$FAKE_KIOFUSE" > "$NW/gtk/org.freedesktop.Avahi.service"
 cp "$NW/gtk/org.freedesktop.Avahi.service" "$NW/kde/"
 # a bus of its own, without the services that are installed here
-for i in kde gtk none; do
+mkdir -p "$NW/off"; printf '[D-BUS Service]\nName=org.freedesktop.Avahi\nExec=/bin/false\n' > "$NW/off/org.freedesktop.Avahi.service"
+for i in kde gtk none off; do
   echo "<busconfig><type>session</type><listen>unix:tmpdir=/tmp</listen><servicedir>$NW/$i</servicedir><policy context='default'><allow send_destination='*' eavesdrop='true'/><allow eavesdrop='true'/><allow own='*'/></policy></busconfig>" > "$NW/$i.conf"
 done
 # GVfs: only smb://server/share can be mounted
@@ -990,7 +992,7 @@ case "\$*" in
 esac
 EOF
 chmod +x "$NW/bin/gio"
-# net <kde|gtk|none> <folder> <keys>: with that desktop's services only. Each
+# net <kde|gtk|none|off> <folder> <keys>: with that desktop's services only. Each
 # has its own output: the list in $L, a dialog in $S.txt, gio's calls in $G
 OLDL=$L; NN=0
 net() {
@@ -1020,7 +1022,9 @@ DESC="Network: GVfs' servers have a folder of their shares"
 check net gtk "$Q/" "Ctrl+L,Ctrl+A,@type:network:/,Return,@wait,@select:NAS (smb),Return,@wait"; check test "$(listed)" = "my files share"
 check net gtk "smb://server/" "@wait,@select:share,Return,@wait"; check test "$(listed)" = "share dir good.zip n.txt"
 DESC="Network: without Avahi it says so, and the folder stays"
-check net none "/" "@action:up,@wait,@select:Network,Return,@wait"; check grep -q "Avahi: " "$S.txt"
+for i in none off; do
+  check net $i "/" "@action:up,@wait,@select:Network,Return,@wait"; check grep -q "^Avahi, .* isn't running" "$S.txt"; check grep -q "such as smb://server/share$" "$S.txt"
+done
 check net none "/" "@action:up,@wait,@select:Network,Return,@wait,Return,@wait"; check grep -q "Devices" "$L"
 L=$OLDL
 else

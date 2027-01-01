@@ -23,3 +23,4 @@ No se puede creyar una carpeta temporal
 Administrador d'archivos
 Ubre cualsiquier archivo, imachen de disco u partición
 Puede que no bi haiga prou espacio libre ta iste fichero.
+Avahi, o servicio que troba servidors en o ret, no ye en execución.\nEncara puetz escribir una adreza en a barra d'adrezas, como {0}

@@ -4,6 +4,8 @@
 
 #include "DndExtract.h"
 #include "FolderModel.h"
+#include "LangIds.h"
+#include "UiLang.h"
 
 #include <QApplication>
 #include <QDBusArgument>
@@ -236,7 +238,9 @@ bool CAvahiSearch::Run()
     }
     if (watcher.isError())
     {
-      Error = QStringLiteral("Avahi: ") + watcher.error().message();
+      Error = IsServiceMissing(watcher.error())
+          ? UiFormat(IDS_Z7QT_NO_AVAHI, QStringLiteral("smb://server/share"))
+          : QStringLiteral("Avahi: ") + watcher.error().message();
       return false;
     }
   }

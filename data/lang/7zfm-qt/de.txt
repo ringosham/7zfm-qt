@@ -23,3 +23,4 @@ Temporärer Ordner kann nicht erstellt werden
 Archivverwaltung
 Beliebige Archive, Datenträgerabbilder und Partitionen öffnen
 Der freie Speicherplatz reicht für diese Datei möglicherweise nicht aus.
+Avahi, der Dienst, der Server im Netzwerk findet, läuft nicht.\nSie können trotzdem eine Adresse in die Adressleiste eingeben, z. B. {0}

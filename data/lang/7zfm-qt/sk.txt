@@ -23,3 +23,4 @@ Nemožno vytvoriť dočasný priečinok
 Správca archívov
 Otvorte akýkoľvek archív, obraz disku alebo oddiel
 Pre tento súbor možno nie je dostatok voľného miesta.
+Služba Avahi, ktorá vyhľadáva servery v sieti, nie je spustená.\nDo riadka s adresou môžete aj tak zadať adresu, napríklad {0}

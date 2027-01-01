@@ -23,3 +23,4 @@ Nelze vytvořit dočasnou složku
 Správce archivů
 Otevřete jakýkoli archiv, obraz disku nebo oddíl
 Pro tento soubor možná není dostatek volného místa.
+Služba Avahi, která vyhledává servery v síti, není spuštěna.\nDo adresního řádku můžete přesto zadat adresu, například {0}
