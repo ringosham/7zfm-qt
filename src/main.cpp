@@ -291,10 +291,14 @@ int main(int argc, char *argv[])
         }
         if (isWait)
           return;
-        if (keys[i].startsWith(QLatin1String("@click:")) || keys[i].startsWith(QLatin1String("@rclick:")))
+        const QString click = keys[i].section(QLatin1Char(':'), 0, 0);
+        if (click.startsWith(QLatin1Char('@')) && click.endsWith(QLatin1String("click")))
         {
-          // a mouse click on the item of this name; with no name, below the items
-          const Qt::MouseButton button = keys[i][1] == QLatin1Char('r') ? Qt::RightButton : Qt::LeftButton;
+          // a mouse click on the item of this name; with no name, below the
+          // items: @click: @rclick: @shift+rclick: @ctrl+rclick:
+          const Qt::MouseButton button = click.endsWith(QLatin1String("rclick")) ? Qt::RightButton : Qt::LeftButton;
+          const Qt::KeyboardModifiers mods = click.startsWith(QLatin1String("@shift+")) ? Qt::ShiftModifier
+              : click.startsWith(QLatin1String("@ctrl+")) ? Qt::ControlModifier : Qt::NoModifier;
           const QString name = keys[i].section(QLatin1Char(':'), 1);
           for (QAbstractItemView *v : w ? w->GetPanel()->findChildren<QAbstractItemView *>() : QList<QAbstractItemView *>())
           {
@@ -304,10 +308,10 @@ int main(int argc, char *argv[])
             for (int row = 0; !name.isEmpty() && row < v->model()->rowCount(); row++)
               if (v->model()->index(row, 0).data().toString() == name)
                 pos = v->visualRect(v->model()->index(row, 0)).center();
-            QTest::mouseClick(v->viewport(), button, Qt::NoModifier, pos);
+            QTest::mouseClick(v->viewport(), button, mods, pos);
             if (button == Qt::RightButton)
             {
-              QContextMenuEvent e(QContextMenuEvent::Mouse, pos, v->viewport()->mapToGlobal(pos));
+              QContextMenuEvent e(QContextMenuEvent::Mouse, pos, v->viewport()->mapToGlobal(pos), mods);
               QApplication::sendEvent(v->viewport(), &e);
             }
             break;
