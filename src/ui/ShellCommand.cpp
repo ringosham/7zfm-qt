@@ -46,6 +46,8 @@ bool IsShellCommand(const QString &arg)
 
 QString AbsoluteArgPath(const QString &arg)
 {
+  if (arg.isEmpty())
+    return arg;  // not the current folder
   // not QFileInfo for a relative one: the current folder's name may not be
   // UTF-8 either
   FString dir;

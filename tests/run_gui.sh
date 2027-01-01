@@ -1509,6 +1509,17 @@ check grep -q "^content" "$M/list.txt"
 DESC="Menu: a missing file is reported"
 check run --screenshot "$WORK/m-missing.png" --test "$M/nothing.7z"
 check grep -qxF "Cannot find file: $M/nothing.7z" "$WORK/m-missing.png.txt"
+DESC="Menu: so is an empty name, which isn't the current folder"
+mkdir -p "$M/e/cur" && echo 1 > "$M/e/cur/f"
+for i in --add-7z --add-zip --hash-file; do
+  (cd "$M/e/cur" && run --screenshot "$WORK/m-empty.png" $i "") || true
+  check grep -q "^Cannot find file:" "$WORK/m-empty.png.txt"
+  rm -f "$WORK/m-empty.png.txt"
+done
+check test "$(cd "$M/e" && find . -type f)" = ./cur/f
+DESC="GUI: and as the folder to open it is none"
+(cd "$M/e/cur" && run "" --keys "@list:$M/list.txt" --screenshot "$WORK/m-empty2.png") || true
+check sh -c "! grep -q '^[*]*f	' '$M/list.txt'"
 
 # installers open at the files they hold, not at their launcher's sections
 I="$WORK/setup"
