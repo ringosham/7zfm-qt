@@ -3,6 +3,7 @@
 
 #include <QApplication>
 #include <QDesktopServices>
+#include <QProcess>
 #include <QFileDialog>
 #include <QMessageBox>
 #include <QUrl>
@@ -137,7 +138,9 @@ void ShowLastErrorMessage(HWND window)
 // FileManager/HelpUtils.h: upstream opens the CHM help file
 void ShowHelpWindow(LPCSTR topicFile)
 {
-  QDesktopServices::openUrl(QUrl(QStringLiteral("https://7-zip.opensource.jp/chm/") + QString::fromUtf8(topicFile)));
+  const QUrl url(QStringLiteral("https://7-zip.opensource.jp/chm/") + QString::fromUtf8(topicFile));
+  if (!QDesktopServices::openUrl(url))
+    QProcess::startDetached(QStringLiteral("xdg-open"), { url.toString() });
 }
 
 // Windows/MemoryLock.h: privileges do not exist on POSIX

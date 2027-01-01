@@ -805,6 +805,10 @@ cp -r "$ALT/d" "$ALT/keep"
 check alt --keys "Down,Shift+Delete,Return,@wait,Shift+Delete,Return,@wait"
 check test "$(ls "$ALT/d" | paste -sd' ')" = "f1.txt f3.txt f4.txt f5.txt"
 
+DESC="Help > Contents (F1) opens 7-Zip's manual in the browser"
+rm -f "$WORK/opened.txt"; check run "$Q/" --keys "F1,@sleep:500" --screenshot "$Q/help.png"
+check grep -qx 'https://7-zip.opensource.jp/chm/fm/index.htm' "$WORK/opened.txt"; rm -f "$WORK/opened.txt"
+
 # View > Toolbars
 TB="$Q/toolbars"; mkdir -p "$TB"
 bars() { rm -f "$TB/s.png.main.txt"; env XDG_CONFIG_HOME="$TB/cfg" timeout 60 "$APP" "$Q/" --keys "${1:-@wait}" --screenshot "$TB/s.png" >/dev/null 2>&1; }

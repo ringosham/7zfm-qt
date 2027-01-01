@@ -12,6 +12,7 @@
 #include "7zip/UI/FileManager/ProgressDialog2Res.h"
 #include "7zip/UI/FileManager/PropertyNameRes.h"
 #include "7zip/UI/FileManager/resource.h"
+#include "7zip/UI/FileManager/HelpUtils.h"
 #include "7zip/UI/FileManager/ViewSettings.h"
 #include "7zip/UI/GUI/ExtractRes.h"
 
@@ -676,6 +677,9 @@ void MainWindow::CreateMenus()
 
   // ---- Help ----
   QMenu *help = menuBar()->addMenu(M(IDM_HELP, "&Help"));
+  // (upstream's "FM/index.htm": the site's names are in lower case)
+  a = help->addAction(M(IDM_HELP_CONTENTS, "&Contents..."), this, []() { ShowHelpWindow("fm/index.htm"); });
+  a->setShortcut(Qt::Key_F1);
   help->addAction(M(IDM_ABOUT, "&About 7-Zip..."), this, &MainWindow::About);
 }
 
