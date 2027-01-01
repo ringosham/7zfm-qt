@@ -508,6 +508,20 @@ void MainWindow::CreateMenus()
       const char *m = kMethods[i];
       crc->addAction(QString::fromLatin1(kNames[i]), this, [this, m]() { GetPanel()->CalculateCrc(m); });
     }
+    crc->addSeparator();
+    // upstream's Explorer menu: whether the files that a checksum file lists
+    // are still the same
+    QAction *test = crc->addAction(M(kLang_TestArchive, "Test archive") + QStringLiteral(" : ") + M(IDS_PROP_CHECKSUM, "Checksum"),
+        this, [this]() {
+      UStringVector paths;
+      GetPanel()->GetSelectedFsPaths(paths);
+      if (!paths.IsEmpty())
+        RunOperation(QStringLiteral("--hash-test"), UStringVector(), paths);
+    });
+    connect(crc, &QMenu::aboutToShow, test, [this, test]() {
+      const Panel::CItemMenuState st = GetPanel()->GetItemMenuState();
+      test->setEnabled(st.IsFs && st.NumSelected != 0 && !st.ThereAreDirs);
+    });
   }
   a = file->addAction(M(IDM_DIFF, "Di&ff"), this, [this]() { DiffFiles(); });
   _diffAction = a;

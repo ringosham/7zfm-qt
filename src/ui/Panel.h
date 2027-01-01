@@ -230,7 +230,7 @@ public:
   };
   CItemMenuState GetItemMenuState(bool useFocused = false) const;
   void ShowItemMenu(const QContextMenuEvent *e);  // NULL: from the keyboard
-  void OpenSelectedAsArchive();
+  void OpenSelectedAsArchive(const wchar_t *type = NULL);
 
   // with no item selected: the focused one's too, or only the folder's
   void Properties(bool useFocused = true);
@@ -501,6 +501,7 @@ private:
   QVector<CExternalEdit> _edits;
   class QFileSystemWatcher *_watcher = nullptr;
   bool _askingWriteBack = false;
+  bool _reportNotArchive = false; // OpenSelectedAsArchive(): say so, as a new window of upstream's does
   bool _quietOpenErrors = false; // OpenInnerTar(): not a tar after all is no error
   bool _extractNested = false;   // OpenInnerTar(): extract it rather than open it in place
   bool _destroying = false;

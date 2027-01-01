@@ -252,6 +252,20 @@ as for
 .B \-\-hash\-file
 CRC SHA > SHA-256 -> \fIname\fR.sha256: write a SHA-256 checksum file next
 to the files.
+.TP
+.B \-\-hash\-test
+CRC SHA > Test archive : Checksum: compare the files that a checksum file
+(.sha256, .md5, SHA256SUMS) lists with it.
+.PP
+The
+.B Open archive
+submenu opens one file with
+.BR \-t :
+.B *
+takes it for an archive of any format, a format's name for one of that format,
+and
+.BR # " and " #:e
+look for archives anywhere in it, as Open Inside # does.
 .SH EXIT STATUS
 For a 7-Zip command, as
 .BR 7z (1):

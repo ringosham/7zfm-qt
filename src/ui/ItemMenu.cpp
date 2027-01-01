@@ -98,6 +98,11 @@ void MainWindow::Add7ZipMenu(QMenu &menu, Panel *panel, CMenuCommands &commands)
     {
       folder = GetSubFolderNameForExtract(fs2us(fi0.Name));
       commands.insert(sub->addAction(UiString(IDS_CONTEXT_OPEN)), [panel]() { panel->OpenSelectedAsArchive(); });
+      // upstream's kOpenTypes: what to take it for
+      QMenu *types = sub->addMenu(UiString(IDS_CONTEXT_OPEN));
+      for (const char *type : { "*", "#", "#:e", "7z", "zip", "cab", "rar" })
+        commands.insert(types->addAction(QLatin1String(type)), [panel, type]() {
+          panel->OpenSelectedAsArchive(UString(type)); });
     }
     folder.Add_PathSepar();
     add(UiString(IDS_CONTEXT_EXTRACT), "--extract");

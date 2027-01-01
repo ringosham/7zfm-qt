@@ -23,6 +23,8 @@
 //   --hash METHOD FILES...    CRC SHA: CRC32 CRC64 XXH64 MD5 SHA1 SHA256
 //                             SHA384 SHA512 SHA3-256 BLAKE2sp, or * for all
 //   --hash-file FILES...      CRC SHA > SHA-256 -> NAME.sha256
+//   --hash-test FILES...      CRC SHA > Test archive : Checksum (the files
+//                             that a .sha256, .md5 or SHA256SUMS lists)
 bool RunShellCommand(const QStringList &args, int &exitCode);
 
 // One of these commands on full paths, for the items' context menu. They stay

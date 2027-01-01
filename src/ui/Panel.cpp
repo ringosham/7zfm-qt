@@ -1244,7 +1244,7 @@ HRESULT Panel::OpenAsArc_Msg(IInStream *inStream,
   if (res == S_FALSE && _quietOpenErrors && !opRes.Encrypted)
     return res;
 
-  if (opRes.Encrypted || res != S_FALSE)
+  if (opRes.Encrypted || res != S_FALSE || _reportNotArchive)
   {
     UString message;
     if (res == S_FALSE)
@@ -1838,12 +1838,16 @@ void Panel::OpenFocusedItemAsInternal(const wchar_t *type)
     OpenItem(realIndex, true, false, type);
 }
 
-void Panel::OpenSelectedAsArchive()
+void Panel::OpenSelectedAsArchive(const wchar_t *type)
 {
   CRecordVector<UInt32> indices;
   Get_ItemIndices_Operated(indices);
   if (indices.Size() == 1 && !IsItem_Folder(indices[0]))
-    OpenItem(indices[0], true, false);
+  {
+    _reportNotArchive = true;
+    OpenItem(indices[0], true, false, type);
+    _reportNotArchive = false;
+  }
 }
 
 // ---------- context menu (PanelMenu.cpp; the menu is in ItemMenu.cpp) ----------

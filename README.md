@@ -61,7 +61,7 @@ It uses upstream 7-Zip 26.07 unmodified, and as much of upstream's own GUI code 
 **Command line options**
 - `7zfm-qt <command> [switches] ...` provides the exact same command line as `7zG` does. Instead of printing status in the console, it shows progress in windows.
     - For example: `7zfm-qt x archive.7z -o/tmp/out`
-- Other command switches are inherited from older versions. They serve the same purpose as their counterparts in `7zG`: `7zfm-qt --extract | --extract-here | --extract-to | --test | --add | --add-7z | --add-zip | --hash METHOD | --hash-file FILES...` (see `src/ui/ShellCommand.h`).
+- Other command switches are inherited from older versions. They serve the same purpose as their counterparts in `7zG`: `7zfm-qt --extract | --extract-here | --extract-to | --test | --add | --add-7z | --add-zip | --hash METHOD | --hash-file | --hash-test FILES...` (see `src/ui/ShellCommand.h`).
 
 ## Build
 

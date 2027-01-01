@@ -79,6 +79,22 @@ HASHES = [
     ("all", "*", "*"),
 ]
 HASH_FILE = ("sha256-file", "SHA-256 -> *.sha256")
+# "Test archive : Checksum", of two of upstream's strings (2325, 1046)
+HASH_TEST = "hash-test"
+HASH_TEST_LANG = (2325, 1046)
+
+# (id, type) as upstream's kOpenTypes: what to take one file for, which can be
+# any. In a submenu of its own; Nemo, which has none, doesn't get them.
+OPEN_TYPES = [
+    ("open-as-any", "*"),
+    ("open-as-parser", "#"),
+    ("open-as-parser-all", "#:e"),
+    ("open-as-7z", "7z"),
+    ("open-as-zip", "zip"),
+    ("open-as-cab", "cab"),
+    ("open-as-rar", "rar"),
+]
+OPEN_LANG = 2322
 
 
 def archive_mime_types(desktop_file):
@@ -179,12 +195,18 @@ def entries():
         arg = f'"{method}"' if method == "*" else method
         yield "CRC SHA", "hash-" + ident, label, "--hash " + arg, False
     yield "CRC SHA", "hash-" + HASH_FILE[0], HASH_FILE[1], "--hash-file", False
+    yield "CRC SHA", HASH_TEST, "Test archive : Checksum", "--hash-test", False
 
 
 def exec_line(mode, files_code, file_code):
     if mode is None:
         return f"{APP} {file_code}"
     return f"{APP} {mode} {files_code}"
+
+
+def open_as_exec(kind):
+    # '*' and '#' are reserved characters in an Exec line
+    return f'{APP} %f "-t{kind}"'
 
 
 def write(path, text):
@@ -217,6 +239,23 @@ def gen_kio(out, arc_types, english, langs):
                      f"Icon={APP}\n"
                      f"Exec={exec_line(mode, '%F', '%f')}\n")
         write(os.path.join(out, "kio", f"{APP}-{name}.desktop"), text)
+
+    # for every file, so not with X-KDE-Priority=TopLevel
+    text = ("[Desktop Entry]\n"
+            "Type=Service\n"
+            "X-KDE-ServiceTypes=KonqPopupMenu/Plugin\n"
+            "MimeType=all/allfiles;\n"
+            "X-KDE-RequiredNumberOfUrls=1\n"  # a number: no ';'
+            f"Actions={';'.join(ident for ident, _ in OPEN_TYPES)};\n"
+            f"X-KDE-Submenu=7-Zip: {plain(english[OPEN_LANG])}\n"
+            + name_lines("X-KDE-Submenu", localized(english, langs, OPEN_LANG, prefix="7-Zip: ")) +
+            f"Icon={APP}\n")
+    for ident, kind in OPEN_TYPES:
+        text += (f"\n[Desktop Action {ident}]\n"
+                 f"Name={kind}\n"
+                 f"Icon={APP}\n"
+                 f"Exec={open_as_exec(kind)}\n")
+    write(os.path.join(out, "kio", f"{APP}-open-as.desktop"), text)
 
 
 def gen_nemo(out, arc_types, english, langs):
@@ -258,6 +297,28 @@ def gen_fma(out, arc_types, english, langs):
         if mode is None:
             text += "SelectionCount==1\n"
         write(os.path.join(out, "fma", f"{action_id}.desktop"), text)
+    for ident, kind in OPEN_TYPES:
+        write(os.path.join(out, "fma", f"{APP}-{ident}.desktop"),
+              "[Desktop Entry]\n"
+              "Type=Action\n"
+              f"Name={kind}\n"
+              f"Icon={APP}\n"
+              "Profiles=main;\n"
+              "\n[X-Action-Profile main]\n"
+              "MimeTypes=all/allfiles;\n"
+              f"Exec={open_as_exec(kind)}\n"
+              "SelectionCount==1\n")
+    title = plain(english[OPEN_LANG])
+    names = localized(english, langs, OPEN_LANG)
+    write(os.path.join(out, "fma", f"{APP}-menu-open-as.desktop"),
+          "[Desktop Entry]\n"
+          "Type=Menu\n"
+          f"Name={title}\n" + name_lines("Name", names) +
+          f"Tooltip={title}\n" + name_lines("Tooltip", names) +
+          f"Icon={APP}\n"
+          f"ItemsList={';'.join(f'{APP}-{ident}' for ident, _ in OPEN_TYPES)};\n")
+    # after "Open archive", as in Explorer
+    menus["7-Zip"].insert(1, f"{APP}-menu-open-as")
     for submenu, ids in menus.items():
         menu_id = f"{APP}-menu" if submenu == "7-Zip" else f"{APP}-menu-hash"
         # the GTK PCManFM titles a submenu with its Tooltip, not its Name
@@ -272,6 +333,9 @@ def gen_fma(out, arc_types, english, langs):
 
 def main_names(english, langs, ident, prefix=""):
     """a 7-Zip submenu entry's translated names; none for the checksums"""
+    if ident == HASH_TEST:
+        a, b = HASH_TEST_LANG
+        return [(loc, f"{plain(s[a])} : {plain(s[b])}") for loc, s in langs if a in s and b in s]
     if ident not in MAIN_LANG:
         return []
     lang_id, arg = MAIN_LANG[ident]

@@ -37,7 +37,7 @@ UString GetSubFolderNameForExtract(const UString &arcName);  // PanelCopy.cpp
 static const char * const kCommands[] =
 {
   "--extract", "--extract-here", "--extract-to", "--test",
-  "--add", "--add-7z", "--add-zip", "--hash", "--hash-file",
+  "--add", "--add-7z", "--add-zip", "--hash", "--hash-file", "--hash-test",
   "--run-add", "--run-extract"
 };
 
@@ -175,6 +175,8 @@ int RunShellCommand(const QString &cmd, const UStringVector &params, const UStri
         (UInt32)(Int32)-1);
   else if (cmd == QLatin1String("--test"))
     TestArchives(paths);
+  else if (cmd == QLatin1String("--hash-test"))
+    TestArchives(paths, true);  // hashMode
   else if (cmd == QLatin1String("--run-add"))
   {
     if (CompressFiles(params[0], params[1], UString(),
