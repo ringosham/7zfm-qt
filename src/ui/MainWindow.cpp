@@ -23,6 +23,7 @@
 
 bool OptionsDialog(bool &langWasChanged);
 #include "QtConv.h"
+#include "TempFilesDialog.h"
 #include "UiLang.h"
 
 #include <QAction>
@@ -658,6 +659,8 @@ void MainWindow::CreateMenus()
   tools->addSeparator();
   tools->addAction(M(IDM_BENCHMARK, "&Benchmark"), this, []() { RunBenchmark(false); });
   tools->addAction(MSuffixed(IDM_BENCHMARK, " 2"), this, []() { RunBenchmark(true); });
+  tools->addSeparator();
+  tools->addAction(M(IDM_TEMP_DIR, "Delete Temporary Files..."), this, &MainWindow::DeleteTempFiles);
 
   // ---- Help ----
   QMenu *help = menuBar()->addMenu(M(IDM_HELP, "&Help"));
@@ -695,6 +698,17 @@ void MainWindow::Options()
     Retranslate();
   for (Panel *p : _panels)
     p->ApplySettings();
+}
+
+void MainWindow::DeleteTempFiles()
+{
+  Panel *panel = GetPanel();
+  const UString path = ShowTempFilesDialog(this, [panel](const UString &p) { panel->OpenOutside(p); });
+  if (!path.IsEmpty())
+  {
+    panel->BindToPathAndRefresh(path);
+    panel->FocusList();
+  }
 }
 
 void MainWindow::Retranslate()

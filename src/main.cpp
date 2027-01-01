@@ -591,6 +591,7 @@ int main(int argc, char *argv[])
           else if (a == QLatin1String("move")) w->OnCopy(true, false);
           else if (a == QLatin1String("flat")) w->GetPanel()->SetFlatMode(true);
           else if (a == QLatin1String("options")) w->Options();
+          else if (a == QLatin1String("tempfiles")) w->DeleteTempFiles();
           else if (a == QLatin1String("combine")) w->GetPanel()->Combine();
           else if (a.startsWith(QLatin1String("rename:"))) w->GetPanel()->RenameFocused(a.mid(7));
           else if (a.startsWith(QLatin1String("drop:"))) w->GetPanel()->DropFiles(a.mid(5).split(QLatin1Char(';')), false);

@@ -27,6 +27,7 @@ public:
   void SwitchOnOffOnePanel();             // F9
   void OnCopy(bool move, bool copyToSame); // F5 / F6
   void Options();                          // Tools > Options
+  void DeleteTempFiles();
 
 protected:
   void closeEvent(QCloseEvent *e) override;

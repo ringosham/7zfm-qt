@@ -160,6 +160,7 @@ public:
   void OpenItem(unsigned index, bool tryInternal, bool tryExternal, const wchar_t *type = NULL);
   void OpenFolder(unsigned index);
   void OpenFocusedItemOutside();          // Shift+Enter
+  void OpenOutside(const UString &path) { StartApplication(path, false, false); }
   void EditItem(bool useEditor);          // F3 (view; a folder's size) / F4 (edit)
 
   // ---- copy / extract / test (PanelCopy.cpp, PanelOperations.cpp) ----
