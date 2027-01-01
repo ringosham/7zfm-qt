@@ -706,6 +706,11 @@ int main(int argc, char *argv[])
           // a file dialog's filters
           if (const QFileDialog *fd = qobject_cast<const QFileDialog *>(top))
             f.write((fd->nameFilters().join(QLatin1Char('\n')) + QLatin1Char('\n')).toUtf8());
+          // how the toolbar shows its buttons
+          for (const QToolBar *tb : top->findChildren<QToolBar *>())
+            if (tb->isVisible())
+              f.write(QStringLiteral("toolbar: %1 %2\n").arg(tb->iconSize().width() >= 48 ? QStringLiteral("large") : QStringLiteral("normal"),
+                  tb->toolButtonStyle() == Qt::ToolButtonIconOnly ? QStringLiteral("icons") : QStringLiteral("text")).toUtf8());
           // then the buttons' (Qt's own standard buttons among them)
           for (const QAbstractButton *b : top->findChildren<QAbstractButton *>())
             if (b->isVisible() && !b->text().isEmpty())

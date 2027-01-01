@@ -805,6 +805,24 @@ cp -r "$ALT/d" "$ALT/keep"
 check alt --keys "Down,Shift+Delete,Return,@wait,Shift+Delete,Return,@wait"
 check test "$(ls "$ALT/d" | paste -sd' ')" = "f1.txt f3.txt f4.txt f5.txt"
 
+# View > Toolbars
+TB="$Q/toolbars"; mkdir -p "$TB"
+bars() { rm -f "$TB/s.png.main.txt"; env XDG_CONFIG_HOME="$TB/cfg" timeout 60 "$APP" "$Q/" --keys "${1:-@wait}" --screenshot "$TB/s.png" >/dev/null 2>&1; }
+shown() { grep -x 'toolbar: .*\|Up One Level\|Add\|Test\|Copy\|Info' "$TB/s.png.main.txt" | paste -sd'|'; }
+M="Alt+V,Up,Up,Up,Up,Up,Up,Up,Right"
+DESC="View > Toolbars: both, with text, to begin with"
+check bars; check test "$(shown)" = "toolbar: normal text|Up One Level|Add|Test|Copy|Info"
+DESC="View > Toolbars: large buttons and no text, kept for the next start"
+check bars "$M,Down,Down,Return,$M,Down,Down,Down,Return,@wait"; check test "$(shown)" = "toolbar: large icons|Up One Level|Add|Test|Copy|Info"
+check bars "@wait,@close"; check bars; check test "$(shown | cut -d'|' -f1)" = "toolbar: large icons"
+check grep -q 'Toolbars=14$' "$TB/cfg/7zfm-qt/7zfm-qt.conf"
+check bars "$M,Down,Down,Return,$M,Down,Down,Down,Return,@wait"; check test "$(shown | cut -d'|' -f1)" = "toolbar: normal text"
+DESC="View > Toolbars: each of the two off and on"
+check bars "$M,Return,@wait"; check test "$(shown)" = "toolbar: normal text|Up One Level|Copy|Info"
+check bars "$M,Down,Return,@wait"; check test "$(shown)" = ""
+check bars "$M,Return,@wait"; check test "$(shown)" = "toolbar: normal text|Add|Test"
+check bars "$M"; check grep -qxF 'Archive Toolbar (checked)' "$TB/s.png.txt"; check grep -qxF 'Standard Toolbar' "$TB/s.png.txt"
+
 # View > Folders History: the folders shown, and the deleted ones stay out
 H="$Q/hist"; mkdir -p "$H/one" "$H/two" "$H/cfg/7zfm-qt"
 printf '[MainWindow]\nNumPanels=2\n\n[Software]\n7-Zip\\FM\\PanelPath1=%s\n' "$H/two/" > "$H/two.conf"
@@ -1427,7 +1445,7 @@ DESC="GUI: the View menu has the times from the day to the nanosecond, and UTC"
 F="$Q/time"; mkdir -p "$F"; echo 1 > "$F/t"; touch -d '2024-03-05 06:07:08.123456789 UTC' "$F/t"
 stamps() { k=$1; check env TZ=UTC-9 timeout 60 "$APP" "$F/" --keys "${k:+$k,}@list:$L" --screenshot "$Q/time.png"
   T1=$(awk -F '\t' 'NR == 1 { for (i = 1; i <= NF; i++) if ($i == "Modified") m = i } $1 == "t" { print $m }' "$L"); }
-M="Alt+V,Up,Up,Up,Up,Up,Up,Up,Right"
+M="Alt+V,Up,Up,Up,Up,Up,Up,Up,Up,Right"
 stamps ""; check test "$T1" = "2024-03-05 15:07"
 stamps "$M,Return"; check test "$T1" = "2024-03-05"
 stamps "$M,Down,Down,Return"; check test "$T1" = "2024-03-05 15:07:08"

@@ -32,6 +32,7 @@ public:
 
 protected:
   void closeEvent(QCloseEvent *e) override;
+  QMenu *createPopupMenu() override;
   // files dropped beside the panels become an archive
   void dragEnterEvent(QDragEnterEvent *e) override;
   void dropEvent(QDropEvent *e) override;
@@ -41,6 +42,8 @@ private:
   void CopyFrom(unsigned srcPanel, bool move, bool copyToSame);
   void CreateMenus();
   void CreateToolBar();
+  void FillToolBar();
+  void FillToolbarsMenu(QMenu *menu);
   void Retranslate();
   void SyncViewChecks();
   void UpdateTitle(const QString &path);

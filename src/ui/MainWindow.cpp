@@ -40,6 +40,7 @@ bool OptionsDialog(bool &langWasChanged);
 #include <QSplitter>
 #include <QDir>
 #include <QTimer>
+#include <QStyle>
 #include <QToolBar>
 
 // Menu text from upstream's resources, with Windows' "\tShortcut" removed
@@ -629,6 +630,14 @@ void MainWindow::CreateMenus()
     fill();
     connect(view, &QMenu::aboutToShow, times, fill);
   }
+  {
+    QMenu *toolbars = view->addMenu(M(IDM_VIEW_TOOLBARS, "Toolbars"));
+    FillToolbarsMenu(toolbars);
+    connect(view, &QMenu::aboutToShow, toolbars, [this, toolbars]() {
+      toolbars->clear();
+      FillToolbarsMenu(toolbars);
+    });
+  }
   view->addSeparator();
   a = view->addAction(M(IDM_OPEN_ROOT_FOLDER, "Open Root Folder"), this, [this]() { GetPanel()->OpenRootFolder(); });
   a->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_Backslash));
@@ -670,23 +679,85 @@ void MainWindow::CreateMenus()
   help->addAction(M(IDM_ABOUT, "&About 7-Zip..."), this, &MainWindow::About);
 }
 
+// upstream's ToolbarsMask (App.h)
+enum { kToolbar_Text = 1, kToolbar_Large = 2, kToolbar_Standard = 4, kToolbar_Archive = 8 };
+
+// the View menu's Toolbars, also as the toolbar's own menu
+void MainWindow::FillToolbarsMenu(QMenu *menu)
+{
+  static const struct { UInt32 Id; UInt32 Flag; const char *Fallback; } kItems[] =
+  {
+    { IDM_VIEW_ARCHIVE_TOOLBAR, kToolbar_Archive, "Archive Toolbar" },
+    { IDM_VIEW_STANDARD_TOOLBAR, kToolbar_Standard, "Standard Toolbar" },
+    { IDM_VIEW_TOOLBARS_LARGE_BUTTONS, kToolbar_Large, "Large Buttons" },
+    { IDM_VIEW_TOOLBARS_SHOW_BUTTONS_TEXT, kToolbar_Text, "Show Buttons Text" }
+  };
+  for (const auto &k : kItems)
+  {
+    if (k.Flag == kToolbar_Large)
+      menu->addSeparator();
+    QAction *a = menu->addAction(M(k.Id, k.Fallback), this, [this, flag = k.Flag](bool on) {
+      const UInt32 mask = ReadToolbarsMask() & 0xF;
+      SaveToolbarsMask(on ? mask | flag : mask & ~flag);
+      // not from inside the toolbar's own menu
+      QTimer::singleShot(0, this, &MainWindow::FillToolBar);
+    });
+    a->setCheckable(true);
+    a->setChecked((ReadToolbarsMask() & k.Flag) != 0);
+  }
+}
+
+// a right click on the toolbar or the menu bar: not Qt's menu, which hides
+// the toolbar without the View menu and the settings knowing it
+QMenu *MainWindow::createPopupMenu()
+{
+  auto *menu = new QMenu(this);
+  FillToolbarsMenu(menu);
+  return menu;
+}
+
 void MainWindow::CreateToolBar()
 {
-  QToolBar *tb = _toolBar = addToolBar(M(IDM_VIEW_STANDARD_TOOLBAR, "Standard Toolbar"));
-  tb->setObjectName(QStringLiteral("StandardToolbar"));
-  tb->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
-  tb->setMovable(false);
-  tb->addAction(ThemeIcon("go-up"), M(IDM_OPEN_PARENT_FOLDER, "Up"), this, [this]() { GetPanel()->OpenParentFolder(); });
-  tb->addAction(ThemeIcon("computer"), M(IDM_OPEN_ROOT_FOLDER, "Root"), this, [this]() { GetPanel()->OpenRootFolder(); });
-  tb->addSeparator();
-  tb->addAction(ThemeIcon("archive-insert"), M(IDS_ADD, "Add"), this, [this]() { GetPanel()->AddToArchive(); });
-  tb->addAction(ThemeIcon("archive-extract"), M(IDS_EXTRACT, "Extract"), this, [this]() { GetPanel()->ExtractArchives(); });
-  tb->addAction(ThemeIcon("dialog-ok-apply"), M(IDS_TEST, "Test"), this, [this]() { GetPanel()->TestArchives(); });
-  tb->addAction(ThemeIcon("edit-copy"), M(IDS_BUTTON_COPY, "Copy"), this, [this]() { OnCopy(false, false); });
-  tb->addAction(ThemeIcon("go-jump"), M(IDS_BUTTON_MOVE, "Move"), this, [this]() { OnCopy(true, false); });
-  tb->addAction(ThemeIcon("edit-delete"), M(IDS_BUTTON_DELETE, "Delete"), this, [this]() { GetPanel()->DeleteItems(true); });
-  tb->addSeparator();
-  tb->addAction(ThemeIcon("document-properties"), M(IDS_BUTTON_INFO, "Info"), this, [this]() { GetPanel()->Properties(); });
+  _toolBar = addToolBar(MSuffixed(IDM_VIEW_TOOLBARS, ""));
+  _toolBar->setObjectName(QStringLiteral("StandardToolbar"));
+  _toolBar->setMovable(false);
+  FillToolBar();
+}
+
+// One toolbar with the buttons of both of upstream's: Add, Extract and Test
+// are the archive one's
+void MainWindow::FillToolBar()
+{
+  const UInt32 mask = ReadToolbarsMask();
+  const bool standard = mask & kToolbar_Standard, archive = mask & kToolbar_Archive;
+  QToolBar *tb = _toolBar;
+  qDeleteAll(tb->actions());
+  tb->clear();
+  tb->setToolButtonStyle((mask & kToolbar_Text) ? Qt::ToolButtonTextUnderIcon : Qt::ToolButtonIconOnly);
+  const int size = tb->style()->pixelMetric(QStyle::PM_ToolBarIconSize, nullptr, tb);
+  const int large = qMax(48, size);
+  tb->setIconSize((mask & kToolbar_Large) ? QSize(large, large) : QSize(size, size));
+  if (standard)
+  {
+    tb->addAction(ThemeIcon("go-up"), M(IDM_OPEN_PARENT_FOLDER, "Up"), this, [this]() { GetPanel()->OpenParentFolder(); });
+    tb->addAction(ThemeIcon("computer"), M(IDM_OPEN_ROOT_FOLDER, "Root"), this, [this]() { GetPanel()->OpenRootFolder(); });
+    tb->addSeparator();
+  }
+  if (archive)
+  {
+    tb->addAction(ThemeIcon("archive-insert"), M(IDS_ADD, "Add"), this, [this]() { GetPanel()->AddToArchive(); });
+    tb->addAction(ThemeIcon("archive-extract"), M(IDS_EXTRACT, "Extract"), this, [this]() { GetPanel()->ExtractArchives(); });
+    tb->addAction(ThemeIcon("dialog-ok-apply"), M(IDS_TEST, "Test"), this, [this]() { GetPanel()->TestArchives(); });
+  }
+  if (standard)
+  {
+    tb->addAction(ThemeIcon("edit-copy"), M(IDS_BUTTON_COPY, "Copy"), this, [this]() { OnCopy(false, false); });
+    tb->addAction(ThemeIcon("go-jump"), M(IDS_BUTTON_MOVE, "Move"), this, [this]() { OnCopy(true, false); });
+    tb->addAction(ThemeIcon("edit-delete"), M(IDS_BUTTON_DELETE, "Delete"), this, [this]() { GetPanel()->DeleteItems(true); });
+    tb->addSeparator();
+    tb->addAction(ThemeIcon("document-properties"), M(IDS_BUTTON_INFO, "Info"), this, [this]() { GetPanel()->Properties(); });
+  }
+  tb->setVisible(standard || archive);
 }
 
 // upstream OptionsDialog(): after OK or Apply, a new language reloads the
