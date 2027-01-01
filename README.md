@@ -69,7 +69,7 @@ It uses upstream 7-Zip 26.07 unmodified, and as much of upstream's own GUI code 
 git submodule update --init
 cmake -B build -G Ninja
 cmake --build build
-ctest --test-dir build --output-on-failure
+ctest --test-dir build --output-on-failure -j8
 sudo cmake --install build
 ```
 
@@ -146,7 +146,7 @@ We can then use upstream code unchanged for the original dialogs:
 
 **`tests`** has three parts:
 - `core_smoke`, which opens nested levels in place;
-- an offscreen GUI suite (`run_gui.sh`);
+- an offscreen GUI suite (`run_gui.sh`), in parts that `ctest -j` runs side by side;
 - upstream `7zz`, built from the same sources, as the reference.
 
 `tests/data` contains test files to simulate compression and extraction. See [test images](tests/data/README.md).

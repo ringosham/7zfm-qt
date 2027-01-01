@@ -1,9 +1,12 @@
 #!/bin/sh
 # CTest driver for the GUI, run offscreen with the hidden --keys / --select /
 # --action / --screenshot options:
-#   run_gui.sh <7zfm-qt binary> <fixtures dir> <source dir> <work dir>
+#   run_gui.sh <7zfm-qt binary> <fixtures dir> <source dir> <work dir> [part]
+# The parts don't need each other, so CTest runs them side by side (the names
+# are in CMakeLists.txt); without one, all run in turn. Each "if part NAME"
+# goes on to its "fi  # NAME"; the lines between aren't indented.
 set -eu
-APP=$1; FX=$2; SRC=$3; WORK=$4
+APP=$1; FX=$2; SRC=$3; WORK=$4; PART=${5:-all}
 "$SRC/tests/make_fixtures.sh" "$FX" >/dev/null 2>&1 || "$SRC/tests/make_fixtures.sh" "$FX"
 rm -rf "$WORK" && mkdir -p "$WORK/out"
 export QT_QPA_PLATFORM=offscreen XDG_CONFIG_HOME="$WORK/cfg" XDG_CACHE_HOME="$WORK/cache"
@@ -15,7 +18,16 @@ export LANGUAGE=en Z7QT_LANG_DIR="$SRC/data/lang"
 fail=0
 check() { if "$@"; then echo "PASS: $DESC"; else echo "FAIL: $DESC"; fail=1; fi; }
 run() { timeout 60 "$APP" "$@" >/dev/null 2>&1; }
+part() { [ "$PART" = all ] || [ "$PART" = "$1" ]; }
 
+# what several parts use
+SEVENZZ=${SEVENZZ:-}
+if [ -z "$SEVENZZ" ] && command -v 7zz >/dev/null 2>&1; then SEVENZZ=7zz; fi
+SMOKE=$(dirname "$APP")/../tests/core_smoke
+FUSE=
+if command -v fusermount3 >/dev/null 2>&1 && [ -c /dev/fuse ] && (: <> /dev/fuse) 2>/dev/null; then FUSE=1; fi
+
+if part open; then
 DESC="GUI: with no display, a message and exit 1, not Qt's abort"
 check sh -c "env -u DISPLAY -u WAYLAND_DISPLAY -u WAYLAND_SOCKET -u QT_QPA_PLATFORM timeout 60 '$APP' 2>'$WORK/nodisplay.txt'; test \$? = 1 && grep -q 'needs a graphical session' '$WORK/nodisplay.txt'"
 DESC="GUI: with a display that goes nowhere, a message and exit 1"
@@ -117,10 +129,9 @@ DESC="GUI: Extract dialog extracts small-fat.tar.xz into a subfolder"
 check run "$WORK/out/" --select small-fat.tar.xz --action extract --keys "Return" --screenshot "$WORK/s4.png"
 check sh -c "xz -dc '$FX/small-fat.tar.xz' | cmp -s - '$WORK/out/small-fat.tar/small-fat.tar'"
 
-SEVENZZ=${SEVENZZ:-}
-if [ -z "$SEVENZZ" ] && command -v 7zz >/dev/null 2>&1; then SEVENZZ=7zz; fi
-SMOKE=$(dirname "$APP")/../tests/core_smoke
+fi  # open
 
+if part edit; then
 DESC="GUI: Add to Archive (upstream CompressDialog) creates a 7z"
 mkdir -p "$WORK/add" && cp -r "$FX/content" "$WORK/add/"
 check run "$WORK/add/" --select content --action add --keys "Return" --screenshot "$WORK/s5.png"
@@ -197,13 +208,20 @@ for hidden in "$blank$blank$blank$blank$blank" "$rlo"; do
   check test ! -s "$L/log"
 done
 
+fi  # edit
+
+if part drag; then
+if [ ! -e "$WORK/add/content.7z" ]; then
+  # as the edit part leaves it
+  mkdir -p "$WORK/add/c" && cp -r "$FX/content" "$WORK/add/c/" && echo dropped > "$WORK/add/drop.txt"
+  cp "$WORK/add/drop.txt" "$WORK/add/c/content/"
+  (cd "$WORK/add/c" && "$SEVENZZ" a ../content.7z content >/dev/null)
+fi
 # dragging to other programs than KDE's: they copy from a FUSE folder, which
 # has the items extracted when they are first read
 mkdir -p "$WORK/dndslow" && seq 1 6000000 > "$WORK/dndslow/big.txt"
 "$SEVENZZ" a -m0=ppmd "$WORK/dndslow/big.7z" "$WORK/dndslow/big.txt" >/dev/null
-FUSE=
-if command -v fusermount3 >/dev/null 2>&1 && [ -c /dev/fuse ] && (: <> /dev/fuse) 2>/dev/null; then
-  FUSE=1
+if [ -n "$FUSE" ]; then
   mkdir -m 700 "$WORK/run"
   fuse() { env XDG_RUNTIME_DIR="$WORK/run" timeout 60 "$APP" "$@" >/dev/null 2>&1; }
   DESC="GUI: drop on a target that copies from the paths extracts the items then"
@@ -418,6 +436,9 @@ else
   echo "SKIP: drag-out D-Bus check (no dbus-run-session)"
 fi
 
+fi  # drag
+
+if part edit; then
 # two panels (F9): each test gets its own config with the second panel's folder
 P="$WORK/panels"
 mkdir -p "$P/src/sub" "$P/out1" "$P/arc3" "$P/f9"
@@ -488,6 +509,10 @@ mkdir -p "$WORK/enc"
 check run "$WORK/enc/enc.7z" --keys "@wait,@type:SECRET,Return,@wait,@wait,@select:content,@action:copy,@wait,Return,@wait,@wait,@wait" --screenshot "$WORK/s14.png"
 check cmp -s "$WORK/enc/content/docs/random.bin" "$FX/content/docs/random.bin"
 
+fi  # edit
+
+# what the parts about the list have in common
+if part select || part menu || part auto || part list; then
 # What a command works on when nothing is selected (upstream's
 # Get_ItemIndices_Operated / _OperSmart). A folder opens with its first item
 # focused only, which is not a selection.
@@ -503,7 +528,15 @@ folder() { F="$Q/$1"; mkdir -p "$F"; cp "$Q"/in/f?.txt "$F/"; }
 files() { (cd "$1" && echo *); }
 # trash goes to the test's own folder
 sel() { env XDG_DATA_HOME="$Q/data" timeout 60 "$APP" "$@" >/dev/null 2>&1; }
+# settings with two panels, the second one at $Q/p2
+mkdir -p "$Q/p2" "$Q/cfg-two/7zfm-qt"
+printf '[MainWindow]\nNumPanels=2\n\n[Software]\n7-Zip\\FM\\PanelPath1=%s\n' "$Q/p2/" > "$Q/cfg-two/7zfm-qt/7zfm-qt.conf"
+# what the list shows, written by the @list key
+L="$Q/list.txt"; TAB=$(printf '\t')
+listed() { sed '1d; s/^[*]//' "$L" | cut -f1 | xargs; }
+fi
 
+if part select; then
 DESC="GUI: with nothing selected, Test checks the whole archive"
 check sel "$Q/bad.zip" --action test --keys "@wait" --screenshot "$Q/test.png"
 check grep -q "CRC failed : f5.txt" "$Q/test.png.txt"
@@ -596,8 +629,7 @@ check sh -c "find '$Q/flat2' -name f.txt -exec cat {} + | grep -qx BBB"
 check test -z "$(find "$Q/flat2" -name x.txt)"
 
 DESC="GUI: two panels: Extract in an archive goes to the other panel's folder"
-mkdir -p "$Q/p1" "$Q/p2" "$Q/cfg-two/7zfm-qt" && cp "$Q/good.zip" "$Q/p1/"
-printf '[MainWindow]\nNumPanels=2\n\n[Software]\n7-Zip\\FM\\PanelPath1=%s\n' "$Q/p2/" > "$Q/cfg-two/7zfm-qt/7zfm-qt.conf"
+mkdir -p "$Q/p1" && cp "$Q/good.zip" "$Q/p1/"
 check env XDG_CONFIG_HOME="$Q/cfg-two" timeout 60 "$APP" "$Q/p1/good.zip" --select f3.txt --action extract --keys "Return,@wait" --screenshot "$Q/two.png"
 check cmp -s "$Q/p2/f3.txt" "$Q/in/f3.txt"
 check test "$(files "$Q/p1")" = good.zip
@@ -701,6 +733,9 @@ sed -i 's/differ.sh/nothing.sh/' "$Q/cfg-diff1/7zfm-qt/7zfm-qt.conf"
 check diffed 1 --keys "Home,Shift+Down,Alt+F,F,@wait"
 check grep -qxF 'Cannot start editor.' "$Q/diff.png.txt"
 
+fi  # select
+
+if part menu; then
 # the items' context menu (src/ui/ItemMenu.cpp)
 menu() { n=$1; shift; sel "$@" --screenshot "$Q/menu-$n.png"; X="$Q/menu-$n.png.txt"; }
 on() { grep -qE "^$1(	.*)?\$" "$X"; }
@@ -783,7 +818,7 @@ check on "&Delete"; check on "Comme&nt[.]*"; check off "&Split file[.]*"; check 
 check menu 12 "$Q/menu.zip" --keys "@rclick:f2.txt,D,@wait,Return,@wait"
 check sh -c "! '$SEVENZZ' l -ba '$Q/menu.zip' | grep -q f2.txt"
 DESC="GUI: in a read-only archive the menu greys out what would change it"
-check menu 13 "$T/small-fat.tar.xz" --keys "@wait,@rclick:small-fat.img"
+check menu 13 "$FX/small-fat.tar.xz" --keys "@wait,@rclick:small-fat.img"
 check off "&Delete"; check off "Rena&me"; check off "&Move To[.]*"; check off "Create Folder"; check on "&Copy To[.]*"
 DESC="GUI: a command greyed out in the menu keeps its shortcut"
 check menu 14 "$F/" --keys "@rclick:,Escape,@click:f3.txt,Delete"
@@ -799,9 +834,10 @@ DESC="GUI: two panels: the menu is the clicked panel's"
 check env XDG_CONFIG_HOME="$Q/cfg-two" timeout 60 "$APP" "$Q/in/" --keys "@rclick:f1.txt,C" --screenshot "$Q/menu-two.png"
 check grep -qF '  f1.txt' "$Q/menu-two.png.txt"
 
+fi  # menu
+
+if part auto; then
 # automatic refresh of a file-system folder (Panel::OnTimer, CFsFolder::WasChanged)
-L="$Q/list.txt"; TAB=$(printf '\t')
-listed() { sed '1d; s/^[*]//' "$L" | cut -f1 | xargs; }
 DESC="GUI: files added, deleted and renamed by others show up by themselves"
 folder auto
 check sel "$F/" --keys "@sleep:1200,@sh:cd '$F' && rm f1.txt && mv f2.txt g2.txt && echo new > h.txt,@sleep:2500,@list:$L" --screenshot "$Q/auto.png"
@@ -864,6 +900,9 @@ DESC="GUI: when the folder is deleted, the one above it opens"
 check sel "$Q/auto8/typed/" --keys "@sleep:1200,@sh:rm -r '$Q/auto8/typed',@sleep:2500,@list:$L" --screenshot "$Q/auto9.png"
 check test "$(listed)" = new.txt; check test ! -e "$Q/auto9.png.txt"
 
+fi  # auto
+
+if part list; then
 # F3 on folders (upstream CFSFolder::CalcItemFullSize)
 DESC="GUI: F3 shows a folder's size, files and folders"
 F="$Q/size"; mkdir -p "$F/big/sub/deep" "$F/other" "$F/out"
@@ -983,6 +1022,9 @@ cp "$Q/good.zip" "$Q/rn.zip"
 check run rn "$Q/rn.zip" f1.txt new.txt
 check sh -c "'$SEVENZZ' e -so '$Q/rn.zip' new.txt 2>/dev/null | grep -qx 'file 1'"
 
+fi  # list
+
+if part tools; then
 # ---- RAR (test4.rar is a generated store-only RAR4; the rest need 'rar') ----
 R="$WORK/rar"
 same_tree() {  # <dir> <archive> [password]: dir matches content/ and 7zz x
@@ -1321,6 +1363,8 @@ check cmp -s "$S/in/big.bin" "$S/fits/big.bin"
 DESC="Free space: nothing is asked when the file fits"
 check space room 200000 --keys "@wait,@wait" x "$S/s.7z" "-o$S/o4"
 check cmp -s "$S/in/big.bin" "$S/o4/big.bin"
+
+fi  # tools
 
 DESC="GUI: temp folders are removed on exit"
 check sh -c "[ -z \"\$(find '$WORK/cache' -mindepth 2 -maxdepth 3 -name '7zO*' 2>/dev/null)\" ]"
