@@ -9,6 +9,7 @@
 #include "7zip/UI/FileManager/resource.h"
 
 #include "FolderOps.h"
+#include "FsFolder.h"
 
 using namespace NWindows;
 
@@ -148,6 +149,33 @@ HRESULT FolderOp_CalcFullSize(IFolderCalcItemFullSize *calc, const CRecordVector
   op.MainTitle = "7-Zip";
   RINOK(op.Create(LangString(IDS_SCANNING), op.MainWindow))
   return op.Result_NotShown();
+}
+
+class CThreadLoadItems: public CProgressThreadVirt
+{
+  HRESULT ProcessVirt() Z7_override
+  {
+    Sync.Set_Status(LangString(IDS_SCANNING));
+    LoadResult = Folder->LoadItemsWithProgress([this](const FString &path, UInt64 numItems)
+        { return Sync.ScanProgress(numItems, 0, path, true); });
+    return S_OK;  // the caller shows an error, as for other folders
+  }
+public:
+  NFsFolder::CFsFolder *Folder;
+  CMyComPtr<IFolderFolder> Ref;
+  HRESULT LoadResult;
+};
+
+HRESULT FolderOp_LoadItems(NFsFolder::CFsFolder *folder)
+{
+  CThreadLoadItems op;
+  op.Folder = folder;
+  op.Ref = folder;
+  op.LoadResult = E_FAIL;
+  op.WaitMode = true;
+  op.MainTitle = "7-Zip";
+  RINOK(op.Create(LangString(IDS_SCANNING), op.MainWindow))
+  return op.LoadResult;
 }
 
 // ---- upstream PanelCopy.cpp CThreadUpdate ----

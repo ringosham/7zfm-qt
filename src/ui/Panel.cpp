@@ -36,6 +36,7 @@
 
 #include "FileFolderPluginOpen.h"
 #include "FolderModel.h"
+#include "FsFolder.h"
 #include "IconProvider.h"
 #include "ListFormat.h"
 #include "Messages.h"
@@ -463,6 +464,7 @@ void Panel::SetFlatMode(bool flat)
   CSelectedState state;
   SaveSelectedState(state);
   _flatMode = flat;
+  (_parentFolders.isEmpty() ? _flatModeForDisk : _flatModeForArc) = flat;
   if (_folder)
   {
     CMyComPtr<IFolderSetFlatMode> setFlat;
@@ -940,6 +942,8 @@ void Panel::CloseOneLevel()
     AskWriteBack(link);
   }
   _parentFolders.removeLast();
+  if (_parentFolders.isEmpty())
+    _flatMode = _flatModeForDisk;
 }
 
 // upstream OpenParentArchiveFolder(): a nested archive that was extracted to
@@ -1096,6 +1100,7 @@ HRESULT Panel::OpenAsArc(IInStream *inStream,
   _parentFolders.append(folderLink);
 
   ReleaseFolder();
+  _flatMode = _flatModeForArc;
   SetNewFolder(ffp.Folder);
 
   if (!openRes.ErrorMessage.IsEmpty())
@@ -1594,6 +1599,33 @@ void Panel::Get_ItemIndices_Operated(CRecordVector<UInt32> &indices) const
   indices.Sort([](const UInt32 *a, const UInt32 *b, void *) { return MyCompare(*a, *b); }, NULL);
 }
 
+// A flat view of a file-system folder lists folders and what is in them. What
+// is in a folder that is among (indices) goes with that folder, so it is taken
+// out here, or it would be copied twice or not be found after a delete.
+// (An archive's flat view takes folders without their contents.)
+void Panel::RemoveItemsInFolders(CRecordVector<UInt32> &indices) const
+{
+  if (!_flatMode || !IsFSFolder())
+    return;
+  std::unordered_set<std::wstring> folders;
+  FOR_VECTOR (i, indices)
+    if (IsItem_Folder(indices[i]))
+      folders.emplace(GetItemRelPath(indices[i]).Ptr());
+  if (folders.empty())
+    return;
+  CRecordVector<UInt32> res;
+  FOR_VECTOR (i, indices)
+  {
+    const std::wstring path = GetItemRelPath(indices[i]).Ptr();
+    bool isInside = false;
+    for (size_t pos = path.find(L'/'); pos != std::wstring::npos && !isInside; pos = path.find(L'/', pos + 1))
+      isInside = folders.count(path.substr(0, pos)) != 0;
+    if (!isInside)
+      res.Add(indices[i]);
+  }
+  indices = res;
+}
+
 void Panel::Get_ItemIndices_OperSmart(CRecordVector<UInt32> &indices) const
 {
   Get_ItemIndices_Operated(indices);
@@ -1788,6 +1820,21 @@ void Panel::RefreshListCtrl_SaveFocused()
   RefreshListCtrl(state);
 }
 
+// A flat view of a big tree takes long, so it can be stopped: that turns the
+// flat view off.
+HRESULT Panel::LoadItems()
+{
+  if (_flatMode && IsFSFolder())
+  {
+    const HRESULT res = FolderOp_LoadItems(static_cast<NFsFolder::CFsFolder *>((IFolderFolder *)_folder));
+    if (res != E_ABORT)
+      return res;
+    _flatMode = _flatModeForDisk = false;
+    SetNewFolder(CMyComPtr<IFolderFolder>(_folder));
+  }
+  return _folder->LoadItems();
+}
+
 void Panel::RefreshListCtrl(const CSelectedState &state)
 {
   if (!_folder)
@@ -1796,7 +1843,7 @@ void Panel::RefreshListCtrl(const CSelectedState &state)
   QScrollBar *const bars[] = { CurrentView()->verticalScrollBar(), CurrentView()->horizontalScrollBar() };
   const int scrolled[] = { bars[0]->value(), bars[1]->value() };
   const bool wasEmpty = _model->rowCount() <= _model->NumParentRows();
-  const HRESULT res = state.CalledFromTimer ? _model->Refresh() : _folder->LoadItems();
+  const HRESULT res = state.CalledFromTimer ? _model->Refresh() : LoadItems();
   if (res != S_OK)
   {
     if (state.CalledFromTimer && !NFind::DoesDirExist_FollowLink(us2fs(_currentFolderPrefix)))
@@ -2384,6 +2431,7 @@ QMimeData *Panel::CreateDragData()
   Get_ItemIndices_Operated(indices);
   if (indices.IsEmpty())
     return nullptr;
+  RemoveItemsInFolders(indices);
 
   auto *mime = new QMimeData;
   const auto setUrls = [mime](const QList<QUrl> &urls) {

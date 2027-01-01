@@ -68,6 +68,7 @@ void Panel::DeleteItems(bool toTrash)
   Get_ItemIndices_Operated(indices);
   if (indices.IsEmpty())
     return;
+  RemoveItemsInFolders(indices);
   CSelectedState state;
   SaveSelectedState(state);
 
@@ -397,7 +398,19 @@ public:
   bool IsItem_Folder(unsigned index) const override { return _p.IsItem_Folder(index); }
   UString GetItemName(unsigned index) const override { return _p.GetItemName(index); }
   UString GetItemRelPath(unsigned index) const override { return _p.GetItemRelPath(index); }
-  UString GetFsPath() const override { return _p.GetFsPath(); }
+  // the folder of the one file they work on: in the flat view, one below
+  UString GetFsPath() const override
+  {
+    CRecordVector<UInt32> indices;
+    Get_ItemIndices_Operated(indices);
+    UString path = _p.GetFsPath();
+    if (indices.Size() == 1)
+    {
+      path += GetItemRelPath(indices[0]);
+      path.DeleteFrom(path.Len() - GetItemName(indices[0]).Len());
+    }
+    return path;
+  }
   void MessageBox_Error(const UString &message) override { _p.MessageBox_Error(message); }
 };
 
@@ -408,6 +421,7 @@ void Panel::CalculateCrc(const char *methodName)
   Get_ItemIndices_OperSmart(indices);
   if (indices.IsEmpty())
     return;
+  RemoveItemsInFolders(indices);
   HRESULT res;
   if (!IsFSFolder())
   {

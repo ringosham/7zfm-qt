@@ -171,7 +171,9 @@ public:
   void TestArchives();
   void ExtractArchives();                 // toolbar "Extract"
   void AddToArchive();                    // toolbar "Add"
-  void GetSelectedFsPaths(UStringVector &paths) const;  // full paths in the list's order, for Diff
+  // full paths in the list's order. (outermost): without what is in a selected
+  // folder, as the flat view may have both
+  void GetSelectedFsPaths(UStringVector &paths, bool outermost = false) const;
 
   // ---- operations (PanelOperations.cpp) ----
   void DeleteItems(bool toTrash);         // Del / Shift+Del
@@ -229,9 +231,9 @@ public:
   // after Options > Language: the panel's own texts, then the list (column
   // names), as upstream's RefreshAllPanels does
   void Retranslate();
-  void SetFlatMode(bool flat); // View > Flat View (archives)
+  void SetFlatMode(bool flat); // View > Flat View
   bool FlatMode() const { return _flatMode; }
-  bool CanFlat() const;        // archives only: file-system folders have none
+  bool CanFlat() const;        // archives and file-system folders
   int ViewMode() const { return _viewMode; }
   void SortBy(PROPID propID);  // View > Name ... Unsorted; again: the other way
   PROPID SortPropID() const;
@@ -360,7 +362,11 @@ private:
   bool _needSaveInfo = false;
   bool _singleClick = false;
   bool _showDots = false;   // "Show .. item"
-  bool _flatMode = false;
+  bool _flatMode = false;          // of the two below, the one in use
+  bool _flatModeForArc = false;
+  bool _flatModeForDisk = false;
+  HRESULT LoadItems();
+  void RemoveItemsInFolders(CRecordVector<UInt32> &indices) const;
   bool _autoRefresh = true;
   QElapsedTimer _sinceRefresh;
   qint64 _refreshPause = 0;   // after the last automatic refresh, in ms

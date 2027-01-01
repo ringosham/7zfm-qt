@@ -20,7 +20,6 @@
 #include <unistd.h>
 
 #include <string>
-#include <unordered_map>
 #include <vector>
 
 using namespace NWindows;
@@ -42,7 +41,8 @@ static const PROPID kProps[] =
   kpidSymLink,
   kpidINode,
   kpidNumSubDirs,
-  kpidNumSubFiles
+  kpidNumSubFiles,
+  kpidPrefix  // the last one: only in the flat view
 };
 
 static HRESULT ErrnoToHRESULT(int e)
@@ -111,6 +111,10 @@ CFsFolder::~CFsFolder()
     close(_notifyFd);
 }
 
+static const uint32_t kNotifyMask =
+    IN_CREATE | IN_DELETE | IN_MOVE | IN_ATTRIB | IN_MODIFY | IN_CLOSE_WRITE
+    | IN_DELETE_SELF | IN_MOVE_SELF | IN_ONLYDIR;
+
 // Linux reports no changes made on a server by others (NFS, SMB); there, or
 // with no inotify instances left, only the folder's own time tells.
 void CFsFolder::StartNotify()
@@ -120,9 +124,7 @@ void CFsFolder::StartNotify()
   if (_notifyFd < 0)
     return;
   // the same watch again if (_path) is still the same folder
-  const int watch = inotify_add_watch(_notifyFd, _path,
-      IN_CREATE | IN_DELETE | IN_MOVE | IN_ATTRIB | IN_MODIFY | IN_CLOSE_WRITE
-      | IN_DELETE_SELF | IN_MOVE_SELF | IN_ONLYDIR);
+  const int watch = inotify_add_watch(_notifyFd, _path, kNotifyMask);
   if (_notifyWatch >= 0 && _notifyWatch != watch)
     inotify_rm_watch(_notifyFd, _notifyWatch);
   _notifyWatch = watch;
@@ -149,40 +151,59 @@ bool CFsFolder::ReadNotify()
         if (e->mask & IN_IGNORED)
           _notifyWatch = -1;
       }
+      else if (_isTree)
+        changed = true;  // in a folder below
       p += sizeof(struct inotify_event) + e->len;
     }
   }
 }
 
-Z7_COM7F_IMF(CFsFolder::LoadItems())
+struct CFsFolder::CLoad
 {
-  // the sizes of folders are calculated on request, so a refresh that nobody
-  // asked for doesn't drop them
-  std::unordered_map<std::string, CItem> stats;
-  if (_keepStats)
-    FOR_VECTOR (i, _items)
-      if (_items[i].FolderStat_Defined)
-        stats.emplace(_items[i].Name.Ptr(), _items[i]);
-  _keepStats = false;
+  std::deque<CItem> Items;
+  std::deque<CPrefix> Prefixes;
+  std::unordered_map<std::string, CItem> Stats;
+  CLoadProgress Progress;
+  unsigned NumSteps = 0;
+};
 
-  _items.Clear();
-  StartNotify();
-  ReadNotify();
-  GetDirMTime(_path, _dirMTime);
-  DIR *dir = opendir(_path);
-  _isGone = false;
-  if (!dir)
+// Automatic refresh reads the flat view's whole tree again, so only one of a
+// size that takes a moment; a watch for each of its folders also takes some of
+// the user's limited number.
+static const unsigned kNumWatchedFoldersMax = 1000;
+static const unsigned kNumWatchedItemsMax = 50000;
+
+// upstream LoadSubItems(): a folder's items, then in the flat view those of
+// each of its folders. Not what links point to, which may be a folder above.
+HRESULT CFsFolder::LoadDir(CLoad &load, int parent)
+{
+  const FString relPrefix = parent < 0 ? FString() : load.Prefixes[(unsigned)parent].Name;
+  const FString path = _path + relPrefix;
+  if (parent >= 0 && _notifyFd >= 0)
   {
-    const HRESULT res = ErrnoToHRESULT(errno);
-    // one that only can't be read hasn't changed until its time does
-    timespec t;
-    _isGone = !GetDirMTime(_path, t);
-    return res;
+    // before it is read, so that no change is missed
+    if (load.Prefixes.size() > kNumWatchedFoldersMax || load.Items.size() > kNumWatchedItemsMax)
+    {
+      close(_notifyFd);
+      _notifyFd = _notifyWatch = -1;
+    }
+    else
+      inotify_add_watch(_notifyFd, path, kNotifyMask);
   }
+  DIR *dir = opendir(path);
+  if (!dir)
+    return ErrnoToHRESULT(errno);
   const int fd = dirfd(dir);
+  const size_t firstFolder = load.Prefixes.size();
+  HRESULT res = S_OK;
   for (;;)
   {
-    errno = 0;
+    if (load.Progress && (load.NumSteps++ & 0xFF) == 0)
+    {
+      res = load.Progress(path, load.Items.size());
+      if (res != S_OK)
+        break;
+    }
     const struct dirent *de = readdir(dir);
     if (!de)
       break;
@@ -203,10 +224,11 @@ Z7_COM7F_IMF(CFsFolder::LoadItems())
       item.IsDir = (de->d_type == DT_DIR);
       item.IsLink = (de->d_type == DT_LNK);
     }
-    if (item.IsDir && !stats.empty())
+    item.Parent = parent;
+    if (item.IsDir && !load.Stats.empty())
     {
-      const auto old = stats.find(n);
-      if (old != stats.end() && old->second.INode == item.INode
+      const auto old = load.Stats.find((relPrefix + item.Name).Ptr());
+      if (old != load.Stats.end() && old->second.INode == item.INode
           && old->second.MTime.tv_sec == item.MTime.tv_sec
           && old->second.MTime.tv_nsec == item.MTime.tv_nsec)
       {
@@ -216,15 +238,89 @@ Z7_COM7F_IMF(CFsFolder::LoadItems())
         item.FolderStat_Defined = true;
       }
     }
-    _items.Add(item);
+    if (_flatMode && item.IsDir && !item.IsLink)
+    {
+      load.Prefixes.emplace_back();
+      CPrefix &prefix = load.Prefixes.back();
+      prefix.Name = relPrefix + item.Name;
+      prefix.Name.Add_Char('/');
+      prefix.UName = fs2us(prefix.Name);
+    }
+    load.Items.push_back(item);
   }
   closedir(dir);
+  RINOK(res)
+  const size_t lastFolder = load.Prefixes.size();
+  for (size_t i = firstFolder; i < lastFolder; i++)
+    // as upstream, a folder that can't be read has no items here
+    if (LoadDir(load, (int)i) == E_ABORT)
+      return E_ABORT;
   return S_OK;
+}
+
+HRESULT CFsFolder::LoadItemsWithProgress(const CLoadProgress &progress)
+{
+  CLoad load;
+  load.Progress = progress;
+  // the sizes of folders are calculated on request, so a refresh that nobody
+  // asked for doesn't drop them
+  if (_keepStats)
+    for (const CItem &item : _items)
+      if (item.FolderStat_Defined)
+        load.Stats.emplace(GetRelPath(item).Ptr(), item);
+  _keepStats = false;
+
+  // without the watches for the folders below
+  if ((_isTree || _flatMode) && _notifyFd >= 0)
+  {
+    close(_notifyFd);
+    _notifyFd = _notifyWatch = -1;
+  }
+  _isTree = _flatMode;
+  StartNotify();
+  ReadNotify();
+  GetDirMTime(_path, _dirMTime);
+  _isGone = false;
+  const HRESULT res = LoadDir(load, -1);
+  if (res == E_ABORT)
+    return res;
+  _isBigTree = _isTree
+      && (load.Prefixes.size() > kNumWatchedFoldersMax || load.Items.size() > kNumWatchedItemsMax);
+  _items.clear();
+  _prefixes.clear();
+  if (res != S_OK)
+  {
+    // one that only can't be read hasn't changed until its time does
+    timespec t;
+    _isGone = !GetDirMTime(_path, t);
+    return res;
+  }
+  _items.swap(load.Items);
+  _prefixes.swap(load.Prefixes);
+  return S_OK;
+}
+
+Z7_COM7F_IMF(CFsFolder::LoadItems())
+{
+  COM_TRY_BEGIN
+  return LoadItemsWithProgress(CLoadProgress());
+  COM_TRY_END
+}
+
+Z7_COM7F_IMF(CFsFolder::SetFlatMode(Int32 flatMode))
+{
+  _flatMode = flatMode != 0;
+  return S_OK;
+}
+
+FString CFsFolder::GetRelPath(const CItem &item) const
+{
+  return item.Parent < 0 ? item.Name : _prefixes[(unsigned)item.Parent].Name + item.Name;
 }
 
 Z7_COM7F_IMF(CFsFolder::GetNumberOfItems(UInt32 *numItems))
 {
-  *numItems = _items.Size();
+  *numItems = (UInt32)_items.size();
   return S_OK;
 }
 
@@ -242,7 +338,7 @@ Z7_COM7F_IMF(CFsFolder::GetProperty(UInt32 index, PROPID propID, PROPVARIANT *va
 {
   COM_TRY_BEGIN
   NCOM::CPropVariant prop;
-  if (index >= _items.Size())
+  if (index >= _items.size())
     return E_INVALIDARG;
   const CItem &item = _items[index];
   switch (propID)
@@ -261,11 +357,12 @@ Z7_COM7F_IMF(CFsFolder::GetProperty(UInt32 index, PROPID propID, PROPVARIANT *va
     case kpidINode: prop = item.INode; break;
     case kpidNumSubDirs: if (item.FolderStat_Defined) prop = item.NumFolders; break;
     case kpidNumSubFiles: if (item.FolderStat_Defined) prop = item.NumFiles; break;
+    case kpidPrefix: if (item.Parent >= 0) prop = _prefixes[(unsigned)item.Parent].UName; break;
     case kpidSymLink:
       if (item.IsLink)
       {
         char buf[4096];
-        const ssize_t n = readlink(_path + item.Name, buf, sizeof(buf) - 1);
+        const ssize_t n = readlink(_path + GetRelPath(item), buf, sizeof(buf) - 1);
         if (n > 0)
         {
           buf[n] = 0;
@@ -281,7 +378,7 @@ Z7_COM7F_IMF(CFsFolder::GetProperty(UInt32 index, PROPID propID, PROPVARIANT *va
 
 Z7_COM7F_IMF(CFsFolder::GetItemName(UInt32 index, const wchar_t **name, unsigned *len))
 {
-  if (index >= _items.Size())
+  if (index >= _items.size())
     return E_INVALIDARG;
   const UString &s = _items[index].UName;
   *name = s.Ptr();
@@ -289,16 +386,25 @@ Z7_COM7F_IMF(CFsFolder::GetItemName(UInt32 index, const wchar_t **name, unsigned
   return S_OK;
 }
 
-Z7_COM7F_IMF(CFsFolder::GetItemPrefix(UInt32 /* index */, const wchar_t **name, unsigned *len))
+Z7_COM7F_IMF(CFsFolder::GetItemPrefix(UInt32 index, const wchar_t **name, unsigned *len))
 {
   *name = L"";
   *len = 0;
+  if (index >= _items.size())
+    return E_INVALIDARG;
+  const int parent = _items[index].Parent;
+  if (parent >= 0)
+  {
+    const UString &s = _prefixes[(unsigned)parent].UName;
+    *name = s.Ptr();
+    *len = s.Len();
+  }
   return S_OK;
 }
 
 Z7_COM7F_IMF2(UInt64, CFsFolder::GetItemSize(UInt32 index))
 {
-  if (index >= _items.Size())
+  if (index >= _items.size())
     return 0;
   return _items[index].Size;
 }
@@ -315,12 +421,12 @@ static HRESULT MakeFolder(const FString &path, IFolderFolder **resultFolder)
 Z7_COM7F_IMF(CFsFolder::BindToFolder(UInt32 index, IFolderFolder **resultFolder))
 {
   *resultFolder = NULL;
-  if (index >= _items.Size())
+  if (index >= _items.size())
     return E_INVALIDARG;
   const CItem &item = _items[index];
   if (!item.IsDir)
     return E_INVALIDARG;
-  return MakeFolder(_path + item.Name, resultFolder);
+  return MakeFolder(_path + GetRelPath(item), resultFolder);
 }
 
 Z7_COM7F_IMF(CFsFolder::BindToFolder(const wchar_t *name, IFolderFolder **resultFolder))
@@ -355,7 +461,7 @@ Z7_COM7F_IMF(CFsFolder::BindToParentFolder(IFolderFolder **resultFolder))
 
 Z7_COM7F_IMF(CFsFolder::GetNumberOfProperties(UInt32 *numProperties))
 {
-  *numProperties = Z7_ARRAY_SIZE(kProps);
+  *numProperties = Z7_ARRAY_SIZE(kProps) - (_flatMode ? 0 : 1);
   return S_OK;
 }
 
@@ -400,6 +506,8 @@ Z7_COM7F_IMF(CFsFolder::WasChanged(Int32 *wasChanged))
   }
   else if (_isGone || t.tv_sec != _dirMTime.tv_sec || t.tv_nsec != _dirMTime.tv_nsec)
     changed = true;
+  if (_isBigTree && !_isGone)
+    changed = false;
   _keepStats = changed;
   *wasChanged = changed ? 1 : 0;
   return S_OK;
@@ -411,7 +519,7 @@ Z7_COM7F_IMF(CFsFolder::WasChanged(Int32 *wasChanged))
 Z7_COM7F_IMF(CFsFolder::CalcItemFullSize(UInt32 index, IProgress *progress))
 {
   COM_TRY_BEGIN
-  if (index >= _items.Size())
+  if (index >= _items.size())
     return S_OK;
   CItem &item = _items[index];
   if (!item.IsDir)
@@ -419,7 +527,7 @@ Z7_COM7F_IMF(CFsFolder::CalcItemFullSize(UInt32 index, IProgress *progress))
   UInt64 size = 0, numFolders = 0, numFiles = 0;
   HRESULT error = S_OK;
   std::vector<std::string> dirs;
-  dirs.push_back(std::string(_path.Ptr()) + item.Name.Ptr() + '/');
+  dirs.push_back(std::string((_path + GetRelPath(item)).Ptr()) + '/');
   unsigned num = 0;
   while (!dirs.empty())
   {

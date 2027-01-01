@@ -72,7 +72,7 @@ static QString FormatReducedName(UInt32 id, const UString &name)
 void MainWindow::Add7ZipMenu(QMenu &menu, Panel *panel, CMenuCommands &commands)
 {
   UStringVector paths;
-  panel->GetSelectedFsPaths(paths);
+  panel->GetSelectedFsPaths(paths, true);
   if (paths.IsEmpty())
     return;
   NWindows::NFile::NFind::CFileInfo fi0;

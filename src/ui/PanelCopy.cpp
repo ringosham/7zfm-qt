@@ -483,6 +483,7 @@ void Panel::CopyToPanel(Panel &destPanel, bool move, bool copyToSame)
   CRecordVector<UInt32> indices;
   UString destPath;
   bool useDestPanel = false;
+  const bool useFullItemPaths = IsFSFolder(); // maybe we need flat also here ??
 
   {
     if (copyToSame)
@@ -491,13 +492,15 @@ void Panel::CopyToPanel(Panel &destPanel, bool move, bool copyToSame)
       if (focusedItem < 0)
         return;
       indices.Add((UInt32)focusedItem);
-      destPath = GetItemName((unsigned)focusedItem);
+      // in its own folder, which in the flat view is one below
+      destPath = useFullItemPaths ? GetItemRelPath((unsigned)focusedItem) : GetItemName((unsigned)focusedItem);
     }
     else
     {
       Get_ItemIndices_OperSmart(indices);
       if (indices.Size() == 0)
         return;
+      RemoveItemsInFolders(indices);
       destPath = destPanel.GetFsPath();
       if (!twoPanels)
         Reduce_Path_To_RealFileSystemPath(destPath);
@@ -506,8 +509,6 @@ void Panel::CopyToPanel(Panel &destPanel, bool move, bool copyToSame)
 
   UStringVector copyFolders;
   ReadCopyHistory(copyFolders);
-
-  const bool useFullItemPaths = IsFSFolder(); // maybe we need flat also here ??
 
   {
     CCopyDialogQt copyDialog;
@@ -798,7 +799,7 @@ void Panel::GetFilePaths(const CRecordVector<UInt32> &indices, UStringVector &pa
   }
 }
 
-void Panel::GetSelectedFsPaths(UStringVector &paths) const
+void Panel::GetSelectedFsPaths(UStringVector &paths, bool outermost) const
 {
   paths.Clear();
   if (!IsFSFolder())
@@ -810,6 +811,8 @@ void Panel::GetSelectedFsPaths(UStringVector &paths) const
   for (const QModelIndex &i : rows)
     if (!_model->IsParentRow(i.row()))
       indices.Add(_model->RealIndex(i.row()));
+  if (outermost)
+    RemoveItemsInFolders(indices);
   GetFilePaths(indices, paths, true);
 }
 
@@ -860,6 +863,7 @@ void Panel::AddToArchive()
     MessageBox_Error(LangString(IDS_SELECT_FILES));
     return;
   }
+  RemoveItemsInFolders(indices);
   const UString destCurDirPrefix = GetFsPath();
   UStringVector names;
   GetFilePaths(indices, names, true);

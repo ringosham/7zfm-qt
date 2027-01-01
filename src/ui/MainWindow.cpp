@@ -180,8 +180,8 @@ void MainWindow::SyncViewChecks()
   UpdateFlatAction();
 }
 
-// The panel keeps the mode for its next archive while it shows a
-// file-system folder, which has no flat view.
+// The panel has one mode for archives and one for file-system folders; the
+// list of drives has no flat view.
 void MainWindow::UpdateFlatAction()
 {
   _flatAction->setChecked(GetPanel()->FlatMode());
@@ -374,8 +374,13 @@ bool MainWindow::GetDiffPaths(QStringList &paths) const
     return false;
   UStringVector otherNames;
   other->GetSelectedFsPaths(otherNames);
+  // the same path from the folder shown, but one that isn't flat has only its
+  // own items
+  unsigned start = GetPanel()->GetFsPathPublic().Len();
+  if (GetPanel()->FlatMode() && !other->FlatMode())
+    start = (unsigned)(names[0].ReverseFind_PathSepar() + 1);
   paths << ToQ(names[0]) << ToQ(otherNames.Size() == 1 ? otherNames[0] :
-      other->GetFsPathPublic() + names[0].Ptr(GetPanel()->GetFsPathPublic().Len()));
+      other->GetFsPathPublic() + names[0].Ptr(start));
   return true;
 }
 

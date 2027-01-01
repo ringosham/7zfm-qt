@@ -27,10 +27,12 @@ if(BUILD_GUI)
   find_package(Qt6 6.5 REQUIRED COMPONENTS DBus)
   add_executable(fake_kiofuse fake_kiofuse.cpp)
   target_link_libraries(fake_kiofuse PRIVATE Qt6::DBus)
+  add_library(slow_opendir MODULE slow_opendir.c)
+  target_link_libraries(slow_opendir PRIVATE ${CMAKE_DL_LIBS})
   # the parts of run_gui.sh, which ctest -j runs side by side
-  foreach(part open edit drag select menu auto list tools)
+  foreach(part open edit drag select menu auto list flat tools)
     add_test(NAME gui_${part}
-      COMMAND env SEVENZZ=$<TARGET_FILE:7zz> FAKE_KIOFUSE=$<TARGET_FILE:fake_kiofuse> ${CMAKE_CURRENT_SOURCE_DIR}/run_gui.sh $<TARGET_FILE:7zfm-qt>
+      COMMAND env SEVENZZ=$<TARGET_FILE:7zz> FAKE_KIOFUSE=$<TARGET_FILE:fake_kiofuse> SLOW_OPENDIR=$<TARGET_FILE:slow_opendir> ${CMAKE_CURRENT_SOURCE_DIR}/run_gui.sh $<TARGET_FILE:7zfm-qt>
               ${CMAKE_BINARY_DIR}/fixtures ${PROJECT_SOURCE_DIR} ${CMAKE_BINARY_DIR}/gui-test/${part} ${part})
     set_tests_properties(gui_${part} PROPERTIES FIXTURES_REQUIRED images)
   endforeach()

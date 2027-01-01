@@ -522,7 +522,7 @@ check cmp -s "$WORK/enc/content/docs/random.bin" "$FX/content/docs/random.bin"
 fi  # edit
 
 # what the parts about the list have in common
-if part select || part menu || part auto || part list; then
+if part select || part menu || part auto || part list || part flat; then
 # What a command works on when nothing is selected (upstream's
 # Get_ItemIndices_Operated / _OperSmart). A folder opens with its first item
 # focused only, which is not a selection.
@@ -661,19 +661,6 @@ check grep -qxF 'Show ".." item' "$Q/dead.png.txt"
 check dead --keys "Tab,Space,Return,@wait" --screenshot "$Q/dead2.png"
 check grep -q 'ShowDots=1' "$Q/cfg-dead/7zfm-qt/7zfm-qt.conf"
 check grep -q 'AlternativeSelection=1' "$Q/cfg-dead/7zfm-qt/7zfm-qt.conf"
-DESC="GUI: Flat View is disabled in a folder, and works again in an archive"
-check sel "$Q/in/" --keys "Alt+V" --screenshot "$Q/flat-off.png"
-check grep -qE '^&?Flat View \(disabled\)$' "$Q/flat-off.png.txt"
-check env XDG_CONFIG_HOME="$Q/cfg-two" timeout 60 "$APP" "$Q/flat.zip" --keys "Alt+V" --screenshot "$Q/flat-two1.png"
-check grep -qE '^&?Flat View$' "$Q/flat-two1.png.txt"
-check env XDG_CONFIG_HOME="$Q/cfg-two" timeout 60 "$APP" "$Q/flat.zip" --keys "Tab,Alt+V" --screenshot "$Q/flat-two2.png"
-check grep -qE '^&?Flat View \(disabled\)$' "$Q/flat-two2.png.txt"
-cp "$Q/flat.zip" "$Q/in/"
-check sel "$Q/in/" --select flat.zip --keys "Return,@wait,Alt+V" --screenshot "$Q/flat-on.png"
-check grep -qE '^&?Flat View$' "$Q/flat-on.png.txt"
-check sel "$Q/in/flat.zip" --action up --keys "@wait,Alt+V" --screenshot "$Q/flat-up.png"
-check grep -qE '^&?Flat View \(disabled\)$' "$Q/flat-up.png.txt"
-rm -f "$Q/in/flat.zip"
 DESC="7zG: Create SFX is disabled without a 7z.sfx next to the program"
 check run --keys @wait --screenshot "$Q/sfx0.png" a -ad "$Q/sfx0.7z" "$Q/in/f1.txt"
 check grep -qE '^Create SF&X archive \(disabled\)$' "$Q/sfx0.png.txt"
@@ -1086,6 +1073,156 @@ check run rn "$Q/rn.zip" f1.txt new.txt
 check sh -c "'$SEVENZZ' e -so '$Q/rn.zip' new.txt 2>/dev/null | grep -qx 'file 1'"
 
 fi  # list
+
+if part flat; then
+# the flat view of a file-system folder (CFsFolder::LoadDir)
+# tree <name>: a new folder $F with folders in it. $F/a/up is a link to $F.
+tree() {
+  F="$Q/$1"; mkdir -p "$F/a/deep/er" "$F/b"; echo top > "$F/top.txt"; echo AAA > "$F/a/x.txt"; echo BBB > "$F/b/x.txt"
+  echo deep > "$F/a/deep/er/z.txt"; cp "$Q/flat.zip" "$F/b/"; [ "${2:-}" = nolink ] || ln -s .. "$F/a/up"
+}
+inflat() { n=$1; shift; rm -f "$L" "$Q/fl-$n.png.txt"; sel "$F/" --action flat --screenshot "$Q/fl-$n.png" --keys "@wait,$@"; }
+# the list as "folder/name", selected ones with a '*'
+paths() { sed 1d "$L" | awk -F '\t' '{ s = sub(/^[*]/, "", $1) ? "*" : ""; print s $2 $1 }' | LC_ALL=C sort | xargs; }
+DESC="GUI: Flat View lists all that is below a folder, with its path, and doesn't follow links"
+tree flat-list
+check inflat list "@list:$L"
+check test "$(paths)" = "a a/deep a/deep/er a/deep/er/z.txt a/up a/x.txt b b/flat.zip b/x.txt top.txt"
+DESC="GUI: it is in the View menu, and turns off again"
+check inflat menu "Alt+V"
+check grep -qE '^&?Flat View \(checked\)$' "$Q/fl-menu.png.txt"
+check sel "$F/" --keys "Alt+V" --screenshot "$Q/fl-off.png"
+check grep -qE '^&?Flat View$' "$Q/fl-off.png.txt"
+check inflat off "@select:b/x.txt,Alt+V,Down,Down,Down,Down,Down,Down,Down,Down,Down,Return,@wait,@wait,@list:$L"
+check test "$(listed)" = "a b top.txt"
+DESC="GUI: the list of drives has none"
+check sel / --action up --keys "@wait,Alt+V" --screenshot "$Q/fl-root.png"
+check grep -qE '^&?Flat View \(disabled\)$' "$Q/fl-root.png.txt"
+DESC="GUI: archives and folders have a flat view each, and Up from an archive goes back to the folder's"
+check inflat arc "@select:b/flat.zip,Return,@wait,@list:$Q/fl-arc.txt,@action:up,@wait,@wait,@list:$L"
+check test "$(sed 1d "$Q/fl-arc.txt" | cut -f1 | xargs)" = "a b"
+check sh -c "grep -q '^[*]flat.zip	b/' '$L'"
+check sel "$F/b/flat.zip" --action flat --keys "@wait,@list:$Q/fl-arc.txt,@action:up,@wait,@list:$L" --screenshot "$Q/fl-arc2.png"
+check test "$(sed 1d "$Q/fl-arc.txt" | cut -f1 | xargs)" = "a b x.txt x.txt"
+check test "$(listed)" = "flat.zip x.txt"
+DESC="GUI: a folder opened from it is flat too"
+check inflat enter "@select:a/deep,Return,@wait,@wait,@list:$L"
+check test "$(paths)" = "er er/z.txt"
+if [ "$(id -u)" != 0 ]; then
+  DESC="GUI: in the flat view, a folder that can't be read is listed, and so is the rest"
+  tree flat-locked; chmod 000 "$F/a/deep"
+  check inflat locked "@list:$L"
+  chmod 755 "$F/a/deep"
+  check test "$(paths)" = "a a/deep a/up a/x.txt b b/flat.zip b/x.txt top.txt"
+fi
+
+DESC="GUI: in the flat view, copying everything copies each file once, in its folder"
+tree flat-copy; mkdir "$Q/flat-out1"
+check inflat copy "Ctrl+A,F5,Ctrl+A,@type:$Q/flat-out1/,Return,@wait,@wait"
+check test ! -e "$Q/fl-copy.png.txt"
+check diff -r --no-dereference "$F" "$Q/flat-out1"
+DESC="GUI: a file is copied without the folders above it, and one of the same name is asked about"
+mkdir "$Q/flat-out2"
+check inflat copy2 "@select:b/x.txt,F5,Ctrl+A,@type:$Q/flat-out2/,Return,@wait,@wait"
+check grep -qx BBB "$Q/flat-out2/x.txt"
+check inflat copy3 "@select:a/x.txt,F5,Ctrl+A,@type:$Q/flat-out2/,Return,@wait,@wait"
+check grep -q "already contains" "$Q/fl-copy3.png.txt"
+DESC="GUI: in the flat view, moving everything moves each file once"
+tree flat-move; cp -a "$F" "$Q/flat-ref"; mkdir "$Q/flat-out3"
+check inflat move "Ctrl+A,F6,Ctrl+A,@type:$Q/flat-out3/,Return,@wait,@wait"
+check test ! -e "$Q/fl-move.png.txt" -a -z "$(ls -A "$F")"
+check diff -r --no-dereference "$Q/flat-ref" "$Q/flat-out3"
+DESC="GUI: in the flat view, a drag has each file once"
+mkdir "$Q/flat-drag"
+check sel "$Q/flat-copy/" --action flat --keys "@wait,Ctrl+A,@action:dnduri:$Q/flat-drag" --screenshot "$Q/fl-drag.png"
+check test "$(sed 's|.*/||' "$Q/flat-drag/urls.txt" | sort | xargs)" = "a b top.txt"
+DESC="GUI: in the flat view, a checksum takes each file once"
+tree flat-crc nolink
+check inflat crc "Ctrl+A,@action:hash:CRC32,@wait,@wait"
+check grep -qx "Files: 5" "$Q/fl-crc.png.txt"
+check inflat crc2 "@select:b/x.txt,@action:hash:CRC32,@wait,@wait"
+check grep -qx "Name: b/x.txt" "$Q/fl-crc2.png.txt"
+DESC="GUI: in the flat view, Add stores each file once"
+check inflat add "Ctrl+A,@action:add,Return,@wait,@wait"
+check test "$("$SEVENZZ" l -ba -slt "$F/flat-crc.7z" | sed -n 's/^Path = //p' | LC_ALL=C sort | xargs)" = "a a/deep a/deep/er a/deep/er/z.txt a/x.txt b b/flat.zip b/x.txt top.txt"
+
+DESC="GUI: and so does Add in the 7-Zip menu"
+tree flat-menu nolink
+check inflat menuadd "Ctrl+A,@rclick:top.txt,Down,Return,Down,Return,@wait,@wait"
+check test ! -e "$Q/fl-menuadd.png.txt"
+check test "$("$SEVENZZ" l -ba -slt "$F/flat-menu.7z" | sed -n 's/^Path = //p' | LC_ALL=C sort | xargs)" = "a a/deep a/deep/er a/deep/er/z.txt a/x.txt b b/flat.zip b/x.txt top.txt"
+
+DESC="GUI: in the flat view, Delete takes the item chosen of two with the same name"
+tree flat-del
+check inflat del "@select:a/x.txt,Delete,@wait,@wait"
+check test ! -e "$F/a/x.txt" -a -e "$F/b/x.txt" -a ! -e "$Q/fl-del.png.txt"
+DESC="GUI: in the flat view, a folder and what is in it are deleted together, without an error"
+check inflat del2 "Ctrl+A,Delete,@wait,@wait"
+check test -z "$(ls -A "$F")" -a ! -e "$Q/fl-del2.png.txt"
+tree flat-del
+check inflat del3 "Ctrl+A,Shift+Delete,@wait,Alt+Y,@wait,@wait"
+check test -z "$(ls -A "$F")" -a ! -e "$Q/fl-del3.png.txt"
+check test -e "$Q/flat-list/top.txt"  # not through the link
+DESC="GUI: in the flat view, a renamed item stays in its folder, and selected"
+tree flat-ren
+check inflat ren "@select:b/x.txt,@action:rename:y.txt,@wait,@wait,@list:$L"
+check test "$(cat "$F/b/y.txt")" = BBB -a ! -e "$F/b/x.txt"
+check test "$(paths | xargs -n1 | grep '^[*]')" = "*b/y.txt"
+DESC="GUI: in the flat view, Shift+F5 copies next to the item"
+check inflat same "@select:b/y.txt,Shift+F5,Ctrl+A,Right,Backspace,Backspace,Backspace,Backspace,@type:2.txt,Return,@wait,@wait"
+check grep -qx BBB "$F/b/y2.txt"
+DESC="GUI: in the flat view, Split and Combine work in the file's folder"
+echo "twelve bytes" > "$F/a/big"; cp "$F/a/big" "$Q/flat-big"
+check inflat split "@select:a/big,@action:split,Tab,Tab,Ctrl+A,@type:5,Return,@wait,@wait"
+check test "$(cd "$F" && echo a/big.* big.*)" = "a/big.001 a/big.002 a/big.003 big.*"
+rm "$F/a/big"
+check inflat comb "@select:a/big.001,@action:combine,Return,@wait,@wait"
+check cmp -s "$Q/flat-big" "$F/a/big"
+DESC="GUI: in the flat view, F3 shows the size of a folder below"
+check inflat size "@select:a/deep,F3,@wait,@wait,@list:$L"
+check grep -q "^[*]deep	a/	5	" "$L"
+
+DESC="GUI: in the flat view, changes in the folders below show up, also in new ones"
+tree flat-auto
+check inflat auto "@select:b/x.txt,@sh:echo 1 > '$F/a/deep/er/new',@sleep:2500,@sh:mkdir '$F/b/nd',@sleep:2500,@sh:echo 1 > '$F/b/nd/in',@sleep:2500,@list:$L"
+check test "$(paths)" = "*b/x.txt a a/deep a/deep/er a/deep/er/new a/deep/er/z.txt a/up a/x.txt b b/flat.zip b/nd b/nd/in top.txt"
+DESC="GUI: but not in a tree with many folders, until Refresh"
+F="$Q/flat-many"; mkdir -p "$F"; (cd "$F" && seq 1 1100 | xargs mkdir)
+check inflat many "@sh:echo 1 > '$F/7/new',@sleep:2500,@list:$Q/fl-many.txt,Ctrl+R,@wait,@wait,@list:$L"
+check sh -c "! grep -q '^[*]*new	' '$Q/fl-many.txt' && grep -q '^[*]*new	7/' '$L'"
+if [ -n "${SLOW_OPENDIR:-}" ]; then
+  slow() { rm -f "$L" "$Q/fl-slow.png.txt"; check env LD_PRELOAD="$SLOW_OPENDIR" timeout 60 "$APP" "$F/" --action flat --keys "@sleep:1200,$1" --screenshot "$Q/fl-slow.png" 2>/dev/null; }
+  DESC="GUI: a scan that takes long shows its progress"
+  F="$Q/slow-tree"; mkdir -p "$F"; (cd "$F" && seq 1 300 | xargs mkdir && echo 1 > 300/last)
+  slow "@sleep:100"
+  check grep -q "^Scanning" "$Q/fl-slow.png.txt"
+  DESC="GUI: and can be stopped, which turns the flat view off"
+  slow "Escape,@sleep:300,Alt+Y,@wait,@wait,@list:$L,Alt+V"
+  check test "$(wc -l < "$L")" = 301
+  check grep -qE '^&?Flat View$' "$Q/fl-slow.png.txt"
+  DESC="GUI: or goes on"
+  slow "Escape,@sleep:300,Alt+N,@sleep:7000,@wait,@list:$L"
+  check grep -q "^[*]*last	300/" "$L"
+fi
+
+DESC="GUI: two panels: Diff from a flat view takes the file of the same name in one that isn't"
+mkdir -p "$Q/fl-cfg/7zfm-qt" "$Q/fl-other"; printf '#!/bin/sh\nprintf "%%s\\n" "$@" > "%s"\n' "$Q/fl-diff.txt" > "$Q/fl-differ"; chmod +x "$Q/fl-differ"
+printf '[MainWindow]\nNumPanels=2\n\n[Software]\n7-Zip\\FM\\PanelPath1=%s\n7-Zip\\FM\\Diff=%s\n' "$Q/fl-other/" "$Q/fl-differ" > "$Q/fl-cfg/7zfm-qt/7zfm-qt.conf"
+echo 2 > "$Q/fl-other/x.txt"
+tree flat-diff
+cp -r "$Q/fl-cfg" "$Q/fl-cfg2"
+check env XDG_CONFIG_HOME="$Q/fl-cfg" timeout 60 "$APP" "$F/" --action flat --keys "@wait,@select:b/x.txt,Alt+F,F,@wait" --screenshot "$Q/fl-diff.png"
+check test "$(cat "$Q/fl-diff.txt")" = "$(printf '%s\n' "$F/b/x.txt" "$Q/fl-other/x.txt")"
+DESC="GUI: two panels: each has its own flat view"
+cp -r "$Q/fl-cfg2" "$Q/fl-cfg3"
+check env XDG_CONFIG_HOME="$Q/fl-cfg3" timeout 60 "$APP" "$F/" --action flat --keys "@wait,Tab,Alt+V" --screenshot "$Q/fl-two.png"
+check grep -qE '^&?Flat View$' "$Q/fl-two.png.txt"
+check env XDG_CONFIG_HOME="$Q/fl-cfg3" timeout 60 "$APP" "$F/" --action flat --keys "@wait,Tab,Tab,Alt+V" --screenshot "$Q/fl-two.png"
+check grep -qE '^&?Flat View \(checked\)$' "$Q/fl-two.png.txt"
+DESC="GUI: two panels: Diff takes the file of the same path if the other is flat too"
+check env XDG_CONFIG_HOME="$Q/fl-cfg2" timeout 60 "$APP" "$F/" --action flat --keys "@wait,@select:b/x.txt,Tab,@action:flat,@wait,Tab,Alt+F,F,@wait" --screenshot "$Q/fl-diff.png"
+check test "$(cat "$Q/fl-diff.txt")" = "$(printf '%s\n' "$F/b/x.txt" "$Q/fl-other/b/x.txt")"
+fi  # flat
 
 if part tools; then
 # ---- RAR (test4.rar is a generated store-only RAR4; the rest need 'rar') ----

@@ -33,6 +33,11 @@ HRESULT FolderOp_CopyFromFile(IFolderOperations *ops, UInt32 index, const UStrin
 HRESULT FolderOp_CalcFullSize(IFolderCalcItemFullSize *calc, const CRecordVector<UInt32> &indices,
     const UStringVector &names);
 
+// IFolderFolder::LoadItems() of a file-system folder's flat view, which can be
+// a big tree. E_ABORT: stopped, and the folder still has the items it had.
+namespace NFsFolder { class CFsFolder; }
+HRESULT FolderOp_LoadItems(NFsFolder::CFsFolder *folder);
+
 // upstream CComboDialog; returns false on Cancel
 bool RunComboDialog(const UString &title, const UString &staticText, UString &value,
     const UStringVector *history = NULL);

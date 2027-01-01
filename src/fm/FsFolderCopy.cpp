@@ -345,10 +345,14 @@ Z7_COM7F_IMF(CFsFolder::CreateFile(const wchar_t *name, IProgress * /* progress 
 
 Z7_COM7F_IMF(CFsFolder::Rename(UInt32 index, const wchar_t *newName, IProgress * /* progress */))
 {
-  if (index >= _items.Size())
+  if (index >= _items.size())
     return E_INVALIDARG;
-  const FString src = _path + _items[index].Name;
-  const FString dest = _path + us2fs(newName);
+  const CItem &item = _items[index];
+  const FString src = _path + GetRelPath(item);
+  FString dest = _path;
+  if (item.Parent >= 0)
+    dest += _prefixes[(unsigned)item.Parent].Name;
+  dest += us2fs(newName);
   struct stat st;
   if (lstat(dest, &st) == 0 && dest != src)
     return HRESULT_FROM_WIN32(EEXIST);
@@ -362,9 +366,9 @@ Z7_COM7F_IMF(CFsFolder::Delete(const UInt32 *indices, UInt32 numItems, IProgress
   RINOK(progress ? progress->SetTotal(numItems) : S_OK)
   for (UInt32 i = 0; i < numItems; i++)
   {
-    if (indices[i] >= _items.Size())
+    if (indices[i] >= _items.size())
       return E_INVALIDARG;
-    RINOK(RemoveTree(_path + _items[indices[i]].Name))
+    RINOK(RemoveTree(_path + GetRelPath(_items[indices[i]])))
     if (progress)
     {
       const UInt64 done = i + 1;
@@ -383,9 +387,9 @@ Z7_COM7F_IMF(CFsFolder::CopyTo(Int32 moveMode, const UInt32 *indices, UInt32 num
   UStringVector paths;
   for (UInt32 i = 0; i < numItems; i++)
   {
-    if (indices[i] >= _items.Size())
+    if (indices[i] >= _items.size())
       return E_INVALIDARG;
-    paths.Add(fs2us(_path + _items[indices[i]].Name));
+    paths.Add(fs2us(_path + GetRelPath(_items[indices[i]])));
   }
   FString dest = us2fs(path);
   // single item and a destination that is not a folder: copy to that name

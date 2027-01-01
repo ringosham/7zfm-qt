@@ -14,10 +14,16 @@
 #include <sys/types.h>
 #include <time.h>
 
+#include <deque>
+#include <functional>
+#include <string>
+#include <unordered_map>
+
 namespace NFsFolder {
 
 struct CItem
 {
+  int Parent = -1;  // in (_prefixes), for the flat view
   FString Name;
   UString UName;
   UInt64 Size;
@@ -40,6 +46,18 @@ struct CItem
   UInt64 NumFiles = 0;
 };
 
+// a folder below this one, in the flat view: its path from here, with the
+// trailing '/'
+struct CPrefix
+{
+  FString Name;
+  UString UName;
+};
+
+// gets the folder being read and the number of items so far; what it returns,
+// if not S_OK, ends LoadItems()
+typedef std::function<HRESULT(const FString &path, UInt64 numItems)> CLoadProgress;
+
 class CFsFolder Z7_final:
   public IFolderFolder,
   public IFolderGetItemName,
@@ -47,18 +65,22 @@ class CFsFolder Z7_final:
   public IFolderWasChanged,
   public IFolderOperations,
   public IFolderCalcItemFullSize,
+  public IFolderSetFlatMode,
   public CMyUnknownImp
 {
-  Z7_COM_UNKNOWN_IMP_6(IFolderFolder, IFolderGetItemName, IFolderClone, IFolderWasChanged, IFolderOperations, IFolderCalcItemFullSize)
+  Z7_COM_UNKNOWN_IMP_7(IFolderFolder, IFolderGetItemName, IFolderClone, IFolderWasChanged, IFolderOperations, IFolderCalcItemFullSize, IFolderSetFlatMode)
   Z7_IFACE_COM7_IMP(IFolderFolder)
   Z7_IFACE_COM7_IMP(IFolderGetItemName)
   Z7_IFACE_COM7_IMP(IFolderClone)
   Z7_IFACE_COM7_IMP(IFolderWasChanged)
   Z7_IFACE_COM7_IMP(IFolderOperations)
   Z7_IFACE_COM7_IMP(IFolderCalcItemFullSize)
+  Z7_IFACE_COM7_IMP(IFolderSetFlatMode)
 
   FString _path;          // with trailing '/'
-  CObjectVector<CItem> _items;
+  std::deque<CItem> _items;
+  std::deque<CPrefix> _prefixes;
+  bool _flatMode = false;
   timespec _dirMTime;
 
   // upstream's _findChangeNotification: an inotify instance for this folder,
@@ -67,14 +89,23 @@ class CFsFolder Z7_final:
   int _notifyWatch = -1;
   bool _isGone = false;      // the last LoadItems() or WasChanged() didn't find it
   bool _keepStats = false;   // the next LoadItems() is for a WasChanged()
+  // of the flat view's items; with too many, its changes aren't looked for
+  bool _isTree = false;
+  bool _isBigTree = false;
   void StartNotify();
   bool ReadNotify();
+  struct CLoad;
+  HRESULT LoadDir(CLoad &load, int parent);
+  FString GetRelPath(const CItem &item) const;
 public:
   ~CFsFolder();
   // path: absolute directory path; a trailing '/' is added if missing.
   HRESULT Init(const FString &path);
   const FString &GetPath() const { return _path; }
   const CItem &GetItem(UInt32 index) const { return _items[index]; }
+  bool IsFlat() const { return _flatMode; }
+  // LoadItems(), for a thread. If it is stopped, the items stay as they were.
+  HRESULT LoadItemsWithProgress(const CLoadProgress &progress);
 };
 
 bool FillItem(int dirFd, const char *name, CItem &item);
