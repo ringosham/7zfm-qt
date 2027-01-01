@@ -854,6 +854,32 @@ DESC="GUI: when the folder is deleted, the one above it opens"
 check sel "$Q/auto8/typed/" --keys "@sleep:1200,@sh:rm -r '$Q/auto8/typed',@sleep:2500,@list:$L" --screenshot "$Q/auto9.png"
 check test "$(listed)" = new.txt; check test ! -e "$Q/auto9.png.txt"
 
+# F3 on folders (upstream CFSFolder::CalcItemFullSize)
+DESC="GUI: F3 shows a folder's size, files and folders"
+F="$Q/size"; mkdir -p "$F/big/sub/deep" "$F/other" "$F/out"
+head -c 1000 /dev/zero > "$F/big/a"; head -c 200 /dev/zero > "$F/big/sub/b"; head -c 34 /dev/zero > "$F/big/sub/deep/c"
+head -c 5000 /dev/zero > "$F/out/x"; ln -s ../out "$F/big/link"; head -c 7 /dev/zero > "$F/other/d"
+size() { awk -F '\t' -v n="$1" 'NR == 1 { for (i = 1; i <= NF; i++) { if ($i == "Size") s = i; if ($i == "Folders") d = i; if ($i == "Files") f = i } }
+  $1 == n { print $s "/" $d "/" $f }' "$L"; }
+check sel "$F/" --select big --keys "F3,@wait,@list:$L" --screenshot "$Q/size.png"
+check test "$(size '*big')" = "1 240/2/4"   # the link counts as itself, 6 bytes
+check test "$(size other)" = "//"
+DESC="GUI: F3 takes every selected folder, and the sizes stay after an automatic refresh"
+check sel "$F/" --keys "Ctrl+A,F3,@wait,@sh:echo 1 > '$F/new.txt',@sleep:2500,@list:$L" --screenshot "$Q/size2.png"
+check test "$(size '*big') $(size '*other') $(size '*out')" = "1 240/2/4 7/0/1 5 000/0/1"
+check grep -q '^new.txt' "$L"
+check sel "$F/" --keys "Ctrl+A,F3,@wait,Ctrl+R,@list:$L" --screenshot "$Q/size3.png"
+check test "$(size '*big')" = "//"
+DESC="GUI: F3 says which folder can't be read, and counts the rest"
+if [ "$(id -u)" != 0 ]; then
+  chmod 0 "$F/big/sub/deep"
+  check sel "$F/" --select big --keys "F3,@wait" --screenshot "$Q/size4.png"
+  check grep -qF "$F/big" "$Q/size4.png.txt"; check grep -q "Permission denied" "$Q/size4.png.txt"
+  check sel "$F/" --select big --keys "F3,@wait,Escape,@wait,@list:$L" --screenshot "$Q/size5.png"
+  check test "$(size '*big')" = "1 206/2/3"
+  chmod 755 "$F/big/sub/deep"
+fi
+
 DESC="7zG: rn renames an item"
 cp "$Q/good.zip" "$Q/rn.zip"
 check run rn "$Q/rn.zip" f1.txt new.txt

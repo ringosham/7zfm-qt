@@ -33,6 +33,11 @@ struct CItem
   bool BirthTime_Defined;
   bool IsDir;       // follows symlinks, so links to dirs can be entered
   bool IsLink;
+  // upstream CDirItem's, set by CalcItemFullSize(); (Size) is then the
+  // size of the files in the folder
+  bool FolderStat_Defined = false;
+  UInt64 NumFolders = 0;
+  UInt64 NumFiles = 0;
 };
 
 class CFsFolder Z7_final:
@@ -41,14 +46,16 @@ class CFsFolder Z7_final:
   public IFolderClone,
   public IFolderWasChanged,
   public IFolderOperations,
+  public IFolderCalcItemFullSize,
   public CMyUnknownImp
 {
-  Z7_COM_UNKNOWN_IMP_5(IFolderFolder, IFolderGetItemName, IFolderClone, IFolderWasChanged, IFolderOperations)
+  Z7_COM_UNKNOWN_IMP_6(IFolderFolder, IFolderGetItemName, IFolderClone, IFolderWasChanged, IFolderOperations, IFolderCalcItemFullSize)
   Z7_IFACE_COM7_IMP(IFolderFolder)
   Z7_IFACE_COM7_IMP(IFolderGetItemName)
   Z7_IFACE_COM7_IMP(IFolderClone)
   Z7_IFACE_COM7_IMP(IFolderWasChanged)
   Z7_IFACE_COM7_IMP(IFolderOperations)
+  Z7_IFACE_COM7_IMP(IFolderCalcItemFullSize)
 
   FString _path;          // with trailing '/'
   CObjectVector<CItem> _items;
@@ -59,6 +66,7 @@ class CFsFolder Z7_final:
   int _notifyFd = -1;
   int _notifyWatch = -1;
   bool _isGone = false;      // the last LoadItems() or WasChanged() didn't find it
+  bool _keepStats = false;   // the next LoadItems() is for a WasChanged()
   void StartNotify();
   bool ReadNotify();
 public:

@@ -1198,6 +1198,34 @@ void Panel::OpenFocusedItemOutside()
 
 void Panel::EditItem(bool useEditor)
 {
+  if (!useEditor)
+  {
+    // folders: their size
+    CMyComPtr<IFolderCalcItemFullSize> calc;
+    if (_folder)
+      _folder.QueryInterface(IID_IFolderCalcItemFullSize, &calc);
+    if (calc)
+    {
+      CRecordVector<UInt32> selected, indices;
+      UStringVector names;
+      Get_ItemIndices_OperatedOrFocused(selected);
+      FOR_VECTOR (i, selected)
+        if (IsItem_Folder(selected[i]))
+        {
+          indices.Add(selected[i]);
+          names.Add(GetFsPath() + GetItemRelPath(selected[i]));
+        }
+      if (!indices.IsEmpty())
+      {
+        const HRESULT res = FolderOp_CalcFullSize(calc, indices, names);
+        if (res != S_OK && res != E_ABORT)
+          MessageBox_Error_HRESULT(res);
+        _model->UpdateCells();
+        emit StatusChanged();
+        return;
+      }
+    }
+  }
   const int focused = FocusedRealIndex();
   if (focused < 0 || IsItem_Folder((unsigned)focused))
     return;

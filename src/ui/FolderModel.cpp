@@ -42,6 +42,13 @@ void FolderModel::Clear()
   endResetModel();
 }
 
+void FolderModel::UpdateCells()
+{
+  _cache.clear();
+  if (!_rows.isEmpty() && !_columns.isEmpty())
+    emit dataChanged(index(0, 0), index(_rows.size() - 1, _columns.size() - 1));
+}
+
 void FolderModel::LoadColumns()
 {
   _columns.clear();

@@ -19,6 +19,10 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include <string>
+#include <unordered_map>
+#include <vector>
+
 using namespace NWindows;
 
 namespace NFsFolder {
@@ -36,7 +40,9 @@ static const PROPID kProps[] =
   kpidGroup,
   kpidLinks,
   kpidSymLink,
-  kpidINode
+  kpidINode,
+  kpidNumSubDirs,
+  kpidNumSubFiles
 };
 
 static HRESULT ErrnoToHRESULT(int e)
@@ -150,6 +156,15 @@ bool CFsFolder::ReadNotify()
 
 Z7_COM7F_IMF(CFsFolder::LoadItems())
 {
+  // the sizes of folders are calculated on request, so a refresh that nobody
+  // asked for doesn't drop them
+  std::unordered_map<std::string, CItem> stats;
+  if (_keepStats)
+    FOR_VECTOR (i, _items)
+      if (_items[i].FolderStat_Defined)
+        stats.emplace(_items[i].Name.Ptr(), _items[i]);
+  _keepStats = false;
+
   _items.Clear();
   StartNotify();
   ReadNotify();
@@ -188,6 +203,19 @@ Z7_COM7F_IMF(CFsFolder::LoadItems())
       item.IsDir = (de->d_type == DT_DIR);
       item.IsLink = (de->d_type == DT_LNK);
     }
+    if (item.IsDir && !stats.empty())
+    {
+      const auto old = stats.find(n);
+      if (old != stats.end() && old->second.INode == item.INode
+          && old->second.MTime.tv_sec == item.MTime.tv_sec
+          && old->second.MTime.tv_nsec == item.MTime.tv_nsec)
+      {
+        item.Size = old->second.Size;
+        item.NumFolders = old->second.NumFolders;
+        item.NumFiles = old->second.NumFiles;
+        item.FolderStat_Defined = true;
+      }
+    }
     _items.Add(item);
   }
   closedir(dir);
@@ -221,7 +249,7 @@ Z7_COM7F_IMF(CFsFolder::GetProperty(UInt32 index, PROPID propID, PROPVARIANT *va
   {
     case kpidIsDir: prop = item.IsDir; break;
     case kpidName: prop = item.UName; break;
-    case kpidSize: if (!item.IsDir) prop = item.Size; break;
+    case kpidSize: if (!item.IsDir || item.FolderStat_Defined) prop = item.Size; break;
     case kpidMTime: SetTime(prop, item.MTime); break;
     case kpidATime: SetTime(prop, item.ATime); break;
     case kpidChangeTime: SetTime(prop, item.ChangeTime); break;
@@ -231,6 +259,8 @@ Z7_COM7F_IMF(CFsFolder::GetProperty(UInt32 index, PROPID propID, PROPVARIANT *va
     case kpidGroup: if (item.Mode) prop = GetGroupName(item.Gid); break;
     case kpidLinks: if (item.NumLinks) prop = (UInt32)item.NumLinks; break;
     case kpidINode: prop = item.INode; break;
+    case kpidNumSubDirs: if (item.FolderStat_Defined) prop = item.NumFolders; break;
+    case kpidNumSubFiles: if (item.FolderStat_Defined) prop = item.NumFiles; break;
     case kpidSymLink:
       if (item.IsLink)
       {
@@ -370,8 +400,86 @@ Z7_COM7F_IMF(CFsFolder::WasChanged(Int32 *wasChanged))
   }
   else if (_isGone || t.tv_sec != _dirMTime.tv_sec || t.tv_nsec != _dirMTime.tv_nsec)
     changed = true;
+  _keepStats = changed;
   *wasChanged = changed ? 1 : 0;
   return S_OK;
+}
+
+// upstream CFsFolderStat. Links in the folder count as themselves, not as what
+// they point to. (progress) gets the size so far. What can't be read is left
+// out and its error returned, with the rest counted.
+Z7_COM7F_IMF(CFsFolder::CalcItemFullSize(UInt32 index, IProgress *progress))
+{
+  COM_TRY_BEGIN
+  if (index >= _items.Size())
+    return S_OK;
+  CItem &item = _items[index];
+  if (!item.IsDir)
+    return S_OK;
+  UInt64 size = 0, numFolders = 0, numFiles = 0;
+  HRESULT error = S_OK;
+  std::vector<std::string> dirs;
+  dirs.push_back(std::string(_path.Ptr()) + item.Name.Ptr() + '/');
+  unsigned num = 0;
+  while (!dirs.empty())
+  {
+    const std::string path = std::move(dirs.back());
+    dirs.pop_back();
+    DIR *dir = opendir(path.c_str());
+    if (!dir)
+    {
+      if (error == S_OK)
+        error = ErrnoToHRESULT(errno);
+      continue;
+    }
+    HRESULT res = S_OK;
+    for (;;)
+    {
+      if (progress && (num++ & 0xFF) == 0)
+      {
+        res = progress->SetCompleted(&size);
+        if (res != S_OK)
+          break;
+      }
+      errno = 0;
+      const struct dirent *de = readdir(dir);
+      if (!de)
+      {
+        if (errno != 0 && error == S_OK)
+          error = ErrnoToHRESULT(errno);
+        break;
+      }
+      const char *n = de->d_name;
+      if (n[0] == '.' && (n[1] == 0 || (n[1] == '.' && n[2] == 0)))
+        continue;
+      struct stat st;
+      if (fstatat(dirfd(dir), n, &st, AT_SYMLINK_NOFOLLOW | AT_NO_AUTOMOUNT) != 0)
+      {
+        // not one deleted meanwhile
+        if (errno != ENOENT && error == S_OK)
+          error = ErrnoToHRESULT(errno);
+        continue;
+      }
+      if (S_ISDIR(st.st_mode))
+      {
+        numFolders++;
+        dirs.push_back(path + n + '/');
+      }
+      else
+      {
+        numFiles++;
+        size += (UInt64)st.st_size;
+      }
+    }
+    closedir(dir);
+    RINOK(res)
+  }
+  item.Size = size;
+  item.NumFolders = numFolders;
+  item.NumFiles = numFiles;
+  item.FolderStat_Defined = true;
+  return error;
+  COM_TRY_END
 }
 
 }

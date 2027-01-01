@@ -47,6 +47,7 @@ public:
   // indexes, so the views keep the selection and where it was started.
   HRESULT Refresh();
   void Clear();
+  void UpdateCells();   // read them again, for the same items
 
   int rowCount(const QModelIndex &parent = QModelIndex()) const override;
   int columnCount(const QModelIndex &parent = QModelIndex()) const override;

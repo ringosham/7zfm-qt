@@ -28,6 +28,11 @@ HRESULT FolderOp_CopyFrom(IFolderOperations *ops, bool moveMode, const UString &
 HRESULT FolderOp_CopyFromFile(IFolderOperations *ops, UInt32 index, const UString &fullFilePath,
     const UString &itemName, CFolderOpPassword &pw);
 
+// F3 on folders (upstream CPanel::EditItem, which has no progress window).
+// (names) are the items' paths, for messages.
+HRESULT FolderOp_CalcFullSize(IFolderCalcItemFullSize *calc, const CRecordVector<UInt32> &indices,
+    const UStringVector &names);
+
 // upstream CComboDialog; returns false on Cancel
 bool RunComboDialog(const UString &title, const UString &staticText, UString &value,
     const UStringVector *history = NULL);

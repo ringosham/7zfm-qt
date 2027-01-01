@@ -111,6 +111,45 @@ HRESULT FolderOp_Rename(IFolderOperations *ops, UInt32 index, const UString &new
   return op.DoOperation(pw, LangString(IDS_RENAMING), LangString(IDS_ERROR_RENAMING));
 }
 
+class CThreadCalcFullSize: public CProgressThreadVirt
+{
+  HRESULT ProcessVirt() Z7_override
+  {
+    FOR_VECTOR (i, Indices)
+    {
+      RINOK(Sync.Set_Status2(LangString(IDS_SCANNING), Names[i], true))
+      const HRESULT res = Calc->CalcItemFullSize(Indices[i], UpdateCallback);
+      if (res == E_ABORT)
+        return res;
+      if (res != S_OK)
+        Sync.AddError_Code_Name(res, Names[i]);
+    }
+    return S_OK;
+  }
+public:
+  CMyComPtr<IFolderCalcItemFullSize> Calc;
+  CRecordVector<UInt32> Indices;
+  UStringVector Names;
+  CMyComPtr<IProgress> UpdateCallback;
+};
+
+HRESULT FolderOp_CalcFullSize(IFolderCalcItemFullSize *calc, const CRecordVector<UInt32> &indices,
+    const UStringVector &names)
+{
+  CThreadCalcFullSize op;
+  op.Calc = calc;
+  op.Indices = indices;
+  op.Names = names;
+  CUpdateCallback100Imp *callback = new CUpdateCallback100Imp;
+  op.UpdateCallback = callback;
+  callback->ProgressDialog = &op;
+  callback->Init();
+  op.WaitMode = true;
+  op.MainTitle = "7-Zip";
+  RINOK(op.Create(LangString(IDS_SCANNING), op.MainWindow))
+  return op.Result_NotShown();
+}
+
 // ---- upstream PanelCopy.cpp CThreadUpdate ----
 
 class CThreadUpdate: public CProgressThreadVirt

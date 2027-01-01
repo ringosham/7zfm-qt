@@ -156,7 +156,7 @@ public:
   void OpenItem(unsigned index, bool tryInternal, bool tryExternal, const wchar_t *type = NULL);
   void OpenFolder(unsigned index);
   void OpenFocusedItemOutside();          // Shift+Enter
-  void EditItem(bool useEditor);          // F3 (view) / F4 (edit)
+  void EditItem(bool useEditor);          // F3 (view; a folder's size) / F4 (edit)
 
   // ---- copy / extract / test (PanelCopy.cpp, PanelOperations.cpp) ----
   HRESULT CopyTo(CCopyToOptions &options, const CRecordVector<UInt32> &indices,
