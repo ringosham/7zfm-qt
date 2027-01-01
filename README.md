@@ -173,7 +173,7 @@ We can then use upstream code unchanged for the original dialogs:
 
 **The context menu is not available in Nautilus. It requires a separate extension to be built and will not be supported.**
 
-**Nested archives and images are read only.** This includes the partitions inside disk images (VHD, VMDK, QCOW2, raw disk images, etc.). The exception is a large item inside a compressed archive: it is extracted to a temporary file, and you're asked to save the changes when you leave it.
+**An archive inside another one can be changed only if the outer one can be.** The changed archive is kept in a temporary file, and you're asked to save it into the outer archive when you leave it. Partitions inside disk images (VHD, VMDK, QCOW2, raw disk images, etc.) are read only.
 
 ## License
 

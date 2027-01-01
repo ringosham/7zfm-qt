@@ -812,11 +812,12 @@ HRESULT Panel::BindToNestedPath(UString &path)
     }
     LoadFullPath();
     CTempFileInfo tfi;
-    tfi.FileIndex = index;
-    tfi.RelPath = GetItemRelPath(index);
+    std::shared_ptr<QTemporaryDir> tempDir;
     COpenResult openRes;
-    if (OpenAsArc(subStream, tfi, _currentFolderPrefix + tfi.RelPath, UString(), openRes) != S_OK)
+    if (!NewNestedTemp(index, tfi, tempDir)
+        || OpenAsArc(subStream, tfi, _currentFolderPrefix + tfi.RelPath, UString(), openRes) != S_OK)
       break;
+    _parentFolders.back().TempDir = tempDir;
     curPos += skipLen;
   }
   // a path that ends at a .tar.gz etc. shows its tar's contents
@@ -953,46 +954,61 @@ void Panel::OpenParentFolder()
   RefreshListCtrl(state);
 }
 
-void Panel::CloseOneLevel()
+bool Panel::CloseOneLevel()
 {
+  bool ok;
   ReleaseFolder();
   {
     CFolderLink &link = _parentFolders.back();
     if (link.ParentFolder)
       SetNewFolder(link.ParentFolder);
-    AskWriteBack(link);
+    ok = AskWriteBack(link);
   }
   _parentFolders.removeLast();
   if (_parentFolders.isEmpty())
     _flatMode = _flatModeForDisk;
+  return ok;
 }
 
-// upstream OpenParentArchiveFolder(): a nested archive that was extracted to
-// a temp file and changed there (items added, deleted, renamed) is offered
-// back to the archive it came from. Upstream asks only on Up; here leaving
-// it any way asks, except when the panel goes away.
-void Panel::AskWriteBack(const CFolderLink &link)
+// whether a nested archive's temp file isn't what was opened. One opened from
+// a stream has such a file only after a change.
+static bool IsChanged(const CFolderLink &link)
 {
-  if (_destroying || link.IsVirtual || !link.NeedDelete || !link.ParentFolder
-      || link.FileIndex == (UInt32)(Int32)-1)
-    return;
-  NFind::CFileInfo newFileInfo;
-  if (!newFileInfo.Find(link.FilePath))
-    return;
-  if (newFileInfo.Size == link.FileInfo.Size
-      && Compare_FiTime(&newFileInfo.MTime, &link.FileInfo.MTime) == 0)
-    return;
+  NFind::CFileInfo fi;
+  return link.NeedDelete && link.ParentFolder && link.FileIndex != (UInt32)(Int32)-1
+      && fi.Find(link.FilePath)
+      && (fi.Size != link.FileInfo.Size || Compare_FiTime(&fi.MTime, &link.FileInfo.MTime) != 0);
+}
+
+bool Panel::WriteBackNested()
+{
+  bool changed = false;
+  for (const CFolderLink &link : _parentFolders)
+    if (IsChanged(link))
+      changed = true;
+  if (!changed)
+    return true;
+  bool ok = true;
+  while (ok && _parentFolders.size() > 1)
+    ok = CloseOneLevel();
+  LoadFullPath();
+  RefreshListCtrl();
+  return ok;
+}
+
+// upstream OpenParentArchiveFolder(): a nested archive that was changed (items
+// added, deleted, renamed), which its temp file has, is offered back to the
+// archive it came from.
+bool Panel::AskWriteBack(const CFolderLink &link)
+{
+  if (_destroying || !IsChanged(link))
+    return true;
   const UString message = MyFormatNew(IDS_WANT_UPDATE_MODIFIED_FILE, link.RelPath);
   if (QMessageBox::question(this, QStringLiteral("7-Zip"), ToQ(message),
       QMessageBox::Yes | QMessageBox::No) != QMessageBox::Yes)
-    return;
+    return true;
   CMyComPtr<IFolderOperations> ops;
   link.ParentFolder.QueryInterface(IID_IFolderOperations, &ops);
-  if (!ops)
-  {
-    MessageBox_Error(LangString(IDS_OPERATION_IS_NOT_SUPPORTED));
-    return;
-  }
   // the parent archive's password: the level below this one
   CFolderOpPassword pw;
   if (_parentFolders.size() >= 2)
@@ -1001,10 +1017,15 @@ void Panel::AskWriteBack(const CFolderLink &link)
     pw.UsePassword = parent.UsePassword;
     pw.Password = parent.Password;
   }
-  const HRESULT res = FolderOp_CopyFromFile(ops, link.FileIndex,
-      fs2us(link.FilePath), link.RelPath, pw);
-  if (res != S_OK && res != E_ABORT)
-    MessageBox_Error(HResultToMessage(res));
+  const HRESULT res = ops ? FolderOp_CopyFromFile(ops, link.FileIndex,
+      fs2us(link.FilePath), link.RelPath, pw) : E_NOTIMPL;
+  if (res == S_OK)
+    return true;
+  // (the progress window has shown why.) The changed archive stays there until
+  // the program ends.
+  _externalTemps.append(link.TempDir);
+  MessageBox_Error(MyFormatNew(IDS_CANNOT_UPDATE_FILE, fs2us(link.FilePath)));
+  return false;
 }
 
 // 7zfm-qt: a .tar.gz (.tar.bz2, .tar.xz, .tar.zst, .tar.Z, .tar.lzma, .tar.lz,
@@ -1322,6 +1343,22 @@ bool Panel::StartApplication(const UString &path, bool editMode, bool useEditor)
   return DesktopLaunch::OpenWithDefaultApp(file);
 }
 
+// a folder for the item's temp file, and where that will be
+bool Panel::NewNestedTemp(unsigned index, CTempFileInfo &tfi, std::shared_ptr<QTemporaryDir> &dir)
+{
+  dir = CreateTempDir();
+  if (!dir)
+    return false;
+  tfi.FileIndex = index;
+  tfi.RelPath = GetItemRelPath(index);
+  tfi.FolderPath = QToFs(dir->path());
+  tfi.FilePath = tfi.FolderPath;
+  NName::NormalizeDirPathPrefix(tfi.FilePath);
+  tfi.FilePath += us2fs(Get_Correct_FsFile_Name(GetItemName(index)));
+  tfi.NeedDelete = true;
+  return true;
+}
+
 void Panel::OpenItemInArchive(unsigned index, bool tryInternal, bool tryExternal,
     bool editMode, bool useEditor, const wchar_t *type)
 {
@@ -1338,24 +1375,16 @@ void Panel::OpenItemInArchive(unsigned index, bool tryInternal, bool tryExternal
 
   const UString fullVirtPath = _currentFolderPrefix + relPath;
 
-  std::shared_ptr<QTemporaryDir> tempDirectory = CreateTempDir();
-  if (!tempDirectory)
+  std::shared_ptr<QTemporaryDir> tempDirectory;
+  CTempFileInfo tempFileInfo;
+  if (!NewNestedTemp(index, tempFileInfo, tempDirectory))
   {
     MessageBox_Error(LangString(IDS_Z7QT_CANNOT_CREATE_TEMP));
     return;
   }
-
-  FString tempDir = QToFs(tempDirectory->path());
-  FString tempDirNorm = tempDir;
+  const FString tempFilePath = tempFileInfo.FilePath;
+  FString tempDirNorm = tempFileInfo.FolderPath;
   NName::NormalizeDirPathPrefix(tempDirNorm);
-  const FString tempFilePath = tempDirNorm + us2fs(Get_Correct_FsFile_Name(name));
-
-  CTempFileInfo tempFileInfo;
-  tempFileInfo.FileIndex = index;
-  tempFileInfo.RelPath = relPath;
-  tempFileInfo.FolderPath = tempDir;
-  tempFileInfo.FilePath = tempFilePath;
-  tempFileInfo.NeedDelete = true;
 
   if (tryAsArchive && !_extractNested)
   {
@@ -1371,14 +1400,12 @@ void Panel::OpenItemInArchive(unsigned index, bool tryInternal, bool tryExternal
         subSeqStream.QueryInterface(IID_IInStream, &subStream);
         if (subStream)
         {
-          // the nested item is opened in place: nothing is extracted
-          CTempFileInfo tfi = tempFileInfo;
-          tfi.FolderPath.Empty();
-          tfi.FilePath.Empty();
-          tfi.NeedDelete = false;
-          HRESULT res = OpenAsArc_Msg(subStream, tfi, fullVirtPath, type ? type : L"");
+          // the nested item is opened in place: nothing is extracted. Its
+          // temp file is for changes.
+          HRESULT res = OpenAsArc_Msg(subStream, tempFileInfo, fullVirtPath, type ? type : L"");
           if (res == S_OK)
           {
+            _parentFolders.back().TempDir = tempDirectory;
             RefreshListCtrl();
             OpenInnerTar();
             return;
@@ -1478,12 +1505,10 @@ void Panel::OpenItemInArchive(unsigned index, bool tryInternal, bool tryExternal
       const CVirtFile &file = virtFileSystemSpec->Files[(unsigned)index_in_Files];
       CMyComPtr2_Create<IInStream, CBufInStream> bufInStream;
       bufInStream->Init(file.Data, file.WrittenSize, virtFileSystem);
-      CTempFileInfo tfi = tempFileInfo;
-      tfi.FilePath.Empty();
-      tfi.NeedDelete = false;
-      const HRESULT res = OpenAsArc_Msg(bufInStream, tfi, fullVirtPath, type ? type : L"");
+      const HRESULT res = OpenAsArc_Msg(bufInStream, tempFileInfo, fullVirtPath, type ? type : L"");
       if (res == S_OK)
       {
+        _parentFolders.back().TempDir = tempDirectory;
         RefreshListCtrl();
         OpenInnerTar();
         return;
@@ -1534,6 +1559,7 @@ void Panel::OpenItemInArchive(unsigned index, bool tryInternal, bool tryExternal
       e.FilePath = FsToQ(tempFilePath);
       e.Index = index;
       e.FolderOperations = _folderOperations;
+      e.CanModify = CanModify();
       e.RelPath = relPath;
       e.FullVirtPath = fullVirtPath;
       e.UsePassword = usePassword;
@@ -1738,6 +1764,17 @@ static bool GetFolderBool(IFolderFolder *folder, PROPID propID)
       && prop.vt == VT_BOOL && prop.boolVal != VARIANT_FALSE;
 }
 
+// A nested archive is changed with the one that holds it.
+bool Panel::CanModify() const
+{
+  if (!_folderOperations)
+    return false;
+  for (const CFolderLink &link : _parentFolders)
+    if (GetFolderBool(link.ParentFolder, kpidReadOnly))
+      return false;
+  return true;
+}
+
 Panel::CItemMenuState Panel::GetItemMenuState(bool useFocused) const
 {
   CItemMenuState st;
@@ -1758,10 +1795,7 @@ Panel::CItemMenuState Panel::GetItemMenuState(bool useFocused) const
   st.IsFs = IsFSFolder();
   st.IsHash = GetFolderBool(_folder, kpidIsHash);
   // upstream CPanel::IsThereReadOnlyFolder
-  st.ReadOnly = !_folderOperations || GetFolderBool(_folder, kpidReadOnly);
-  for (const CFolderLink &link : _parentFolders)
-    if (GetFolderBool(link.ParentFolder, kpidReadOnly))
-      st.ReadOnly = true;
+  st.ReadOnly = !CanModify() || GetFolderBool(_folder, kpidReadOnly);
   return st;
 }
 
@@ -2784,6 +2818,12 @@ void Panel::Properties(bool useFocused)
     Get_ItemIndices_Operated(indices);
   CPropList list;
   GetFolderProperties(_folder, indices, list);
+  // a nested archive is where it was opened from, not in its temp file
+  for (const CFolderLink &link : _parentFolders)
+    if (link.NeedDelete)
+      FOR_VECTOR (i, list.Values)
+        if (list.Values[i] == fs2us(link.FilePath))
+          list.Values[i] = link.VirtualPath;
   ShowPropertiesDialog(this, ToQ(LangString(IDS_PROPERTIES)), list);
 }
 

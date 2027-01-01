@@ -547,7 +547,7 @@ void Panel::CopyToPanel(Panel &destPanel, bool move, bool copyToSame)
         MessageBox_Error(UString(L"Cannot copy files onto itself"));
         return;
       }
-      if (destPanel._folderOperations)
+      if (destPanel.CanModify())
         possibleToUseDestPanel = true;
     }
 

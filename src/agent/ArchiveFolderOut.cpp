@@ -240,6 +240,10 @@ HRESULT CAgentFolder::CommonUpdateOperation(
   else
     res = tempFile.MoveToOriginal(true); // deleteOriginal
 
+  // 7zfm-qt: a part of a nested archive's file, which didn't exist before
+  if (res != S_OK && _agentSpec->_stream)
+    DeleteFileAlways(tempFile.Get_OriginalFilePath());
+
   // RINOK(res);
   if (res == S_OK)
   {

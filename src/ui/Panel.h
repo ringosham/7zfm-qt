@@ -184,13 +184,16 @@ public:
   void CreateFolder();                    // F7
   void CreateFile();                      // Ctrl+N
   void ChangeComment();                   // Ctrl+Z
+  // before the program ends: asks for each changed nested archive, as leaving
+  // it does; false: one couldn't be written back
+  bool WriteBackNested();
   // (folder): another one on disk than the panel's
   void DropFiles(const QStringList &paths, bool moveMode, const UString &folder = UString());
   void Link();                            // upstream CApp::Link
   void CalculateCrc(const char *methodName);  // upstream CApp::CalculateCrc
   void Split();                           // upstream CApp::Split
   void Combine();                         // upstream CApp::Combine
-  bool CanModify() const { return _folderOperations != nullptr; }
+  bool CanModify() const;   // as far as the folder and the archives around it go
   UString GetFsPathPublic() const { return GetFsPath(); }
   bool IsFSFolderPublic() const { return IsFSFolder(); }
 
@@ -305,7 +308,7 @@ private:
   void SetNewFolder(IFolderFolder *newFolder);
   void ReleaseFolder();
   void SetToRootFolder();
-  void CloseOneLevel();
+  bool CloseOneLevel();   // false: what was changed in it couldn't be written back
   void LoadFullPath();
   void LoadFullPathAndShow();
   UString GetFsPath() const;
@@ -325,8 +328,9 @@ private:
   std::shared_ptr<QTemporaryDir> CreateTempDir();
   bool StartApplication(const UString &path, bool editMode, bool useEditor);
   HRESULT BindToNestedPath(UString &path);
+  bool NewNestedTemp(unsigned index, CTempFileInfo &tfi, std::shared_ptr<QTemporaryDir> &dir);
   bool OpenInnerTar();
-  void AskWriteBack(const CFolderLink &link);
+  bool AskWriteBack(const CFolderLink &link);  // false: it failed
 
   UString GetItemsInfoString(const CRecordVector<UInt32> &indices);
   void GetFilePaths(const CRecordVector<UInt32> &indices, UStringVector &paths, bool allowFolders = false) const;
@@ -464,6 +468,7 @@ private:
     QString FilePath;
     UInt32 Index;
     CMyComPtr<IFolderOperations> FolderOperations;
+    bool CanModify;
     UString RelPath;
     UString FullVirtPath;
     bool UsePassword;

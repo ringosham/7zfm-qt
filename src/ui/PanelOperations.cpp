@@ -111,7 +111,7 @@ void Panel::DeleteItems(bool toTrash)
   }
   else
   {
-    if (!_folderOperations)
+    if (!CanModify())
     {
       MessageBox_Error(LangString(IDS_OPERATION_IS_NOT_SUPPORTED));
       return;
@@ -154,7 +154,7 @@ void Panel::DeleteItems(bool toTrash)
 
 void Panel::RenameFile()
 {
-  if (!_folderOperations)
+  if (!CanModify())
   {
     MessageBox_Error(LangString(IDS_OPERATION_IS_NOT_SUPPORTED));
     return;
@@ -169,7 +169,7 @@ void Panel::RenameFile()
 void Panel::RenameFocused(const QString &newName)
 {
   const int focused = FocusedRealIndex();
-  if (focused >= 0 && _folderOperations)
+  if (focused >= 0 && CanModify())
     OnRenameRequested((UInt32)focused, newName);
 }
 
@@ -199,7 +199,7 @@ void Panel::OnRenameRequested(UInt32 realIndex, const QString &newNameQ)
 
 void Panel::CreateFolder()
 {
-  if (!_folderOperations)
+  if (!CanModify())
   {
     MessageBox_Error(LangString(IDS_OPERATION_IS_NOT_SUPPORTED));
     return;
@@ -236,7 +236,7 @@ void Panel::CreateFolder()
 
 void Panel::CreateFile()
 {
-  if (!_folderOperations)
+  if (!CanModify())
   {
     MessageBox_Error(LangString(IDS_OPERATION_IS_NOT_SUPPORTED));
     return;
@@ -274,7 +274,7 @@ void Panel::ChangeComment()
   const int focused = FocusedRealIndex();
   if (focused < 0)
     return;
-  if (!_folderOperations)
+  if (!CanModify())
   {
     MessageBox_Error(LangString(IDS_OPERATION_IS_NOT_SUPPORTED));
     return;
@@ -320,7 +320,7 @@ void Panel::DropFiles(const QStringList &paths, bool moveMode, const UString &fo
   SaveSelectedState(state);
   if (!_parentFolders.isEmpty())
   {
-    if (!_folderOperations)
+    if (!CanModify())
     {
       MessageBox_Error(LangString(IDS_OPERATION_IS_NOT_SUPPORTED));
       return;
@@ -520,7 +520,8 @@ void Panel::OnExternalFileChanged(const QString &path)
     CFolderOpPassword pw;
     pw.UsePassword = e.UsePassword;
     pw.Password = e.Password;
-    const HRESULT res = FolderOp_CopyFromFile(e.FolderOperations, e.Index, ToU(path), e.RelPath, pw);
+    const HRESULT res = e.CanModify ?
+        FolderOp_CopyFromFile(e.FolderOperations, e.Index, ToU(path), e.RelPath, pw) : E_NOTIMPL;
     if (res != S_OK && res != E_ABORT)
       MessageBox_Error(HResultToMessage(res));
     RefreshListCtrl_SaveFocused();

@@ -68,7 +68,7 @@ DESC="GUI: a .tar.gz that holds no tar shows its item, without an error"
 head -c 3000 /dev/urandom | gzip > "$T/fake.tar.gz"
 check run "$T/fake.tar.gz" --screenshot "$WORK/t3.png"
 check test ! -e "$WORK/t3.png.txt"
-DESC="GUI: a tar opened from memory can't be changed: no crash, archive kept"
+DESC="GUI: a change to the tar stays out of the .tar.xz until it is left"
 check run "$T/small-fat.tar.xz" --select small-fat.img --keys "Delete,@wait,Return,@wait,@wait" --screenshot "$WORK/t4.png"
 check cmp -s "$T/small-fat.tar.xz" "$FX/small-fat.tar.xz"
 
@@ -220,6 +220,79 @@ for hidden in "$blank$blank$blank$blank$blank" "$rlo"; do
   check grep -q "The file looks like a virus" "$L/$name.png.txt"
   check test ! -s "$L/log"
 done
+
+# a nested archive has no file of its own: a change makes one, which goes back
+# into the archive around it
+N="$WORK/nest"; mkdir -p "$N/in"; for i in 1 2 3; do echo "file $i" > "$N/in/f$i.txt"; echo "$i" > "$N/in/g$i.txt"; done
+names() { "$SEVENZZ" l -ba -slt "$1" | sed -n 's/^Path = //p' | sort | xargs; }
+# nest [-mx5]: one.tar/two.7z/three.zip; -mx5: packed, else stored
+nest() {
+  rm -rf "$N"/one.tar "$N"/two.7z "$N"/three.zip "$N"/*.png* "$N"/x
+  (cd "$N/in" && "$SEVENZZ" a -bso0 $1 ../three.zip f1.txt f2.txt f3.txt && "$SEVENZZ" a -bso0 $1 ../two.7z ../three.zip g1.txt g2.txt g3.txt)
+  tar -C "$N" -cf "$N/one.tar" two.7z; cp "$N/one.tar" "$N/before"
+}
+unnest() { rm -rf "$N/x"; "$SEVENZZ" x -bso0 -o"$N/x" "$N/one.tar" && "$SEVENZZ" x -bso0 -o"$N/x" "$N/x/two.7z"; }
+DEL="Delete,@wait,Return,@wait"; UP="@action:up,@wait,Return,@wait"
+IN3="@select:three.zip,Ctrl+PgDown,@wait,@select:f2.txt"
+for mx in -mx0 -mx5; do
+  DESC="GUI: a change in an archive in an archive in an archive goes back into each ($mx)"
+  nest $mx
+  check run "$N/one.tar" --keys "@select:two.7z,Ctrl+PgDown,@wait,$IN3,$DEL,$UP,$UP" --screenshot "$N/1.png"
+  check unnest
+  check test "$(names "$N/x/three.zip")" = "f1.txt f3.txt" -a "$(names "$N/x/two.7z")" = "g1.txt g2.txt g3.txt three.zip"
+done
+DESC="GUI: so do added and renamed files, and one that was opened by its path"
+nest -mx0
+check run "$N/one.tar/two.7z/" --select g1.txt --action rename:new.txt --keys "@wait,@action:drop:$FX/content/hello.txt,@wait,Return,@wait,$UP" --screenshot "$N/2.png"
+check unnest
+check test "$(names "$N/x/two.7z")" = "g2.txt g3.txt hello.txt new.txt three.zip"
+DESC="GUI: with No it doesn't"
+nest -mx0
+check run "$N/one.tar/two.7z/" --select g2.txt --keys "$DEL,@action:up,@wait" --screenshot "$N/3.png"
+check grep -q "^File 'two.7z' was modified" "$N/3.png.txt"
+check run "$N/one.tar/two.7z/" --select g2.txt --keys "$DEL,@action:up,@wait,Escape,@wait" --screenshot "$N/3.png"
+check cmp -s "$N/before" "$N/one.tar"
+DESC="GUI: closing the window asks too"
+nest -mx0
+check run "$N/one.tar/two.7z/" --keys "$IN3,$DEL,@closeask,Return,@wait,Return,@wait,@wait" --screenshot "$N/4.png"
+check unnest
+check test "$(names "$N/x/three.zip")" = "f1.txt f3.txt"
+DESC="GUI: a .tar.gz's tar too"
+(cd "$N/in" && tar czf "$N/t.tar.gz" f1.txt f2.txt f3.txt)
+check run "$N/t.tar.gz" --select f2.txt --keys "$DEL,$UP" --screenshot "$N/5.png"
+check test "$(tar tzf "$N/t.tar.gz" | xargs)" = "f1.txt f3.txt"
+DESC="GUI: an archive in one that can't be changed can't be either"
+{ printf '!<arch>\n'; printf '%-16s%-12s%-6s%-6s%-8s%-10s`\n' three.zip/ 0 0 0 100644 "$(wc -c < "$N/three.zip")"; cat "$N/three.zip"; } > "$N/ro.a"
+check run "$N/ro.a" --keys "$IN3,Delete,@wait" --screenshot "$N/6.png"
+check grep -q "not supported" "$N/6.png.txt"
+check run "$N/ro.a" --keys "$IN3,@wait,@rclick:f2.txt" --screenshot "$N/6.png"
+check grep -q "^&*Dele*te.*(disabled)" "$N/6.png.txt"
+DESC="GUI: and the properties have its place in the outer one, not the temp file"
+nest -mx5
+check run "$N/one.tar" --keys "@select:two.7z,Ctrl+PgDown,@wait,$IN3,@action:properties" --screenshot "$N/8.png"
+check grep -qx "Path: $N/one.tar/two.7z/three.zip" "$N/8.png.txt"
+DESC="GUI: encrypted ones stay so"
+rm -rf "$N"/*.7z "$N/x"; (cd "$N/in" && "$SEVENZZ" a -bso0 -pS -mhe=on ../enc.7z g1.txt g2.txt g3.txt && cd .. && "$SEVENZZ" a -bso0 -pT -mhe=on outer.7z enc.7z)
+check run "$N/outer.7z" --keys "@wait,@type:T,Return,@wait,@select:enc.7z,Ctrl+PgDown,@wait,@type:S,Return,@wait,@select:g2.txt,$DEL,@wait,$UP,@wait" --screenshot "$N/9.png"
+check "$SEVENZZ" x -bso0 -pT -o"$N/x" "$N/outer.7z"
+check test "$("$SEVENZZ" l -ba -slt -pS "$N/x/enc.7z" | sed -n 's/^Path = //p' | xargs)" = "g1.txt g3.txt"
+check sh -c "! '$SEVENZZ' l -pwrong '$N/x/enc.7z' >/dev/null 2>&1 && ! '$SEVENZZ' l -pwrong '$N/outer.7z' >/dev/null 2>&1"
+if [ "$(id -u)" != 0 ]; then
+  DESC="GUI: after an update that failed, the nested archive is as before, and can be changed"
+  nest -mx0; mkdir -p "$N/work" "$N/cfg/7zfm-qt"
+  printf '[Software]\n7-Zip\\Options\\WorkDirType=2\n7-Zip\\Options\\WorkDirPath=%s\n' "$N/work" > "$N/cfg/7zfm-qt/7zfm-qt.conf"
+  check env XDG_CONFIG_HOME="$N/cfg" XDG_CACHE_HOME="$N/cache" timeout 60 "$APP" "$N/one.tar/two.7z/" --select g2.txt \
+    --keys "@sh:chmod 555 '$N'/cache/7zfm-qt/7zfm-qt/7zO.*,$DEL,Escape,@wait,@list:$N/l1,@sh:chmod 755 '$N'/cache/7zfm-qt/7zfm-qt/7zO.*,@select:g2.txt,$DEL,@list:$N/l2" --screenshot "$N/10.png" 2>/dev/null
+  check grep -q "g2.txt" "$N/l1"; check sh -c "grep -q g3.txt '$N/l2' && ! grep -q g2.txt '$N/l2'"
+  DESC="GUI: if it can't go back, the message has the changed archive's place"
+  nest -mx0; mkdir -p "$N/locked"; cp "$N/one.tar" "$N/locked/"
+  check run "$N/locked/one.tar/two.7z/" --select g2.txt \
+    --keys "$DEL,@sh:chmod 555 '$N/locked',$UP,Return,@wait,@sh:cp \"\$(find '$XDG_CACHE_HOME' -name two.7z | head -n 1)\" '$N/kept.7z'" --screenshot "$N/7.png"
+  chmod 755 "$N/locked"
+  check grep -q "7zO.*/two.7z" "$N/7.png.txt"
+  check test "$(names "$N/kept.7z")" = "g1.txt g3.txt three.zip"
+  check cmp -s "$N/before" "$N/locked/one.tar"
+fi
 
 fi  # edit
 
@@ -818,14 +891,15 @@ check on "&Delete"; check on "Comme&nt[.]*"; check off "&Split file[.]*"; check 
 check menu 12 "$Q/menu.zip" --keys "@rclick:f2.txt,D,@wait,Return,@wait"
 check sh -c "! '$SEVENZZ' l -ba '$Q/menu.zip' | grep -q f2.txt"
 DESC="GUI: in a read-only archive the menu greys out what would change it"
-check menu 13 "$FX/small-fat.tar.xz" --keys "@wait,@rclick:small-fat.img"
+{ printf '!<arch>\n'; printf '%-16s%-12s%-6s%-6s%-8s%-10s`\n' f1.txt/ 0 0 0 100644 7; echo 'file 1'; } > "$Q/ro.a"
+check menu 13 "$Q/ro.a" --keys "@wait,@rclick:f1.txt"
 check off "&Delete"; check off "Rena&me"; check off "&Move To[.]*"; check off "Create Folder"; check on "&Copy To[.]*"
 DESC="GUI: a command greyed out in the menu keeps its shortcut"
 check menu 14 "$F/" --keys "@rclick:,Escape,@click:f3.txt,Delete"
 check test ! -e "$F/f3.txt"
 # the File menu (MainWindow::UpdateFileMenu)
 DESC="GUI: the File menu greys out what a read-only archive can't do"
-check menu file1 "$FX/small-fat.tar.xz" --keys "@wait,Ctrl+A,Alt+F"
+check menu file1 "$Q/ro.a" --keys "@wait,Ctrl+A,Alt+F"
 for i in "&Delete" "Rena&me" "&Move To[.]*" "Create Folder" "Create File" "Comme&nt[.]*" "&Link[.]*"; do check off "$i"; done
 check on "&Open"; check on "&Copy To[.]*"; check on "&View"; check on "E&xit"
 DESC="GUI: and not in an archive that can be changed"

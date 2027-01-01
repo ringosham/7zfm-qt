@@ -245,11 +245,12 @@ public:
   bool _updatePathPrefix_is_AltFolder;
   bool ThereIsPathProp;
   bool _isDeviceFile;
-  // 7zfm-qt: opened from a stream (a nested archive held in memory, or in
-  // place in its parent): there is no file to write an update to. Upstream
-  // goes on to update and then fails in ReOpen(), after it freed the items
-  // that open folders still point to.
-  bool _isStream;
+  // 7zfm-qt: what it was opened from, if not a file (a nested archive held in
+  // memory, or in place in its parent). The first update makes the file,
+  // _archiveFilePath, which is then opened instead.
+  CMyComPtr<IInStream> _stream;
+  // whether there is a folder for that file, or for an update's temporary one
+  bool Z7Qt_HasPlaceForUpdate() const;
   bool _isHashHandler;
 
   // 7zfm-qt: '\' in the paths of zip items made on Unix

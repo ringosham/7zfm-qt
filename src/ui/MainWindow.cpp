@@ -359,6 +359,12 @@ void MainWindow::closeEvent(QCloseEvent *e)
       folders.Add(ToU(p));
     SaveFolderHistory(folders);
   }
+  for (Panel *p : _panels)
+    if (!p->WriteBackNested())
+    {
+      e->ignore();
+      return;
+    }
   if (DragFolder::WasJustUsed())
   {
     // the copy has ended, but its program may still look at the last file
