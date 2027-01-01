@@ -26,5 +26,6 @@
 #define IDS_Z7QT_DESKTOP_GENERIC_NAME     30013
 #define IDS_Z7QT_DESKTOP_COMMENT          30014
 #define IDS_Z7QT_NO_FREE_SPACE            30015
+#define IDS_Z7QT_NEED_KIO_FUSE            30016
 
 #endif

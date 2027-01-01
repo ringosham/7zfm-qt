@@ -23,3 +23,4 @@ No se puede creyar una carpeta temporal
 Administrador d'archivos
 Ubre cualsiquier archivo, imachen de disco u partición
 Puede que no bi haiga prou espacio libre ta iste fichero.
+Ta ubrir carpetas d'o ret, instale kio-fuse u GVfs.

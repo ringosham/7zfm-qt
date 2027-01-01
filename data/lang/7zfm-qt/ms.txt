@@ -23,3 +23,4 @@ Tidak dapat mencipta folder sementara
 Pengurus arkib
 Buka sebarang arkib, imej cakera atau partisyen
 Ruang kosong mungkin tidak mencukupi untuk fail ini.
+Untuk membuka folder rangkaian, pasang kio-fuse atau GVfs.

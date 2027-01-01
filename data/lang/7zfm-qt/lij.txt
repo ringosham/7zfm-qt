@@ -23,3 +23,4 @@ Imposcibile creâ unna cartella temporannia
 Gestô d'archivi
 Arvi ògni archivio, inmagine de disco ò partiçion
 O spaçio libero o poriæ no bastâ pe sto file.
+Pe arvî e cartelle de ræ, installa kio-fuse ò GVfs.

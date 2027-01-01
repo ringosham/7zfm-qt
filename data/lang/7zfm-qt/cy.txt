@@ -23,3 +23,4 @@ Methu creu ffolder dros dro
 Rheolwr archifau
 Agor unrhyw archif, delwedd disg neu raniad
 Efallai nad oes digon o le rhydd ar gyfer y ffeil hon.
+I agor ffolderi rhwydwaith, gosodwch kio-fuse neu GVfs.

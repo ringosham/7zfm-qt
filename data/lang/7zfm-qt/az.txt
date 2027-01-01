@@ -23,3 +23,4 @@ Müvəqqəti qovluq yaradıla bilmədi
 Arxiv meneceri
 İstənilən arxivi, disk təsvirini və ya bölməni açın
 Bu fayl üçün kifayət qədər boş yer olmaya bilər.
+Şəbəkə qovluqlarını açmaq üçün kio-fuse və ya GVfs quraşdırın.

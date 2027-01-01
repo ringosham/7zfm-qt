@@ -4,6 +4,8 @@
 
 #include "DndExtract.h"
 #include "FolderModel.h"
+#include "LangIds.h"
+#include "UiLang.h"
 #include "WsDiscovery.h"
 
 #include <QApplication>
@@ -68,7 +70,8 @@ QString WithSlash(const QString &path)
   return path.endsWith(QLatin1Char('/')) || !QFileInfo(path).isDir() ? path : path + QLatin1Char('/');
 }
 
-// GLib's command-line tool; false: (output) is the error
+// GLib's command-line tool; false: (output) is the error, empty if there is
+// no GVfs here that could do it
 bool RunGio(const QStringList &args, QString &output)
 {
   QProcess p;
@@ -86,13 +89,28 @@ bool RunGio(const QStringList &args, QString &output)
   p.start(QStringLiteral("gio"), args);
   if (p.state() != QProcess::NotRunning)
     Wait(loop);
-  if (p.error() == QProcess::FailedToStart || p.exitStatus() != QProcess::NormalExit)
+  if (p.error() == QProcess::FailedToStart)
+  {
+    output.clear();
+    return false;
+  }
+  if (p.exitStatus() != QProcess::NormalExit)
   {
     output = QStringLiteral("gio: ") + p.errorString();
     return false;
   }
   const bool ok = p.exitCode() == 0;
   output = QString::fromUtf8(ok ? p.readAllStandardOutput() : p.readAllStandardError()).trimmed();
+  if (!ok)
+  {
+    // What it says itself without GVfs, or without its part for this kind of
+    // address (the last argument). A server's own error has more before it:
+    // "Failed to mount Windows share: Operation not supported"
+    const QString text = QString(output).replace(QChar(0x2019), QLatin1Char('\''));
+    for (const char *s : { "volume doesn't implement mount", "Operation not supported", "The specified location is not supported" })
+      if (text == QLatin1String("gio: ") + args.last() + QLatin1String(": ") + QLatin1String(s))
+        output.clear();
+  }
   return ok;
 }
 
@@ -105,24 +123,26 @@ QString GvfsUrl(QUrl url)
   return url.toString(QUrl::FullyEncoded);
 }
 
-QString GvfsLocalPath(const QUrl &url, QString &error)
+// Empty: (error) is as RunGio()'s, or (isMounted) GVfs has the server but no
+// local path for it
+QString GvfsLocalPath(const QUrl &url, QString &error, bool &isMounted)
 {
   const QString address = GvfsUrl(url);
   // fails too if it is mounted already
   QString info;
-  const bool isMounted = RunGio({ QStringLiteral("mount"), address }, error);
+  isMounted = RunGio({ QStringLiteral("mount"), address }, error);
   if (!RunGio({ QStringLiteral("info"), address }, info))
   {
     if (isMounted)
       error = info;
+    isMounted = false;
     return QString();
   }
   static const QRegularExpression re(QStringLiteral("^local path: (/.*)$"), QRegularExpression::MultilineOption);
   const QString path = re.match(info).captured(1);
-  if (path.isEmpty() || !QFileInfo::exists(path))
-    return QString();
+  isMounted = true;
   error.clear();
-  return path;
+  return QFileInfo::exists(path) ? path : QString();
 }
 
 }
@@ -151,13 +171,12 @@ QString MountNetworkUrl(const QString &text, QString &error, bool &isServer)
   FolderAccess_Unblock();
   if (isMissing)
   {
-    const QString kioError = error;
-    path = GvfsLocalPath(url, error);
-    if (path.isEmpty())
-    {
-      isServer = scheme == &kSchemes[0] && url.path().size() <= 1;
-      error = kioError + QLatin1Char('\n') + error;
-    }
+    bool isMounted = false;
+    path = GvfsLocalPath(url, error, isMounted);
+    isServer = path.isEmpty() && isMounted && scheme == &kSchemes[0] && url.path().size() <= 1;
+    // neither of them, or only GVfs without its FUSE part
+    if (path.isEmpty() && error.isEmpty())
+      error = UiString(IDS_Z7QT_NEED_KIO_FUSE);
   }
   return path.isEmpty() ? path : WithSlash(path);
 }
@@ -167,7 +186,7 @@ bool FindNetworkShares(const QString &url, QList<CFoundPlace> &places, QString &
   QString text;
   if (!RunGio({ QStringLiteral("list"), QStringLiteral("-u"), GvfsUrl(QUrl(url)) }, text))
   {
-    error = text;
+    error = text.isEmpty() ? UiString(IDS_Z7QT_NEED_KIO_FUSE) : text;
     return false;
   }
   for (const QString &line : text.split(QLatin1Char('\n'), Qt::SkipEmptyParts))

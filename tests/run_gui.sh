@@ -989,6 +989,10 @@ case "\$*" in
 "mount smb://server/share"*) ;;
 "info smb://server/share"*) echo "display name: x"; echo "local path: $NW/root\$(echo "\${2#smb://server/share}" | sed 's/%20/ /g')" ;;
 "info smb://server/") echo "display name: server" ;;
+*" smb://nogvfs/"*) [ "\$1" = mount ] && echo "gio: \$2: volume doesn’t implement mount" >&2 || echo "gio: \$2: Operation not supported" >&2; exit 2 ;;
+"mount smb://oldnas/"*) echo "gio: \$2: Failed to mount Windows share: Operation not supported" >&2; exit 2 ;;
+"mount smb://nofuse/"*) ;;
+"info smb://nofuse/"*) echo "display name: x" ;;
 "list -u smb://server/") echo "smb://server/share"; echo "smb://server/my%20files" ;;
 *) echo "gio: \$2: no such server" >&2; exit 2 ;;
 esac
@@ -1000,7 +1004,7 @@ OLDL=$L; NN=0
 net() {
   d=$1; NN=$((NN + 1)); S="$NW/s$NN.png"; G="$NW/gio$NN"; L="$NW/l$NN"
   env GIO_LOG="$G" FAKE_KIOFUSE_ROOT="$NW/root" PATH="$NW/bin:$PATH" XDG_CONFIG_HOME="$NW/cfg" \
-    dbus-run-session --config-file="$NW/$d.conf" -- sh -c 'DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS timeout 60 "$@" >/dev/null 2>&1' sh "$APP" "$2" --keys "$3,@list:$L" --screenshot "$S"
+    dbus-run-session --config-file="$NW/$d.conf" -- sh -c 'DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS timeout 60 env PATH="${NOGIO:-$PATH}" "$@" >/dev/null 2>&1' sh "$APP" "$2" --keys "$3,@list:$L" --screenshot "$S"
 }
 DESC="Network: an address opens through kio-fuse, a folder or an archive"
 check net kde "smb://server/share/" "@wait"; check test "$(listed)" = "share dir good.zip n.txt"; check test ! -e "$G"
@@ -1016,6 +1020,14 @@ check net gtk "$Q/" "Ctrl+L,Ctrl+A,@type:file:///etc,Return,@wait"; check grep -
 DESC="Network: without kio-fuse, through GVfs"
 check net gtk "smb://server/share/share dir" "@wait,@action:up,@wait"; check test "$(listed)" = "share dir good.zip n.txt"
 check net gtk "$Q/" "Ctrl+L,Ctrl+A,@type:dav://me:secret@other/x,Return,@wait"; check grep -q "no such server" "$S.txt"; check sh -c "! grep -q secret '$G' '$S.txt'"
+DESC="Network: with neither of them, it says to install one, and the folder stays"
+need() { check grep -qxF 'To open network folders, install kio-fuse or GVfs.' "$S.txt"; check test "$(grep -c "gio\|kio-fuse: " "$S.txt")" = 0; }
+for u in smb://nogvfs/ smb://nogvfs/share smb://nofuse/share; do check net none "$NW/root/" "Ctrl+L,Ctrl+A,@type:$u,Return,@wait"; need; done
+NOGIO=/nonexistent; export NOGIO; check net none "smb://server/share" "@wait"; unset NOGIO; need
+check net none "$NW/root/" "Ctrl+L,Ctrl+A,@type:smb://nogvfs/,Return,@wait,Return,@wait"; check test "$(listed)" = "share dir good.zip n.txt"
+DESC="Network: an error of GVfs is shown alone"
+check net none "$Q/" "Ctrl+L,Ctrl+A,@type:smb://other/x,Return,@wait"; check grep -q "no such server" "$S.txt"; check sh -c "! grep -q 'kio-fuse\|KIOFuse' '$S.txt'"
+check net none "$Q/" "Ctrl+L,Ctrl+A,@type:smb://oldnas/x,Return,@wait"; check grep -q "Failed to mount Windows share" "$S.txt"; check sh -c "! grep -q 'install' '$S.txt'"
 DESC="Network: the servers that Avahi finds, each once"
 check net kde "$Q/" "Ctrl+L,Ctrl+A,@type:network:/,Return,@wait"; check test "$(sed 1d "$L" | sed 's/^[*]//' | cut -f1,2 | tr '\t' '|' | paste -sd' ')" = "NAS (smb)|smb://server/ NAS (webdav)|webdav://server:8080/dav%20dir"
 DESC="Network: it is in the Computer folder, and a server opens"

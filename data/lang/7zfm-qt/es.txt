@@ -23,3 +23,4 @@ No se puede crear una carpeta temporal
 Gestor de archivos comprimidos
 Abra cualquier archivo comprimido, imagen de disco o partición
 Puede que no haya suficiente espacio libre para este archivo.
+Para abrir carpetas de red, instale kio-fuse o GVfs.

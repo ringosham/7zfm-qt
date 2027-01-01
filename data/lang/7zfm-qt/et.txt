@@ -23,3 +23,4 @@ Ajutist kausta ei saa luua
 Arhiivihaldur
 Avage mis tahes arhiiv, kettatõmmis või partitsioon
 Selle faili jaoks ei pruugi olla piisavalt vaba ruumi.
+Võrgukaustade avamiseks paigaldage kio-fuse või GVfs.

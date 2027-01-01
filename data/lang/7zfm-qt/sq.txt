@@ -23,3 +23,4 @@ Nuk mund të krijohet një dosje e përkohshme
 Përgjegjës arkivash
 Hapni çdo arkiv, pasqyrë disku ose ndarje
 Mund të mos ketë hapësirë të lirë të mjaftueshme për këtë skedar.
+Për të hapur dosje rrjeti, instaloni kio-fuse ose GVfs.

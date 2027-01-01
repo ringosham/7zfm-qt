@@ -23,3 +23,4 @@ Haiwezi kuunda folda ya muda
 Kidhibiti cha kumbukumbu
 Fungua kumbukumbu yoyote, picha ya diski au kizigeu
 Huenda hakuna nafasi ya kutosha kwa faili hii.
+Ili kufungua folda za mtandao, sakinisha kio-fuse au GVfs.

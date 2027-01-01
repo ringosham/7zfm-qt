@@ -23,3 +23,4 @@ Kin gjin tydlike map oanmeitsje
 Argyfbehearder
 Iepenje elk argyf, skiifbyld of partysje
 Der is miskien net genôch frije romte foar dizze triem.
+Ynstallearje kio-fuse of GVfs om netwurkmappen te iepenjen.

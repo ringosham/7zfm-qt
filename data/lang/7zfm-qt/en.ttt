@@ -30,3 +30,4 @@ Cannot create a temporary folder
 Archive Manager
 Open any archive, disk image or partition
 There may not be enough free space for this file.
+To open network folders, install kio-fuse or GVfs.

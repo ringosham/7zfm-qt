@@ -23,3 +23,4 @@ Vaqtinchalik jild yaratib boʻlmadi
 Arxiv boshqaruvchisi
 Istalgan arxiv, disk tasviri yoki bo‘limni oching
 Bu fayl uchun boʻsh joy yetarli boʻlmasligi mumkin.
+Tarmoq jildlarini ochish uchun kio-fuse yoki GVfs oʻrnating.

@@ -23,3 +23,4 @@ Nemožno vytvoriť dočasný priečinok
 Správca archívov
 Otvorte akýkoľvek archív, obraz disku alebo oddiel
 Pre tento súbor možno nie je dostatok voľného miesta.
+Ak chcete otvárať sieťové priečinky, nainštalujte kio-fuse alebo GVfs.

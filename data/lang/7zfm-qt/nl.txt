@@ -23,3 +23,4 @@ Kan geen tijdelijke map maken
 Archiefbeheer
 Open elk archief, schijfkopie of partitie
 Er is mogelijk niet genoeg beschikbare ruimte voor dit bestand.
+Installeer kio-fuse of GVfs om netwerkmappen te openen.

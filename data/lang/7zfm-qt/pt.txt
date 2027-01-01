@@ -23,3 +23,4 @@ Não é possível criar uma pasta temporária
 Gestor de arquivos
 Abra qualquer arquivo, imagem de disco ou partição
 Pode não haver espaço livre suficiente para este ficheiro.
+Para abrir pastas de rede, instale o kio-fuse ou o GVfs.

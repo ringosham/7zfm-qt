@@ -23,3 +23,4 @@ Non se pode crear un cartafol temporal
 Xestor de arquivos
 Abra calquera arquivo, imaxe de disco ou partición
 É posible que non haxa espazo libre suficiente para este ficheiro.
+Para abrir cartafoles de rede, instale kio-fuse ou GVfs.

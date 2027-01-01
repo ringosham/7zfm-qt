@@ -23,3 +23,4 @@ Không thể tạo thư mục tạm
 Trình quản lý tệp nén
 Mở mọi tệp nén, ảnh đĩa hoặc phân vùng
 Có thể không đủ dung lượng trống cho tập tin này.
+Để mở thư mục mạng, hãy cài đặt kio-fuse hoặc GVfs.
