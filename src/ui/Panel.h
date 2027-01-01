@@ -247,7 +247,6 @@ public:
   void FocusList();
 
   UString CurrentFolderPrefix() const { return _currentFolderPrefix; }
-  QString StatusText() const;
   bool IsArchiveOpen() const { return !_parentFolders.isEmpty(); }
   int ArchiveDepth() const { return _parentFolders.size(); }
 
@@ -272,7 +271,6 @@ public:
 
 signals:
   void FolderChanged(const QString &path);
-  void StatusChanged();
   // upstream CPanelCallback, for the other panel (MainWindow)
   void TabPressed();
   void SetSameFolderRequested();          // Alt+Up
@@ -344,6 +342,7 @@ private:
   QToolButton *_upButton;
   void SetTexts();
   void UpdateNotice();
+  void UpdateStatus();
   void StyleNotice();
   void KeepBackslashes();
 
@@ -355,6 +354,7 @@ private:
   UiHooksQt *_ui;
   FolderModel *_model;
   QComboBox *_address;
+  QLabel *_status[4] = {};  // the status bar's parts
   QStackedWidget *_stack;
   QTreeView *_details;
   QListView *_list;

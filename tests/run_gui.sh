@@ -15,6 +15,9 @@ export QT_QPA_PLATFORMTHEME=generic CANBERRA_DRIVER=null
 # English, as the checks read it, whatever the desktop's language; the
 # language files of this source tree, not an installed copy's
 export LANGUAGE=en Z7QT_LANG_DIR="$SRC/data/lang"
+# nothing opens on the desktop
+mkdir -p "$WORK/bin"; printf '#!/bin/sh\necho "$*" >> "%s/opened.txt"\n' "$WORK" > "$WORK/bin/xdg-open"; chmod +x "$WORK/bin/xdg-open"
+export PATH="$WORK/bin:$PATH"
 fail=0
 check() { if "$@"; then echo "PASS: $DESC"; else echo "FAIL: $DESC"; fail=1; fi; }
 run() { timeout 60 "$APP" "$@" >/dev/null 2>&1; }
@@ -1086,6 +1089,23 @@ if [ -n "${FAKE_SYSTEMD:-}" ] && command -v dbus-run-session >/dev/null 2>&1; th
   check test "$(sed 's/ PIDs=[^ ]*//; s/ .*[.]scope / /' "$Q/sd.txt" | xargs -n100)" = "StartTransientUnit CPUWeight=1 IOWeight=1 Slice=app.slice Description=7zfm-qt SetUnitProperties CPUWeight=100 IOWeight=100 SetUnitProperties CPUWeight=1 IOWeight=1 SetUnitProperties CPUWeight=100 IOWeight=100"
 fi
 rm -rf "$Q/long"
+
+DESC="GUI: each panel has a status bar: what is selected, and the focused item's size and time"
+F="$Q/status"; mkdir -p "$F/sub" "$Q/cfg-status/7zfm-qt"; head -c 12345 /dev/zero > "$F/a"; echo 1 > "$F/b"
+touch -d '2024-03-05 06:07:08 UTC' "$F/a"; touch -d '2023-01-02 03:04:05 UTC' "$F/b"
+printf '[MainWindow]\nNumPanels=2\n\n[Software]\n7-Zip\\FM\\PanelPath1=%s\n' "$Q/in/" > "$Q/cfg-status/7zfm-qt/7zfm-qt.conf"
+status() { env TZ=UTC XDG_CONFIG_HOME="$Q/cfg-status" timeout 60 "$APP" "$F/" "$@" --screenshot "$Q/status.png" >/dev/null 2>&1; X="$Q/status.png.main.txt"; }
+check status --keys "Escape"
+check grep -qx '3 object(s)' "$X"; check grep -qx '7 object(s)' "$X"
+check status --select b --keys "Shift+Up"
+check grep -qx '2 / 3 object(s) selected' "$X"; check grep -qx '12 347' "$X"; check grep -qx '12 345' "$X"
+check grep -qx '2024-03-05 06:07' "$X"; check grep -qx '7 object(s)' "$X"
+check status --select b --keys "Tab,Ctrl+A"
+check grep -qx '1 / 3 object(s) selected' "$X"; check grep -qx '7 / 7 object(s) selected' "$X"
+check grep -qx '2023-01-02 03:04' "$X"
+DESC="GUI: and it follows the file"
+check status --select b --keys "@sleep:1200,@sh:echo 0123456789 > '$F/b'; touch -d '2022-01-02 03:04:05 UTC' '$F/b',@sleep:2500"
+check grep -qx '2022-01-02 03:04' "$X"; check test "$(grep -cx 11 "$X")" = 2
 
 DESC="GUI: the View menu has the times from the day to the nanosecond, and UTC"
 F="$Q/time"; mkdir -p "$F"; echo 1 > "$F/t"; touch -d '2024-03-05 06:07:08.123456789 UTC' "$F/t"

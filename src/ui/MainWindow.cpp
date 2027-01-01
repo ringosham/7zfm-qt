@@ -29,7 +29,6 @@ bool OptionsDialog(bool &langWasChanged);
 #include <QActionGroup>
 #include <QApplication>
 #include <QCloseEvent>
-#include <QLabel>
 #include <QMenuBar>
 #include <QRegularExpression>
 #include <QMessageBox>
@@ -37,7 +36,6 @@ bool OptionsDialog(bool &langWasChanged);
 #include <QShortcut>
 #include <QSplitter>
 #include <QDir>
-#include <QStatusBar>
 #include <QTimer>
 #include <QToolBar>
 
@@ -95,8 +93,6 @@ MainWindow::MainWindow()
     _splitter->addWidget(_panels[i]);
   }
   setCentralWidget(_splitter);
-  _statusLabel = new QLabel;
-  statusBar()->addWidget(_statusLabel, 1);
 
   QSettings s;
   // upstream CWindowInfo numPanels / currentPanel (default: one panel)
@@ -110,10 +106,6 @@ MainWindow::MainWindow()
   {
     Panel *panel = _panels[i];
     // upstream CPanelCallbackImp
-    connect(panel, &Panel::StatusChanged, this, [this, i]() {
-      if (i == _lastFocused)
-        UpdateStatus();
-    });
     connect(panel, &Panel::FolderChanged, this, [this, i](const QString &path) {
       _panels[1 - i]->AddHistoryItem(path);
       if (i == _lastFocused)
@@ -249,7 +241,6 @@ void MainWindow::SetFocusedPanel(unsigned index)
   _lastFocused = index;
   _viewActions[GetPanel()->ViewMode()]->setChecked(true);
   UpdateFlatAction();
-  UpdateStatus();
   UpdateTitle(ToQ(GetPanel()->CurrentFolderPrefix()));
 }
 
@@ -347,11 +338,6 @@ void MainWindow::closeEvent(QCloseEvent *e)
     return;
   }
   QMainWindow::closeEvent(e);
-}
-
-void MainWindow::UpdateStatus()
-{
-  _statusLabel->setText(GetPanel()->StatusText());
 }
 
 void MainWindow::UpdateTitle(const QString &path)
@@ -695,7 +681,6 @@ void MainWindow::Retranslate()
   SyncViewChecks();
   for (Panel *p : _panels)
     p->Retranslate();
-  UpdateStatus();
 }
 
 void MainWindow::RebuildFavoritesMenu()

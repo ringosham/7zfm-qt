@@ -88,6 +88,7 @@ public:
   int TimestampLevel() const { return _timestampLevel; }
   bool IsFolder(int row) const { return IsParentRow(row) || _sort.IsItem_Folder(_rows[row]); }
   UInt64 ItemSize(int row) const;
+  UString ItemModifiedTime(int row) const;   // as its column has it, shown or not
   const QVector<CColumn> &Columns() const { return _columns; }
   int ColumnOfPropID(PROPID id) const;
 

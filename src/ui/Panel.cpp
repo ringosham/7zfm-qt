@@ -237,8 +237,8 @@ Panel::Panel(QWidget *parent): QWidget(parent)
   // one selection model shared by both views, so switching views keeps it
   _selection = _details->selectionModel();
   _list->setSelectionModel(_selection);
-  connect(_selection, &QItemSelectionModel::selectionChanged, this, [this]() { emit StatusChanged(); });
-  connect(_selection, &QItemSelectionModel::currentChanged, this, [this]() { emit StatusChanged(); });
+  connect(_selection, &QItemSelectionModel::selectionChanged, this, [this]() { UpdateStatus(); });
+  connect(_selection, &QItemSelectionModel::currentChanged, this, [this]() { UpdateStatus(); });
 
   for (QAbstractItemView *v : { (QAbstractItemView *)_details, (QAbstractItemView *)_list })
   {
@@ -295,6 +295,20 @@ Panel::Panel(QWidget *parent): QWidget(parent)
   noticeLay->addWidget(revert, 0, Qt::AlignVCenter);
   noticeLay->addWidget(close, 0, Qt::AlignVCenter);
   _notice->hide();
+
+  // as wide as upstream's parts, and cut off in a narrow panel
+  auto *statusLay = new QHBoxLayout;
+  statusLay->setContentsMargins(4, 0, 4, 2);
+  static const int kWidths[4] = { 220, 100, 100, 180 };
+  for (unsigned i = 0; i < 4; i++)
+  {
+    _status[i] = new QLabel;
+    _status[i]->setObjectName(QStringLiteral("z7qtStatus%1").arg(i));
+    _status[i]->setTextFormat(Qt::PlainText);
+    _status[i]->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+    statusLay->addWidget(_status[i], kWidths[i]);
+  }
+
   StyleNotice();
   SetTexts();
 
@@ -304,6 +318,7 @@ Panel::Panel(QWidget *parent): QWidget(parent)
   lay->addLayout(top);
   lay->addWidget(_notice);
   lay->addWidget(_stack);
+  lay->addLayout(statusLay);
 
   auto *timer = new QTimer(this);
   connect(timer, &QTimer::timeout, this, &Panel::OnTimer);
@@ -1231,7 +1246,7 @@ void Panel::EditItem(bool useEditor)
         if (res != S_OK && res != E_ABORT)
           MessageBox_Error_HRESULT(res);
         _model->UpdateCells();
-        emit StatusChanged();
+        UpdateStatus();
         return;
       }
     }
@@ -1913,7 +1928,7 @@ void Panel::RefreshListCtrl(const CSelectedState &state)
   }
   else
     LoadFullPathAndShow();
-  emit StatusChanged();
+  UpdateStatus();
 }
 
 // Not while anything else goes on: a dialog, a menu or an operation may hold
@@ -2093,6 +2108,7 @@ void Panel::SetTimestampLevel(int level)
   for (int c = 0; c < cols.size(); c++)
     if (IsTimeProp(cols[c].ID) && !h->isSectionHidden(c) && h->sectionSize(c) < width)
       h->resizeSection(c, width);
+  UpdateStatus();
 }
 
 void Panel::SaveListViewInfo()
@@ -2765,8 +2781,13 @@ void Panel::Properties(bool useFocused)
 
 // ---------- status ----------
 
-QString Panel::StatusText() const
+// upstream CPanel::Refresh_StatusBar: how many items are selected and their
+// size, then the focused item's size and time
+void Panel::UpdateStatus()
 {
+  // (an operation's end refreshes the list, and so this)
+  if (!_status[3] || FolderAccess_IsBlocked())
+    return;
   UInt64 size = 0;
   UInt32 numSelected = 0;
   for (const QModelIndex &i : _selection->selectedRows())
@@ -2775,17 +2796,23 @@ QString Panel::StatusText() const
       size += _model->ItemSize(i.row());
       numSelected++;
     }
-  wchar_t num[32];
-  if (numSelected != 0)
+  const UString num = NumberToString((UInt32)(_model->rowCount() - _model->NumParentRows()));
+  QString texts[4];
+  if (numSelected == 0)
+    texts[0] = UiFormat(IDS_Z7QT_N_OBJECTS, ToQ(num));
+  else
   {
-    ConvertUInt32ToString(numSelected, num);
-    QString t = ToQ(MyFormatNew(LangString(IDS_N_SELECTED_ITEMS), num));
-    if (size != 0)
-      t += QLatin1String("      ") + ToQ(ConvertSizeToString(size));
-    return t;
+    texts[0] = ToQ(MyFormatNew(LangString(IDS_N_SELECTED_ITEMS), NumberToString(numSelected) + L" / " + num));
+    texts[1] = ToQ(ConvertSizeToString(size));
+    const QModelIndex focused = _selection->currentIndex();
+    if (focused.isValid() && !_model->IsParentRow(focused.row()))
+    {
+      texts[2] = ToQ(ConvertSizeToString(_model->ItemSize(focused.row())));
+      texts[3] = ToQ(_model->ItemModifiedTime(focused.row()));
+    }
   }
-  ConvertUInt32ToString((UInt32)(_model->rowCount() - _model->NumParentRows()), num);
-  return UiFormat(IDS_Z7QT_N_OBJECTS, QString::fromWCharArray(num));
+  for (unsigned i = 0; i < 4; i++)
+    _status[i]->setText(texts[i]);
 }
 
 // ---------- keys (PanelKey.cpp) ----------

@@ -270,6 +270,13 @@ int FolderModel::RowOfRelPath(const UString &relPath) const
   return -1;
 }
 
+UString FolderModel::ItemModifiedTime(int row) const
+{
+  if (!_folder || row < 0 || row >= _rows.size() || _rows[row] == kParentIndex)
+    return UString();
+  return GetItemText(_folder, _sort.FolderGetItemName, _rows[row], kpidMTime, _timestampLevel);
+}
+
 UInt64 FolderModel::ItemSize(int row) const
 {
   if (IsParentRow(row))

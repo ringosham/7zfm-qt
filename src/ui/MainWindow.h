@@ -9,7 +9,6 @@
 #include <functional>
 
 class QAction;
-class QLabel;
 class QSplitter;
 class QToolBar;
 class Panel;
@@ -39,7 +38,6 @@ private:
   void CreateToolBar();
   void Retranslate();
   void SyncViewChecks();
-  void UpdateStatus();
   void UpdateTitle(const QString &path);
   void OpenInsideAction(const wchar_t *type);
   bool GetDiffPaths(QStringList &paths) const;
@@ -67,7 +65,6 @@ private:
   QAction *_exitAction;
   QAction *_flatAction;
   QAction *_twoPanelsAction;
-  QLabel *_statusLabel;
   QAction *_viewActions[4];
   QMenu *_favoritesMenu;
   QToolBar *_toolBar = nullptr;
