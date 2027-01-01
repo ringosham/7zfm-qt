@@ -233,6 +233,9 @@ public:
   void Retranslate();
   void SetFlatMode(bool flat); // View > Flat View
   bool FlatMode() const { return _flatMode; }
+  // the one for archives is saved, as upstream; set it before one is opened
+  void SetFlatModeForArc(bool flat) { _flatModeForArc = flat; }
+  bool FlatModeForArc() const { return _flatModeForArc; }
   bool CanFlat() const;        // archives and file-system folders
   int ViewMode() const { return _viewMode; }
   void SortBy(PROPID propID);  // View > Name ... Unsorted; again: the other way

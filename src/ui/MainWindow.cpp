@@ -167,6 +167,7 @@ MainWindow::MainWindow()
     {
       _panels[i]->SetHistory(l);
       _panels[i]->SetViewMode(listMode.Panels[i] <= 3 ? (int)listMode.Panels[i] : 3);
+      _panels[i]->SetFlatModeForArc(ReadFlatView(i));
     }
   }
   _panels[1 - _lastFocused]->setVisible(_numPanels > 1);
@@ -326,6 +327,7 @@ void MainWindow::closeEvent(QCloseEvent *e)
   {
     listMode.Panels[i] = (UInt32)_panels[i]->ViewMode();
     _panels[i]->SaveListViewInfo();
+    SaveFlatView(i, _panels[i]->FlatModeForArc());
     if (_panelBound[i])
       SavePanelPath(i, _panels[i]->CurrentFolderPrefix());
   }
