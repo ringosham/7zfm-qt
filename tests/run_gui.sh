@@ -601,7 +601,7 @@ check cmp -s "$WORK/enc/content/docs/random.bin" "$FX/content/docs/random.bin"
 fi  # edit
 
 # what the parts about the list have in common
-if part select || part view || part menu || part auto || part list || part flat; then
+if part select || part view || part net || part menu || part auto || part list || part flat; then
 # What a command works on when nothing is selected (upstream's
 # Get_ItemIndices_Operated / _OperSmart). A folder opens with its first item
 # focused only, which is not a selection.
@@ -970,6 +970,41 @@ rm -f "$CM.png.txt"; chmod 444 "$CM.real"; check comment a.txt three; check test
 DESC="Comment: a name with a quotation mark has none"
 echo 1 > "$CM/q\"q"; rm -f "$CM.png.txt"; check comment 'q"q' x; check test ! -e "$ION"; check grep -q "not supported" "$CM.png.txt"; rm "$CM/q\"q"
 
+# Tools > Delete Temporary Files. (Not 7zO.*, which a start cleans up)
+TMPF="$Q/cache-temp/7zfm-qt/7zfm-qt"; A1=7zO11111111 A2=7zE22222222 A3=7zO33333333 LN=7zO44444444
+temps() {
+  chmod -R u+rwx "$Q/cache-temp" 2>/dev/null || true; rm -rf "$Q/cache-temp"; mkdir -p "$TMPF/$A1" "$TMPF/$A2/sub/ro" "$TMPF/$A3" "$TMPF/other" "$TMPF/7zOlder" "$Q/precious"
+  echo one > "$TMPF/$A1/one.txt"; echo 2 > "$TMPF/$A2/sub/ro/two.txt"; echo 3 > "$TMPF/$A2/three.txt"; echo p > "$Q/precious/p.txt"
+  chmod 500 "$TMPF/$A2/sub/ro"; ln -s "$Q/precious" "$TMPF/$LN"
+  touch -d 2020-01-01 "$TMPF/$A1"; touch -d 2021-01-01 "$TMPF/$A2"; touch -d 2022-01-01 "$TMPF/$A3"
+}
+temp() { rm -f "$Q/temp.png.txt"; env XDG_CACHE_HOME="$Q/cache-temp" timeout 60 "$APP" "$Q/" --action tempfiles "$@" --screenshot "$Q/temp.png" >/dev/null 2>&1; }
+left() { ls "$TMPF" | grep '^7z[EO][0-9]' | paste -sd' '; }
+DESC="Delete Temporary Files: lists 7-Zip's, the oldest first"
+temps; check temp
+check test "$(grep -o '^7z[^:]*: 20..' "$Q/temp.png.txt" | head -n 3 | paste -sd' ')" = "$A1: 2020 $A2: 2021 $A3: 2022"
+check sh -c "! grep -q 'other\|7zOlder' '$Q/temp.png.txt'"
+DESC="Delete Temporary Files: opens a folder, and goes back to it"
+check temp --keys "Return"; check grep -q '^one.txt: ' "$Q/temp.png.txt"
+check temp --keys "Down,Return,Backspace,Delete,Return,@sleep:300"; check test "$(left)" = "$A1 $A3 $LN"
+DESC="Delete Temporary Files: No leaves them, and a second Delete doesn't take the next"
+temps; check temp --keys "Delete,Escape,@sleep:300"; check test "$(left)" = "$A2 $A1 $A3 $LN"
+check temp --keys "Delete,Return,@sleep:300,Delete,Return,@sleep:300"; check test "$(left)" = "$A2 $A3 $LN"
+DESC="Delete Temporary Files: a link isn't opened, and its folder isn't deleted"
+temps; check temp --keys "End,Return,@sleep:300"; check grep -q "link opening was blocked" "$Q/temp.png.txt"
+check temp --keys "Ctrl+A,Delete,Return,@sleep:500"; check test "$(left)" = ""; check test -e "$Q/precious/p.txt"; check test -d "$TMPF/other"
+DESC="Delete Temporary Files: a file that a program has open stays"
+temps; sleep 60 < "$TMPF/$A1/one.txt" & HOLD=$!
+check temp --keys "Delete,Return,@sleep:500"; kill $HOLD; check test -e "$TMPF/$A1/one.txt"; check grep -q "busy" "$Q/temp.png.txt"
+# the same with a link to the cache folder
+temps; mv "$Q/cache-temp" "$Q/cache-real"; ln -s cache-real "$Q/cache-temp"; sleep 60 < "$TMPF/$A1/one.txt" & HOLD=$!
+check temp --keys "Delete,Return,@sleep:500"; kill $HOLD; check test -e "$TMPF/$A1/one.txt"; rm "$Q/cache-temp"; mv "$Q/cache-real" "$Q/cache-temp"
+DESC="Delete Temporary Files: Shift+Enter opens a file outside"
+temps; rm -f "$WORK/opened.txt"; check temp --keys "Return,Shift+Return,@sleep:500"; check grep -q "one.txt" "$WORK/opened.txt"; rm -f "$WORK/opened.txt"
+chmod -R u+rwx "$Q/cache-temp"
+fi  # view
+
+if part net; then
 # the network: addresses, and the Network folder with what Avahi and GVfs find
 if [ -n "${FAKE_KIOFUSE:-}" ] && command -v dbus-run-session >/dev/null 2>&1; then
 NW="$Q/net"; mkdir -p "$NW/kde" "$NW/gtk" "$NW/none" "$NW/root/share dir" "$NW/bin"; echo 1 > "$NW/root/n.txt"; cp "$Q/good.zip" "$NW/root/"
@@ -1054,40 +1089,7 @@ L=$OLDL
 else
   echo "SKIP: network folder (no dbus-run-session)"
 fi
-
-# Tools > Delete Temporary Files. (Not 7zO.*, which a start cleans up)
-TMPF="$Q/cache-temp/7zfm-qt/7zfm-qt"; A1=7zO11111111 A2=7zE22222222 A3=7zO33333333 LN=7zO44444444
-temps() {
-  chmod -R u+rwx "$Q/cache-temp" 2>/dev/null || true; rm -rf "$Q/cache-temp"; mkdir -p "$TMPF/$A1" "$TMPF/$A2/sub/ro" "$TMPF/$A3" "$TMPF/other" "$TMPF/7zOlder" "$Q/precious"
-  echo one > "$TMPF/$A1/one.txt"; echo 2 > "$TMPF/$A2/sub/ro/two.txt"; echo 3 > "$TMPF/$A2/three.txt"; echo p > "$Q/precious/p.txt"
-  chmod 500 "$TMPF/$A2/sub/ro"; ln -s "$Q/precious" "$TMPF/$LN"
-  touch -d 2020-01-01 "$TMPF/$A1"; touch -d 2021-01-01 "$TMPF/$A2"; touch -d 2022-01-01 "$TMPF/$A3"
-}
-temp() { rm -f "$Q/temp.png.txt"; env XDG_CACHE_HOME="$Q/cache-temp" timeout 60 "$APP" "$Q/" --action tempfiles "$@" --screenshot "$Q/temp.png" >/dev/null 2>&1; }
-left() { ls "$TMPF" | grep '^7z[EO][0-9]' | paste -sd' '; }
-DESC="Delete Temporary Files: lists 7-Zip's, the oldest first"
-temps; check temp
-check test "$(grep -o '^7z[^:]*: 20..' "$Q/temp.png.txt" | head -n 3 | paste -sd' ')" = "$A1: 2020 $A2: 2021 $A3: 2022"
-check sh -c "! grep -q 'other\|7zOlder' '$Q/temp.png.txt'"
-DESC="Delete Temporary Files: opens a folder, and goes back to it"
-check temp --keys "Return"; check grep -q '^one.txt: ' "$Q/temp.png.txt"
-check temp --keys "Down,Return,Backspace,Delete,Return,@sleep:300"; check test "$(left)" = "$A1 $A3 $LN"
-DESC="Delete Temporary Files: No leaves them, and a second Delete doesn't take the next"
-temps; check temp --keys "Delete,Escape,@sleep:300"; check test "$(left)" = "$A2 $A1 $A3 $LN"
-check temp --keys "Delete,Return,@sleep:300,Delete,Return,@sleep:300"; check test "$(left)" = "$A2 $A3 $LN"
-DESC="Delete Temporary Files: a link isn't opened, and its folder isn't deleted"
-temps; check temp --keys "End,Return,@sleep:300"; check grep -q "link opening was blocked" "$Q/temp.png.txt"
-check temp --keys "Ctrl+A,Delete,Return,@sleep:500"; check test "$(left)" = ""; check test -e "$Q/precious/p.txt"; check test -d "$TMPF/other"
-DESC="Delete Temporary Files: a file that a program has open stays"
-temps; sleep 60 < "$TMPF/$A1/one.txt" & HOLD=$!
-check temp --keys "Delete,Return,@sleep:500"; kill $HOLD; check test -e "$TMPF/$A1/one.txt"; check grep -q "busy" "$Q/temp.png.txt"
-# the same with a link to the cache folder
-temps; mv "$Q/cache-temp" "$Q/cache-real"; ln -s cache-real "$Q/cache-temp"; sleep 60 < "$TMPF/$A1/one.txt" & HOLD=$!
-check temp --keys "Delete,Return,@sleep:500"; kill $HOLD; check test -e "$TMPF/$A1/one.txt"; rm "$Q/cache-temp"; mv "$Q/cache-real" "$Q/cache-temp"
-DESC="Delete Temporary Files: Shift+Enter opens a file outside"
-temps; rm -f "$WORK/opened.txt"; check temp --keys "Return,Shift+Return,@sleep:500"; check grep -q "one.txt" "$WORK/opened.txt"; rm -f "$WORK/opened.txt"
-chmod -R u+rwx "$Q/cache-temp"
-fi  # view
+fi  # net
 
 if part menu; then
 # the items' context menu (src/ui/ItemMenu.cpp)
