@@ -156,6 +156,13 @@ int main(int argc, char *argv[])
   QApplication::setApplicationVersion(QStringLiteral(Z7QT_VERSION));
   QApplication::setDesktopFileName(QStringLiteral("7zfm-qt"));
 
+  // for the tests: the offscreen platform has no icon theme
+  if (qEnvironmentVariableIsSet("Z7QT_TEST_ICONS"))
+  {
+    QIcon::setThemeSearchPaths({ qEnvironmentVariable("Z7QT_TEST_ICONS") });
+    QIcon::setThemeName(QStringLiteral("hicolor"));
+  }
+
   Set_ModuleDirPrefix_From_ProgArg0(QFile::encodeName(QApplication::applicationFilePath()).constData());
 
   // like 7zz: pick up the user's locale; file names are UTF-8
@@ -292,6 +299,24 @@ int main(int argc, char *argv[])
                       + QLatin1Char('\t');
               }
               f.write(line.toUtf8() + '\n');
+            }
+          QTimer::singleShot(0, qApp, [step, i]() { (*step)(i + 1); });
+          return;
+        }
+        if (keys[i].startsWith(QLatin1String("@icons:")))
+        {
+          // the items with their icons' names in the theme, or sizes
+          QFile f(keys[i].mid(7));
+          const QAbstractItemModel *m = w ? w->GetPanel()->findChild<QTreeView *>()->model() : nullptr;
+          if (m && f.open(QIODevice::WriteOnly))
+            for (int row = 0; row < m->rowCount(); row++)
+            {
+              const QIcon icon = m->index(row, 0).data(Qt::DecorationRole).value<QIcon>();
+              QString name = icon.name();
+              if (name.isEmpty())
+                name = icon.availableSizes().isEmpty() ? QStringLiteral("scalable")
+                    : QString::number(icon.availableSizes().constFirst().width());
+              f.write((m->index(row, 0).data().toString() + QLatin1Char('\t') + name.trimmed() + QLatin1Char('\n')).toUtf8());
             }
           QTimer::singleShot(0, qApp, [step, i]() { (*step)(i + 1); });
           return;

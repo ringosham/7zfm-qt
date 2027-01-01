@@ -3,6 +3,7 @@
 #include "FolderModel.h"
 
 #include "Common/IntToString.h"
+#include "Windows/FileName.h"
 #include "Windows/PropVariant.h"
 #include "Windows/PropVariantConv.h"
 
@@ -111,10 +112,22 @@ void FolderModel::SetFolder(IFolderFolder *folder, bool showDots)
   const bool oldAsc = _sort.Ascending;
   _sort.SetFolder(folder);
   _isDevicesFolder = false;
+  _fsPrefix.Empty();
   {
+    bool isFsFolder = false;
     NCOM::CPropVariant prop;
     if (folder->GetFolderProperty(kpidType, &prop) == S_OK && prop.vt == VT_BSTR)
-      _isDevicesFolder = UString(prop.bstrVal) == L"FSDrives";
+    {
+      const UString type(prop.bstrVal);
+      _isDevicesFolder = type == L"FSDrives";
+      isFsFolder = type == L"FSFolder";
+    }
+    prop.Clear();
+    if (isFsFolder && folder->GetFolderProperty(kpidPath, &prop) == S_OK && prop.vt == VT_BSTR)
+    {
+      _fsPrefix = prop.bstrVal;
+      NWindows::NFile::NName::NormalizeDirPathPrefix(_fsPrefix);
+    }
   }
   LoadColumns();
   if (CanSortBy(oldSort))
@@ -191,6 +204,14 @@ void FolderModel::Sort()
   std::stable_sort(_rows.begin() + (_dots ? 1 : 0), _rows.end(), [&ctx](UInt32 a, UInt32 b) {
     return ctx.Compare(a, b) < 0;
   });
+}
+
+void FolderModel::SetRealIcons(bool on)
+{
+  if (_realIcons == on)
+    return;
+  _realIcons = on;
+  UpdateCells();
 }
 
 int FolderModel::ColumnOfPropID(PROPID id) const
@@ -393,8 +414,10 @@ QVariant FolderModel::DataImpl(const QModelIndex &index, int role) const
       const bool isFolder = _sort.IsItem_Folder(real);
       if (!isFolder && _isDevicesFolder)
         return GetIconProvider().ForDevice();
-      const QIcon icon = isFolder ? GetIconProvider().Folder()
-          : GetIconProvider().ForFile(ToQ(_sort.GetItemName(real)));
+      const QString name = ToQ(_sort.GetItemName(real));
+      const QIcon icon = _realIcons && !_fsPrefix.IsEmpty()
+          ? GetIconProvider().ForPath(_fsPrefix + ItemRelPath(index.row()), name, isFolder)
+          : isFolder ? GetIconProvider().Folder() : GetIconProvider().ForFile(name);
       return IsItemLink(real) ? GetIconProvider().WithLinkEmblem(icon) : icon;
     }
     case Qt::TextAlignmentRole:

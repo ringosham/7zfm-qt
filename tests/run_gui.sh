@@ -724,13 +724,44 @@ DESC="Options: Browse on the Editor page shows programs, not only *.exe"
 check env XDG_CONFIG_HOME="$Q/cfg-edit" timeout 60 "$APP" "$F/" --action options --keys "Ctrl+Tab,Ctrl+Tab,Tab,Tab,Space,@wait" --screenshot "$Q/browse.png"
 check grep -qxF '* (*)' "$Q/browse.png.txt"
 
+# Options > Settings > Show real file icons, with a theme that has a few
+DESC="Options: Show real file icons: by contents, and a launcher's and a folder's own"
+RI="$Q/real"; ICON16="$SRC/data/icons/16.png"; mkdir -p "$RI/data/icons/hicolor/16x16/apps" "$RI/cfg/7zfm-qt" "$RI/h/Music" "$RI/h/own" "$RI/h/plain"
+for i in image-png package-x-generic user-trash user-home folder-music folder text-x-generic; do cp "$ICON16" "$RI/data/icons/hicolor/16x16/apps/$i.png"; done
+printf '[Icon Theme]\nName=hicolor\nDirectories=16x16/apps\n\n[16x16/apps]\nSize=16\n' > "$RI/data/icons/hicolor/index.theme"
+cp "$ICON16" "$RI/h/picture"; cp "$ICON16" "$RI/h/$(printf 'raw\377')"; cp "$ICON16" "$RI/h/p.png"; : > "$RI/h/empty"; mkfifo "$RI/h/pipe" "$RI/h/pipe.desktop"
+printf '[Other]\nIcon=folder\n[Desktop Entry]\nIcon = user-trash\n' > "$RI/h/app.desktop"
+printf '[Desktop Entry]\nIcon=%s\n' "$ICON16" > "$RI/h/pic.desktop"
+printf '[Desktop Entry]\nIcon=./i.png\n' > "$RI/h/own/.directory"; cp "$ICON16" "$RI/h/own/i.png"
+# (an SVG needs Qt's plugin for them)
+printf '[Desktop Entry]\nIcon=%s\n' "$SRC/data/icons/7zfm-qt.svg" > "$RI/h/svg.desktop"
+echo '<svg' > "$RI/h/bad.svg"; printf '[Desktop Entry]\nIcon=%s\n' "$RI/h/bad.svg" > "$RI/h/badsvg.desktop"
+mkdir "$RI/h/bad"; echo no > "$RI/h/bad/i.png"; cp "$RI/h/own/.directory" "$RI/h/bad/"
+ln -s picture "$RI/h/link"
+printf 'XDG_MUSIC_DIR="$HOME/Music"\n' > "$RI/cfg/user-dirs.dirs"
+icons() { check env HOME="$RI/h" Z7QT_TEST_ICONS="$RI/data/icons" XDG_CONFIG_HOME="$RI/cfg" \
+  timeout 60 "$APP" "$1" --keys "@icons:$2" --screenshot "$RI/s.png"; }
+iconof() { awk -F '\t' -v n="$2" '$1 == n { print $2 }' "$1"; }
+icons "$RI/h/" "$RI/off"
+printf '[Software]\n7-Zip\\FM\\ShowRealFileIcons=1\n' > "$RI/cfg/7zfm-qt/7zfm-qt.conf"
+icons "$RI/h/" "$RI/on"; icons "$RI/" "$RI/up"
+check test "$(iconof "$RI/off" picture)/$(iconof "$RI/off" Music)/$(iconof "$RI/off" p.png)" = "text-x-generic/folder/image-png"
+check test "$(iconof "$RI/on" picture)/$(iconof "$RI/on" Music)/$(iconof "$RI/on" p.png)" = "image-png/folder-music/image-png"
+check test "$(iconof "$RI/on" app.desktop)/$(iconof "$RI/on" pic.desktop)/$(iconof "$RI/on" own)" = "user-trash/16/16"
+check test "$(iconof "$RI/on" bad)/$(iconof "$RI/on" badsvg.desktop)" = folder/text-x-generic
+if ls "$(qmake6 -query QT_INSTALL_PLUGINS 2>/dev/null)/iconengines/"*svg* >/dev/null 2>&1; then check test "$(iconof "$RI/on" svg.desktop)" = scalable; fi
+check test "$(iconof "$RI/on" plain)/$(iconof "$RI/on" empty)/$(iconof "$RI/on" pipe)" = "folder/text-x-generic/text-x-generic"
+check test "$(iconof "$RI/up" h)" = user-home
+check test "$(iconof "$RI/on" link)" = image-png
+check test "$(grep -c 'image-png$' "$RI/on")" = 4
+
 # controls that do nothing are greyed out
 DESC="Options: the settings with no effect are disabled, and keep what is saved"
 mkdir -p "$Q/cfg-dead/7zfm-qt"
 printf '[Software]\n7-Zip\\FM\\AlternativeSelection=1\n' > "$Q/cfg-dead/7zfm-qt/7zfm-qt.conf"
 dead() { env XDG_CONFIG_HOME="$Q/cfg-dead" timeout 60 "$APP" "$F/" --action options "$@" >/dev/null 2>&1; }
 check dead --screenshot "$Q/dead.png"
-check grep -qxF 'Show real file &icons (disabled)' "$Q/dead.png.txt"
+check grep -qxF 'Show real file &icons' "$Q/dead.png.txt"
 check grep -qxF '&Alternative selection mode (disabled)' "$Q/dead.png.txt"
 check grep -qxF 'Show system &menu (disabled)' "$Q/dead.png.txt"
 check grep -qxF 'Show ".." item' "$Q/dead.png.txt"

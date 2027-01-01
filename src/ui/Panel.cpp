@@ -472,6 +472,7 @@ void Panel::ApplySettings()
       ? QStringLiteral("QTreeView::item { border-right: 1px solid palette(midlight); border-bottom: 1px solid palette(midlight); }")
       : QString());
   _singleClick = st.SingleClick;
+  _model->SetRealIcons(st.ShowRealFileIcons);
   const bool changed = st.ShowDots != _showDots;
   _showDots = st.ShowDots;
   if (changed && _folder)
@@ -2606,9 +2607,8 @@ void Panel::StartDrag(bool right)
   const int focused = FocusedRealIndex();
   if (focused >= 0)
   {
-    const QIcon icon = IsItem_Folder((unsigned)focused) ? GetIconProvider().Folder()
-        : GetIconProvider().ForFile(ToQ(GetItemName((unsigned)focused)));
-    drag->setPixmap(icon.pixmap(32, 32));
+    const QModelIndex i = _model->index(_selection->currentIndex().row(), 0);
+    drag->setPixmap(i.data(Qt::DecorationRole).value<QIcon>().pixmap(32, 32));
   }
   _inDrag = true;
   SetDragSource(this, right);

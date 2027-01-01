@@ -2,10 +2,18 @@
 
 #include "IconProvider.h"
 
+#include "QtConv.h"
+
 #include <QApplication>
+#include <QFile>
 #include <QIconEngine>
 #include <QPainter>
+#include <QStandardPaths>
 #include <QStyle>
+
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 namespace {
 
@@ -17,6 +25,7 @@ class EmblemIconEngine : public QIconEngine
 public:
   EmblemIconEngine(const QIcon &base, const QIcon &emblem): _base(base), _emblem(emblem) {}
   QIconEngine *clone() const override { return new EmblemIconEngine(_base, _emblem); }
+  QString iconName() override { return _base.name(); }
   QSize actualSize(const QSize &size, QIcon::Mode mode, QIcon::State state) override
     { return _base.actualSize(size, mode, state); }
   void paint(QPainter *painter, const QRect &rect, QIcon::Mode mode, QIcon::State state) override
@@ -87,12 +96,7 @@ QIcon IconProvider::ForFile(const QString &name)
   if (!ext.isEmpty())
   {
     const QMimeType mt = _db.mimeTypeForFile(name, QMimeDatabase::MatchExtension);
-    if (mt.isValid() && !mt.isDefault())
-    {
-      icon = QIcon::fromTheme(mt.iconName());
-      if (icon.isNull())
-        icon = QIcon::fromTheme(mt.genericIconName());
-    }
+    icon = ForMimeType(mt);
   }
   if (icon.isNull())
   {
@@ -102,4 +106,110 @@ QIcon IconProvider::ForFile(const QString &name)
   }
   _byExt.insert(ext, icon);
   return icon;
+}
+
+QIcon IconProvider::ForMimeType(const QMimeType &mt)
+{
+  if (!mt.isValid() || mt.isDefault())
+    return QIcon();
+  const QIcon icon = QIcon::fromTheme(mt.iconName());
+  return icon.isNull() ? QIcon::fromTheme(mt.genericIconName()) : icon;
+}
+
+// a file with data to read. Nothing else is opened: a pipe or a device can
+// block or do something, and /proc's files say that they are empty.
+static bool IsRegular(const QByteArray &path)
+{
+  struct stat st;
+  return stat(path.constData(), &st) == 0 && S_ISREG(st.st_mode) && st.st_size != 0;
+}
+
+static bool OpenRegular(QFile &f, const QByteArray &path)
+{
+  if (!IsRegular(path))
+    return false;
+  const int fd = open(path.constData(), O_RDONLY | O_CLOEXEC | O_NONBLOCK);
+  if (fd < 0)
+    return false;
+  if (f.open(fd, QIODevice::ReadOnly, QFileDevice::AutoCloseHandle))
+    return true;
+  close(fd);
+  return false;
+}
+
+static QIcon IconOfPicture(const QByteArray &path)
+{
+  const QIcon icon = IsRegular(path) ? QIcon(QFile::decodeName(path)) : QIcon();
+  // (an SVG that can't be drawn isn't null, and has no sizes either way)
+  return icon.pixmap(16, 16).isNull() ? QIcon() : icon;
+}
+
+// the icon that a launcher (.desktop) or a folder's .directory file names
+static QIcon IconOfDesktopFile(const QByteArray &path)
+{
+  QFile f;
+  if (!OpenRegular(f, path))
+    return QIcon();
+  bool inGroup = false;
+  for (const QByteArray &l : f.read(1 << 16).split('\n'))
+  {
+    const QByteArray line = l.trimmed();
+    if (line.startsWith('['))
+      inGroup = line == "[Desktop Entry]";
+    const int eq = line.indexOf('=');
+    if (!inGroup || eq < 0 || line.left(eq).trimmed() != "Icon")
+      continue;
+    const QByteArray icon = line.mid(eq + 1).trimmed();
+    // a picture's path, in .directory also from the folder, or a name
+    const QByteArray file = icon.startsWith("./") ? path.left(path.lastIndexOf('/') + 1) + icon.mid(2) : icon;
+    if (!file.startsWith('/'))
+      return QIcon::fromTheme(QString::fromUtf8(icon));
+    return IconOfPicture(file);
+  }
+  return QIcon();
+}
+
+// as file managers show the user's own folders
+static QIcon IconOfUserFolder(const QString &path)
+{
+  static const struct { QStandardPaths::StandardLocation Location; const char *Icon; } kFolders[] =
+  {
+    { QStandardPaths::HomeLocation, "user-home" },  // first: the others are it if not set
+    { QStandardPaths::DesktopLocation, "user-desktop" },
+    { QStandardPaths::DocumentsLocation, "folder-documents" },
+    { QStandardPaths::DownloadLocation, "folder-download" },
+    { QStandardPaths::MusicLocation, "folder-music" },
+    { QStandardPaths::PicturesLocation, "folder-pictures" },
+    { QStandardPaths::MoviesLocation, "folder-videos" },
+    { QStandardPaths::TemplatesLocation, "folder-templates" },
+    { QStandardPaths::PublicShareLocation, "folder-publicshare" }
+  };
+  for (const auto &k : kFolders)
+    if (QStandardPaths::writableLocation(k.Location) == path)
+      return QIcon::fromTheme(QLatin1String(k.Icon));
+  return QIcon();
+}
+
+QIcon IconProvider::ForPath(const UString &pathU, const QString &name, bool isFolder)
+{
+  const QByteArray path(us2fs(pathU).Ptr());
+  QIcon icon;
+  if (isFolder)
+  {
+    icon = IconOfDesktopFile(path + "/.directory");
+    if (icon.isNull())
+      icon = IconOfUserFolder(ToQ(pathU));
+    return icon.isNull() ? Folder() : icon;
+  }
+  if (name.endsWith(QLatin1String(".desktop"), Qt::CaseInsensitive))
+    icon = IconOfDesktopFile(path);
+  else if (name.endsWith(QLatin1String(".ico"), Qt::CaseInsensitive))
+    icon = IconOfPicture(path);
+  if (icon.isNull())
+  {
+    QFile f;
+    // (it reads the file only if the name isn't enough)
+    icon = OpenRegular(f, path) ? ForMimeType(_db.mimeTypeForFileNameAndData(name, &f)) : QIcon();
+  }
+  return icon.isNull() ? ForFile(name) : icon;
 }

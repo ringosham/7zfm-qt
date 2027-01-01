@@ -26,7 +26,6 @@ class CSettingsPage2: public CSettingsPage
     const bool res = CSettingsPage::OnMessage(message, wParam, lParam);
     if (message == WM_INITDIALOG)
     {
-      EnableItem(IDX_SETTINGS_SHOW_REAL_FILE_ICONS, false);
       EnableItem(IDX_SETTINGS_ALTERNATIVE_SELECTION, false);
       EnableItem(IDX_SETTINGS_SHOW_SYSTEM_MENU, false);
     }

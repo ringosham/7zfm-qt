@@ -85,6 +85,8 @@ public:
   UString ItemRelPath(int row) const;
   // the time columns' kTimestampPrintLevel_*
   void SetTimestampLevel(int level) { _timestampLevel = level; UpdateCells(); }
+  // "Show real file icons": of the files on disk, not by name (slower)
+  void SetRealIcons(bool on);
   int TimestampLevel() const { return _timestampLevel; }
   bool IsFolder(int row) const { return IsParentRow(row) || _sort.IsItem_Folder(_rows[row]); }
   UInt64 ItemSize(int row) const;
@@ -106,6 +108,8 @@ private:
   QVector<CColumn> _columns;
   QVector<UInt32> _rows;
   bool _isDevicesFolder = false;
+  bool _realIcons = false;
+  UString _fsPrefix;  // the path of a folder on disk
   bool _dots = false;
   bool _editable = false;
   int _timestampLevel;
