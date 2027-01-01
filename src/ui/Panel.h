@@ -194,6 +194,7 @@ public:
   void InvertSelection();
   void SelectByMask(bool select);  // Num+ / Num- dialog
   void SelectByType(bool select);  // Alt+Num+ / Alt+Num-: as the focused item
+  void CopyNames();                // Ctrl+C: the selected items' names, as text
 
   // what the items' context menu needs to know (upstream CFileMenu)
   struct CItemMenuState

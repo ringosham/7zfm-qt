@@ -934,6 +934,15 @@ DESC="GUI: it is in the Edit menu"
 check sel "$F/" --keys "Alt+E" --screenshot "$Q/type-menu.png"
 check grep -qx 'Select by Type' "$Q/type-menu.png.txt"; check grep -qx 'Deselect by Type' "$Q/type-menu.png.txt"
 
+DESC="GUI: Ctrl+C and Ctrl+Insert copy the selected names as text, in the list's order"
+for k in Ctrl+C Ctrl+Ins; do
+  check sel "$F/" --keys "@select:x.txt,Alt+Num++,$k,@clipboard:$Q/clip.txt" --screenshot "$Q/clip.png"
+  check test "$(cat "$Q/clip.txt")" = "$(printf 'a.txt\nx.txt')"
+done
+DESC="GUI: with nothing selected, Ctrl+C leaves the clipboard alone"
+check sel "$F/" --keys "@select:d2,Ctrl+C,Shift+Num+-,Ctrl+C,@clipboard:$Q/clip.txt" --screenshot "$Q/clip.png"
+check test "$(cat "$Q/clip.txt")" = d2
+
 DESC="7zG: rn renames an item"
 cp "$Q/good.zip" "$Q/rn.zip"
 check run rn "$Q/rn.zip" f1.txt new.txt

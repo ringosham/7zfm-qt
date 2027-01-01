@@ -25,6 +25,7 @@
 #include <QAbstractButton>
 #include <QAbstractItemView>
 #include <QApplication>
+#include <QClipboard>
 #include <QContextMenuEvent>
 #include <QDBusConnection>
 #include <QDBusMessage>
@@ -293,6 +294,14 @@ int main(int argc, char *argv[])
             v->verticalScrollBar()->setValue(v->verticalScrollBar()->maximum());
           else if (v && f.open(QIODevice::WriteOnly))
             f.write(QByteArray::number(v->verticalScrollBar()->value()) + '\n');
+          QTimer::singleShot(0, qApp, [step, i]() { (*step)(i + 1); });
+          return;
+        }
+        if (keys[i].startsWith(QLatin1String("@clipboard:")))
+        {
+          QFile f(keys[i].mid(11));
+          if (f.open(QIODevice::WriteOnly))
+            f.write(QGuiApplication::clipboard()->text().toUtf8());
           QTimer::singleShot(0, qApp, [step, i]() { (*step)(i + 1); });
           return;
         }

@@ -47,6 +47,7 @@
 #include "UiLang.h"
 
 #include <QApplication>
+#include <QClipboard>
 #include <QComboBox>
 #include <QContextMenuEvent>
 #include <QFileInfo>
@@ -2161,6 +2162,19 @@ void Panel::SelectByType(bool select)
   }, select);
 }
 
+// upstream CPanel::EditCopy
+void Panel::CopyNames()
+{
+  QModelIndexList rows = _selection->selectedRows();
+  std::sort(rows.begin(), rows.end());
+  QStringList names;
+  for (const QModelIndex &i : rows)
+    if (!_model->IsParentRow(i.row()))
+      names << ToQ(_model->ItemName(i.row()));
+  if (!names.isEmpty())
+    QGuiApplication::clipboard()->setText(names.join(QLatin1Char('\n')));
+}
+
 void Panel::SelectByName(const QString &name)
 {
   const int row = _model->RowOfRelPath(ToU(name));
@@ -2774,8 +2788,20 @@ bool Panel::eventFilter(QObject *obj, QEvent *ev)
         return true;
       }
       break;
+    case Qt::Key_C:
+      if (ctrl && !shift && !alt)
+      {
+        CopyNames();
+        return true;
+      }
+      break;
     case Qt::Key_Insert:
     {
+      if (ctrl && !shift && !alt)
+      {
+        CopyNames();
+        return true;
+      }
       const QModelIndex cur = _selection->currentIndex();
       if (cur.isValid())
       {
