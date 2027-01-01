@@ -182,6 +182,7 @@ int main(int argc, char *argv[])
   QStringList args;
   for (int i = 0; i < argc; i++)
     args << ToQ(fs2us(FString(argv[i])));
+  ReadArgsFromStdin(args);
   for (int i = 1; i < args.size(); i++)
   {
     // "7zfm-qt x archive.7z -o...": 7zG's command line (gui/GUI.cpp)
@@ -208,6 +209,7 @@ int main(int argc, char *argv[])
 
   // a 7zG or menu command shows only its own dialogs, like upstream's 7zG.exe
   const bool shellMode = !shellArgs.isEmpty();
+  g_StartProcesses = !shellMode && (screenshot.isEmpty() || qEnvironmentVariableIsSet("Z7QT_TEST_PROCESS"));
   std::unique_ptr<MainWindow> mainWindow;
   if (!shellMode)
     mainWindow = std::make_unique<MainWindow>();
@@ -541,7 +543,7 @@ int main(int argc, char *argv[])
           else if (a == QLatin1String("add")) w->GetPanel()->AddToArchive();
           else if (a == QLatin1String("split")) w->GetPanel()->Split();
           else if (a.startsWith(QLatin1String("hash:"))) w->GetPanel()->CalculateCrc(qstrdup(a.mid(5).toLatin1().constData()));
-          else if (a == QLatin1String("benchmark")) Benchmark(false);
+          else if (a == QLatin1String("benchmark")) RunBenchmark(false);
           else if (a == QLatin1String("copy")) w->OnCopy(false, false);
           else if (a == QLatin1String("move")) w->OnCopy(true, false);
           else if (a == QLatin1String("flat")) w->GetPanel()->SetFlatMode(true);

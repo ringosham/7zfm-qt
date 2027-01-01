@@ -450,7 +450,7 @@ private:
   void ShowDropRow(QAbstractItemView *view, int row);
   void RunDrop(const CDrop &drop, const QStringList &paths, const QPoint &globalPos);
   int AskDropType(const QPoint &globalPos);
-  void CompressFilesTo(const QStringList &files, const UString &folder);
+  void CompressFilesTo(const UStringVector &names, const UString &folder, bool startProcess);
   bool CanDropIn(const UString &folder);
   bool _dropIsRight = false;
   QAbstractItemView *_dropView = nullptr;  // that a drag is over, and where

@@ -82,7 +82,7 @@ void MainWindow::Add7ZipMenu(QMenu &menu, Panel *panel, CMenuCommands &commands)
   QMenu *sub = menu.addMenu(QStringLiteral("7-Zip"));
   const auto add = [&](const QString &text, const char *shellCommand) {
     commands.insert(sub->addAction(text), [panel, paths, shellCommand]() {
-      RunShellCommand(QLatin1String(shellCommand), UString(), paths);
+      RunOperation(QLatin1String(shellCommand), UStringVector(), paths);
       panel->RefreshListCtrl_SaveFocused();
     });
   };

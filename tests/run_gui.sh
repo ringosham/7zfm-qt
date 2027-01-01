@@ -1464,6 +1464,39 @@ check test "$(cat "$Q/fl-diff.txt")" = "$(printf '%s\n' "$F/b/x.txt" "$Q/fl-othe
 fi  # flat
 
 if part tools; then
+# as upstream, the window starts a process for these and stays free
+# (ui/ShellCommand.cpp: RunOperation); elsewhere the tests run them in the
+# window's own, to see the dialogs
+P="$WORK/proc"; mkdir -p "$P/d" "$P/other"; echo o > "$P/other/o.txt"
+echo a > "$P/d/a.txt"; echo b > "$P/d/b \"b\" b.txt"; echo c > "$P/d/$(printf 'c\351.txt')"
+proc() { k=$1; shift; rm -f "$P"/*.png*; env Z7QT_TEST_PROCESS="--keys $k --screenshot $P/child.png" timeout 60 "$APP" "$@" --screenshot "$P/win.png" >/dev/null 2>&1; }
+until_file() { i=0; while [ ! -e "$1" ] && [ $i -lt 100 ]; do sleep 0.1; i=$((i + 1)); done; [ -e "$1" ]; }
+DESC="GUI: Add runs in a process of its own, and the window goes on meanwhile"
+check proc "@sleep:3000,Return" "$P/d/" --keys "Ctrl+A,@action:add,@wait,@action:up,@wait,@select:other,Return,@wait,@list:$P/list"
+check grep -q '^[*]*o.txt' "$P/list"; check test ! -e "$P/d/d.7z"
+DESC="GUI: and after the window has gone"
+check until_file "$P/d/d.7z"
+check test "$("$SEVENZZ" l -ba "$P/d/d.7z" | wc -l)" = 3
+DESC="GUI: the list shows the new archive by itself"
+rm "$P/d/d.7z"
+check proc Return "$P/d/" --keys "Ctrl+A,@action:add,@sleep:4000,@list:$P/list"
+check grep -q '^d.7z' "$P/list"
+DESC="GUI: so do Extract and Test"
+check proc Return "$P/d/" --select d.7z --keys "@action:extract,@sleep:2000"
+check test "$(ls "$P/d/d" | wc -l)" = 3
+check proc @wait "$P/d/" --select d.7z --action test --keys "@sleep:2500"
+check grep -q "There are no errors" "$P/child.png.txt"; check test ! -e "$P/win.png.txt"
+DESC="GUI: and dropped files, but not an archive's, which are temp files"
+check proc Return "$P/other/" --keys "@drop:||$P/d/a.txt,@sleep:2500"
+check test -e "$P/other/a.7z"
+rm "$P/other/a.7z"
+check proc Return "$P/d/d.7z" --select a.txt --keys "@drop:|@window|@selected,@wait" --screenshot "$P/win.png"
+check grep -q "Archive &format" "$P/win.png.txt"; check test ! -e "$P/child.png"
+DESC="GUI: and the benchmark"
+check proc @sleep:300 "$P/d/" --action benchmark --keys "@sleep:2500"
+check until_file "$P/child.png.txt"
+check grep -q "Dictionary size" "$P/child.png.txt"; check test ! -e "$P/win.png.txt"
+
 # ---- RAR (test4.rar is a generated store-only RAR4; the rest need 'rar') ----
 R="$WORK/rar"
 same_tree() {  # <dir> <archive> [password]: dir matches content/ and 7zz x

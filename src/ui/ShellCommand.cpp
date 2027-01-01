@@ -23,8 +23,12 @@
 #include "ShellCommand.h"
 #include "UiLang.h"
 
+#include <QCoreApplication>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
+#include <QProcess>
+#include <QTemporaryFile>
 
 #include <cstdio>
 
@@ -33,8 +37,16 @@ UString GetSubFolderNameForExtract(const UString &arcName);  // PanelCopy.cpp
 static const char * const kCommands[] =
 {
   "--extract", "--extract-here", "--extract-to", "--test",
-  "--add", "--add-7z", "--add-zip", "--hash", "--hash-file"
+  "--add", "--add-7z", "--add-zip", "--hash", "--hash-file",
+  "--run-add", "--run-extract"
 };
+
+// what comes before the files
+static int NumParams(const QString &cmd)
+{
+  return cmd == QLatin1String("--run-add") ? 2
+      : cmd == QLatin1String("--hash") || cmd == QLatin1String("--run-extract") ? 1 : 0;
+}
 
 bool IsShellCommand(const QString &arg)
 {
@@ -91,17 +103,11 @@ bool RunShellCommand(const QStringList &args, int &exitCode)
   const QString cmd = args[0];
   exitCode = 2;
 
-  int first = 1;
-  UString method;
-  if (cmd == QLatin1String("--hash"))
+  const int first = 1 + NumParams(cmd);
+  if (cmd == QLatin1String("--hash") && args.size() < 2)
   {
-    if (args.size() < 2)
-    {
-      fprintf(stderr, "7zfm-qt: --hash needs a method\n");
-      return true;
-    }
-    method = ToU(args[1]);
-    first = 2;
+    fprintf(stderr, "7zfm-qt: --hash needs a method\n");
+    return true;
   }
   if (args.size() <= first)
   {
@@ -110,14 +116,16 @@ bool RunShellCommand(const QStringList &args, int &exitCode)
   }
 
   // file managers pass absolute paths; keep symbolic links as they are
-  UStringVector paths;
+  UStringVector params, paths;
+  for (int i = 1; i < first; i++)
+    params.Add(ToU(args[i]));
   for (int i = first; i < args.size(); i++)
     paths.Add(ToU(AbsoluteArgPath(args[i])));
-  exitCode = RunShellCommand(cmd, method, paths);
+  exitCode = RunShellCommand(cmd, params, paths);
   return true;
 }
 
-int RunShellCommand(const QString &cmd, const UString &method, const UStringVector &paths)
+int RunShellCommand(const QString &cmd, const UStringVector &params, const UStringVector &paths)
 {
   NWindows::NFile::NFind::CFileInfo fi0;
   bool haveDirs = false;
@@ -160,8 +168,23 @@ int RunShellCommand(const QString &cmd, const UString &method, const UStringVect
         to && ci.ElimDup.Val,   // elimDup
         ci.WriteZone);
   }
+  else if (cmd == QLatin1String("--run-extract"))
+    ExtractArchives(paths, params[0],
+        true,   // showDialog
+        false,  // elimDup
+        (UInt32)(Int32)-1);
   else if (cmd == QLatin1String("--test"))
     TestArchives(paths);
+  else if (cmd == QLatin1String("--run-add"))
+  {
+    if (CompressFiles(params[0], params[1], UString(),
+        true,   // addExtension
+        paths,
+        false,  // email
+        true,   // showDialog
+        true) != S_OK)
+      exitCode = 1;
+  }
   else if (cmd == QLatin1String("--add") || cmd == QLatin1String("--add-7z")
       || cmd == QLatin1String("--add-zip"))
   {
@@ -187,7 +210,7 @@ int RunShellCommand(const QString &cmd, const UString &method, const UStringVect
       exitCode = 1;
   }
   else if (cmd == QLatin1String("--hash"))
-    CalcChecksum(paths, method);
+    CalcChecksum(paths, params[0]);
   else if (cmd == QLatin1String("--hash-file"))
   {
     UString arcName_base;
@@ -205,4 +228,71 @@ int RunShellCommand(const QString &cmd, const UString &method, const UStringVect
       exitCode = 1;
   }
   return exitCode;
+}
+
+// ---------- from the program's window ----------
+
+bool g_StartProcesses = false;
+
+static bool StartProcess(const QStringList &args, const UStringVector &names)
+{
+  if (!g_StartProcesses)
+    return false;
+  // the names go through a file that's gone from the disk once the other
+  // process has it open
+  QTemporaryFile file;
+  if (!file.open())
+    return false;
+  FOR_VECTOR (i, names)
+  {
+    const FString name = us2fs(names[i]);
+    const qint64 size = (qint64)name.Len() + 1;
+    if (file.write(name.Ptr(), size) != size)
+      return false;
+  }
+  if (!file.flush())
+    return false;
+  QProcess process;
+  process.setProgram(QCoreApplication::applicationFilePath());
+  // the tests' options for the other process, like --keys
+  process.setArguments(qEnvironmentVariable("Z7QT_TEST_PROCESS").split(QLatin1Char(' '), Qt::SkipEmptyParts)
+      + args + QStringList(QStringLiteral("--args-stdin")));
+  process.setStandardInputFile(file.fileName());
+  return process.startDetached();
+}
+
+void ReadArgsFromStdin(QStringList &args)
+{
+  if (args.isEmpty() || args.last() != QLatin1String("--args-stdin"))
+    return;
+  args.removeLast();
+  QFile f;
+  if (!f.open(stdin, QIODevice::ReadOnly))
+    return;
+  const QByteArray data = f.readAll();
+  for (qsizetype pos = 0; pos < data.size();)
+  {
+    const qsizetype end = data.indexOf('\0', pos);
+    if (end < 0)
+      break;
+    args << ToQ(fs2us(FString(data.constData() + pos)));
+    pos = end + 1;
+  }
+}
+
+void RunOperation(const QString &cmd, const UStringVector &params, const UStringVector &paths)
+{
+  UStringVector names = params;
+  names += paths;
+  if (!StartProcess(QStringList(cmd), names))
+    RunShellCommand(cmd, params, paths);
+}
+
+void RunBenchmark(bool totalMode)
+{
+  QStringList args(QStringLiteral("b"));
+  if (totalMode)
+    args << QStringLiteral("-mm=*");
+  if (!StartProcess(args, UStringVector()))
+    Benchmark(totalMode);
 }

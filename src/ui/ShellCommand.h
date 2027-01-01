@@ -28,7 +28,23 @@ bool RunShellCommand(const QStringList &args, int &exitCode);
 // One of these commands on full paths, for the items' context menu. They stay
 // UString: 7-Zip has its own characters for the bytes of a name that isn't
 // UTF-8, and QFile would take them for part of the name.
-int RunShellCommand(const QString &cmd, const UString &method, const UStringVector &paths);
+int RunShellCommand(const QString &cmd, const UStringVector &params, const UStringVector &paths);
+
+// The same for the program's window: in a process of its own, as upstream's
+// file manager starts 7zG, so that one can go on with other things. Here if
+// that can't be started. There are two more commands for it:
+//   --run-add FOLDER NAME FILES...    Add to archive..., with that folder and
+//                                     name in the dialog
+//   --run-extract FOLDER FILES...     Extract files..., with that folder
+void RunOperation(const QString &cmd, const UStringVector &params, const UStringVector &paths);
+void RunBenchmark(bool totalMode);
+
+// whether RunOperation() starts processes; the tests look at this one's dialogs
+extern bool g_StartProcesses;
+
+// "--args-stdin" is for the arguments that standard input has, each with a
+// zero byte after it: a command line can't have that many names
+void ReadArgsFromStdin(QStringList &args);
 
 bool IsShellCommand(const QString &arg);
 

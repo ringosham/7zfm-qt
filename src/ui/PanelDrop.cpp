@@ -19,9 +19,9 @@
 #include "7zip/UI/FileManager/LangUtils.h"
 #include "7zip/UI/FileManager/resource.h"
 
-#include "CompressCall.h"
 #include "FolderModel.h"
 #include "QtConv.h"
+#include "ShellCommand.h"
 
 #include <QAbstractItemView>
 #include <QDir>
@@ -268,17 +268,24 @@ void Panel::RunDrop(const CDrop &drop, const QStringList &paths, const QPoint &g
     }
     QStringList files = paths;
     UString folder = drop.Folder;
+    bool isTemp = false;
     // an archive's items are extracted first
     if (source && source->DragsArchiveItems())
     {
       files = source->ExtractDraggedItems();
+      isTemp = true;
       if (type == CDrop::kArchive && folder.IsEmpty())
         folder = ToU(QDir::homePath() + QLatin1Char('/'));  // not in the temp folder
     }
     if (!self || files.isEmpty())
       return;
     if (type == CDrop::kArchive)
-      self->CompressFilesTo(files, folder);
+    {
+      UStringVector names;
+      for (const QString &f : files)
+        names.Add(ToU(f));
+      self->CompressFilesTo(names, folder, !isTemp);
+    }
     else
       self->DropFiles(files, type == CDrop::kMove, folder);
   });
@@ -301,22 +308,21 @@ int Panel::AskDropType(const QPoint &globalPos)
   return a ? a->data().toInt() : (int)CDrop::kNone;
 }
 
-// (folder): empty for the one of the first file
-void Panel::CompressFilesTo(const QStringList &files, const UString &folder)
+// (folder): empty for the one of the first file. (startProcess): not for temp
+// files, which don't outlive this process
+void Panel::CompressFilesTo(const UStringVector &names, const UString &folder, bool startProcess)
 {
-  UStringVector names;
-  for (const QString &f : files)
-    names.Add(ToU(f));
   UString prefix = folder;
   if (prefix.IsEmpty())
     prefix = names[0].Left((unsigned)(names[0].ReverseFind_PathSepar() + 1));
   UString baseName;
   const UString arcName = CreateArchiveName(names, false, NULL, baseName);
-  CompressFiles(prefix, arcName, L"",
-      true,   // addExtension
-      names,
-      false,  // email
-      true,   // showDialog
-      false); // waitFinish
+  UStringVector params;
+  params.Add(prefix);
+  params.Add(arcName);
+  if (startProcess)
+    RunOperation(QStringLiteral("--run-add"), params, names);
+  else
+    RunShellCommand(QStringLiteral("--run-add"), params, names);
   RefreshListCtrl_SaveFocused();
 }

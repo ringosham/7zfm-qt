@@ -26,7 +26,7 @@
 #include "7zip/UI/FileManager/resourceGui.h"
 
 #include "7zip/UI/Common/ArchiveName.h"
-#include "CompressCall.h"
+#include "ShellCommand.h"
 #include "FsFolder.h"
 #include "CopyDialog.h"
 #include "DragFolder.h"
@@ -840,11 +840,9 @@ void Panel::ExtractArchives()
     outFolder.Add_Char('*');
   outFolder.Add_PathSepar();
 
-  ::ExtractArchives(paths, outFolder
-      , true   // showDialog
-      , false  // elimDup
-      , (UInt32)(Int32)-1
-      );
+  UStringVector params;
+  params.Add(outFolder);
+  RunOperation(QStringLiteral("--run-extract"), params, paths);
   RefreshListCtrl_SaveFocused();
 }
 
@@ -864,21 +862,9 @@ void Panel::AddToArchive()
     return;
   }
   RemoveItemsInFolders(indices);
-  const UString destCurDirPrefix = GetFsPath();
   UStringVector names;
   GetFilePaths(indices, names, true);
-  UString baseName;
-  const UString arcName = CreateArchiveName(names,
-      false, // isHash
-      NULL,  // CFileInfo *fi
-      baseName);
-  CompressFiles(destCurDirPrefix, arcName, L"",
-      true,   // addExtension
-      names,
-      false,  // email
-      true,   // showDialog
-      false); // waitFinish
-  RefreshListCtrl_SaveFocused();
+  CompressFilesTo(names, GetFsPath(), true);
 }
 
 void Panel::TestArchives()
@@ -923,5 +909,5 @@ void Panel::TestArchives()
     MessageBox_Error(LangString(IDS_SELECT_FILES));
     return;
   }
-  ::TestArchives(paths);
+  RunOperation(QStringLiteral("--test"), UStringVector(), paths);
 }

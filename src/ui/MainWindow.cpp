@@ -16,7 +16,7 @@
 #include "7zip/UI/GUI/ExtractRes.h"
 
 #include "Panel.h"
-#include "CompressCall.h"
+#include "ShellCommand.h"
 #include "DesktopLaunch.h"
 #include "DragFolder.h"
 #include "ProgressDialog.h"
@@ -656,8 +656,8 @@ void MainWindow::CreateMenus()
   tools->addSeparator();
   tools->addAction(M(IDM_OPTIONS, "&Options..."), this, &MainWindow::Options);
   tools->addSeparator();
-  tools->addAction(M(IDM_BENCHMARK, "&Benchmark"), this, []() { Benchmark(false); });
-  tools->addAction(MSuffixed(IDM_BENCHMARK, " 2"), this, []() { Benchmark(true); });
+  tools->addAction(M(IDM_BENCHMARK, "&Benchmark"), this, []() { RunBenchmark(false); });
+  tools->addAction(MSuffixed(IDM_BENCHMARK, " 2"), this, []() { RunBenchmark(true); });
 
   // ---- Help ----
   QMenu *help = menuBar()->addMenu(M(IDM_HELP, "&Help"));
