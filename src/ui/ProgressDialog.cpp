@@ -173,8 +173,28 @@ ProgressDialog::ProgressDialog(CProgressSync &sync, const QString &title, QWidge
 
 void ProgressDialog::reject()
 {
-  // Like upstream: Cancel / Esc / closing the window stops the operation;
-  // the dialog goes away when the worker returns.
+  // Like upstream: Cancel / Esc / closing the window stops the operation
+  // after a Yes, and it pauses meanwhile; the dialog goes away when the
+  // worker returns.
+  if (_question || _sync.Get_Stopped())
+    return;
+  const bool wasPaused = _sync.Get_Paused();
+  if (!wasPaused)
+    OnPause();
+  {
+    QMessageBox box(QMessageBox::Question, _title, L(IDS_PROGRESS_ASK_CANCEL, "Are you sure you want to cancel?"),
+        QMessageBox::Yes | QMessageBox::No, this);
+    box.setDefaultButton(QMessageBox::No);
+    _question = &box;
+    const int answer = box.exec();
+    _question = nullptr;
+    if (answer != QMessageBox::Yes)
+    {
+      if (!wasPaused)
+        OnPause();
+      return;
+    }
+  }
   _sync.Set_Paused(false);
   _sync.Set_Stopped(true);
   _cancelButton->setEnabled(false);
@@ -324,6 +344,11 @@ bool ProgressDialog::Run(QWidget *parent, CProgressSync &sync, const QString &ti
     QThread *thread = QThread::create(work);
     QEventLoop loop;
     QObject::connect(thread, &QThread::finished, &loop, &QEventLoop::quit);
+    // it was past the last point where it pauses: nothing is left to cancel
+    QObject::connect(thread, &QThread::finished, &dlg, [&dlg]() {
+      if (dlg._question)
+        dlg._question->done(QMessageBox::No);
+    });
     QTimer showTimer;
     showTimer.setSingleShot(true);
     QObject::connect(&showTimer, &QTimer::timeout, &dlg, [&]() {

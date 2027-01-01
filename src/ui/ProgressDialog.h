@@ -11,6 +11,7 @@
 #include <functional>
 
 class QLabel;
+class QMessageBox;
 class QProgressBar;
 class QPushButton;
 class QTimer;
@@ -33,7 +34,7 @@ public:
   // the innermost one that runs, shown or not yet
   static ProgressDialog *Current() { return s_current; }
 
-  void reject() override;
+  void reject() override;   // asks first
 
 private slots:
   void UpdateUi();
@@ -47,6 +48,7 @@ private:
   qint64 _pausedMs = 0;
   qint64 _pauseStart = -1;
   QTimer *_timer;
+  QMessageBox *_question = nullptr;  // "Are you sure you want to cancel?"
   QLabel *_elapsedLabel;
   QLabel *_remainingLabel;
   QLabel *_filesLabel;

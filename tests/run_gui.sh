@@ -943,6 +943,18 @@ DESC="GUI: with nothing selected, Ctrl+C leaves the clipboard alone"
 check sel "$F/" --keys "@select:d2,Ctrl+C,Shift+Num+-,Ctrl+C,@clipboard:$Q/clip.txt" --screenshot "$Q/clip.png"
 check test "$(cat "$Q/clip.txt")" = d2
 
+# Cancel in the progress window, on a big file with no data
+DESC="GUI: Cancel asks first, and No goes on"
+mkdir -p "$Q/long"; truncate -s 4G "$Q/long/zero"
+check sel "$Q/long/" --action hash:SHA256 --keys "Escape" --screenshot "$Q/ask.png"
+check grep -qx 'Are you sure you want to cancel?' "$Q/ask.png.txt"
+check sel "$Q/long/" --action hash:SHA256 --keys "Escape,Escape,@wait" --screenshot "$Q/ask-no.png"
+check grep -q '^SHA256' "$Q/ask-no.png.txt"
+DESC="GUI: and Yes stops it"
+check sel "$Q/long/" --action hash:SHA256 --keys "Escape,Y,@wait" --screenshot "$Q/ask-yes.png"
+check test ! -e "$Q/ask-yes.png.txt" -a -s "$Q/ask-yes.png.main.txt"
+rm -rf "$Q/long"
+
 DESC="7zG: rn renames an item"
 cp "$Q/good.zip" "$Q/rn.zip"
 check run rn "$Q/rn.zip" f1.txt new.txt
