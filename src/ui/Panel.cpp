@@ -2319,7 +2319,7 @@ void Panel::AddHistoryItem(const QString &path)
   if (old >= 0)
     _address->removeItem(old);
   _address->insertItem(0, path);
-  while (_address->count() > 50)
+  while (_address->count() > 100)
     _address->removeItem(_address->count() - 1);
   _address->lineEdit()->setText(cur);
 }

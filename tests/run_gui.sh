@@ -805,6 +805,32 @@ cp -r "$ALT/d" "$ALT/keep"
 check alt --keys "Down,Shift+Delete,Return,@wait,Shift+Delete,Return,@wait"
 check test "$(ls "$ALT/d" | paste -sd' ')" = "f1.txt f3.txt f4.txt f5.txt"
 
+# View > Folders History: the folders shown, and the deleted ones stay out
+H="$Q/hist"; mkdir -p "$H/one" "$H/two" "$H/cfg/7zfm-qt"
+printf '[MainWindow]\nNumPanels=2\n\n[Software]\n7-Zip\\FM\\PanelPath1=%s\n' "$H/two/" > "$H/two.conf"
+visit="@select:one,Return,Backspace,@select:two,Return"  # two, here, one
+hist() { rm -rf "$H/s.png.txt" "$H/cfg"; mkdir -p "$H/cfg/7zfm-qt"; if [ -n "${TWO:-}" ]; then cp "$H/two.conf" "$H/cfg/7zfm-qt/7zfm-qt.conf"; fi
+  env XDG_CONFIG_HOME="$H/cfg" timeout 60 "$APP" "$H/" --keys "$visit,$1" --screenshot "$H/s.png" >/dev/null 2>&1; }
+paths() { grep "^$H/" "$H/s.png.txt" | sed "s#^$H/##; s#: \$##" | paste -sd'|'; }
+DESC="Folders History: Alt+F12 lists the folders, the last one first"
+check hist "Alt+F12"; check test "$(paths)" = "two/||one/"
+DESC="Folders History: Enter opens one"
+check hist "Alt+F12,End,Return,Alt+F12"; check test "$(paths)" = "one/|two/|"
+DESC="Folders History: Delete takes them out, also if none is opened"
+check hist "Alt+F12,End,Delete,Escape,Alt+F12"; check test "$(paths)" = "two/|"
+check hist "Alt+F12,Down,Delete,Return,Alt+F12"; check test "$(paths)" = "one/|two/"
+DESC="Folders History: the deleted ones are out of both panels, and of the settings"
+TWO=1; check hist "Alt+F12,End,Delete,Escape,Tab,Alt+F12"; check test "$(paths)" = "two/|"
+check hist "Alt+F12,End,Delete,Escape,@wait,@close"; TWO=
+check grep -q "FolderHistory=.*$H/two/" "$H/cfg/7zfm-qt/7zfm-qt.conf"; check sh -c "! grep 'FolderHistory=' '$H/cfg/7zfm-qt/7zfm-qt.conf' | grep -q '$H/one/'"
+DESC="Folders History: the root folder, whose path is empty, has a name and opens"
+check hist 'Ctrl+\,Alt+F12,Down,Return,@wait,Alt+F12'; check grep -q "^Computer: " "$H/s.png.txt"
+check hist 'Ctrl+\,Alt+F12,Down,Return,@wait,Alt+F12,Down,Return,@wait,Alt+F12'; check sh -c "head -n 1 '$H/s.png.txt' | grep -q '^Computer: '"
+DESC="Folders History: all deleted"
+check hist "Alt+F12,Ctrl+A,Delete,Delete,Return,Escape,Backspace,Alt+F12"; check test "$(paths)" = ""
+DESC="Folders History: Ctrl+C copies the selected paths"
+check hist "Alt+F12,Ctrl+A,Ctrl+C,@clipboard:$H/clip"; check test "$(cat "$H/clip")" = "$(printf '%s\n' "$H/two/" "$H/" "$H/one/")"
+
 # Tools > Delete Temporary Files. (Not 7zO.*, which a start cleans up)
 TMPF="$Q/cache-temp/7zfm-qt/7zfm-qt"; A1=7zO11111111 A2=7zE22222222 A3=7zO33333333 LN=7zO44444444
 temps() {
@@ -1401,7 +1427,7 @@ DESC="GUI: the View menu has the times from the day to the nanosecond, and UTC"
 F="$Q/time"; mkdir -p "$F"; echo 1 > "$F/t"; touch -d '2024-03-05 06:07:08.123456789 UTC' "$F/t"
 stamps() { k=$1; check env TZ=UTC-9 timeout 60 "$APP" "$F/" --keys "${k:+$k,}@list:$L" --screenshot "$Q/time.png"
   T1=$(awk -F '\t' 'NR == 1 { for (i = 1; i <= NF; i++) if ($i == "Modified") m = i } $1 == "t" { print $m }' "$L"); }
-M="Alt+V,Up,Up,Up,Up,Up,Up,Right"
+M="Alt+V,Up,Up,Up,Up,Up,Up,Up,Right"
 stamps ""; check test "$T1" = "2024-03-05 15:07"
 stamps "$M,Return"; check test "$T1" = "2024-03-05"
 stamps "$M,Down,Down,Return"; check test "$T1" = "2024-03-05 15:07:08"

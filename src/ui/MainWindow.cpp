@@ -23,6 +23,7 @@
 
 bool OptionsDialog(bool &langWasChanged);
 #include "QtConv.h"
+#include "HistoryDialog.h"
 #include "TempFilesDialog.h"
 #include "UiLang.h"
 
@@ -633,6 +634,8 @@ void MainWindow::CreateMenus()
   a->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_Backslash));
   a = view->addAction(M(IDM_OPEN_PARENT_FOLDER, "Up One Level"), this, [this]() { GetPanel()->OpenParentFolder(); });
   a->setShortcutContext(Qt::WidgetShortcut); // Backspace handled by the panel
+  a = view->addAction(M(IDM_FOLDERS_HISTORY, "Folders History..."), this, &MainWindow::FoldersHistory);
+  a->setShortcut(Qt::ALT | Qt::Key_F12);
   view->addSeparator();
   a = view->addAction(M(IDM_VIEW_REFRESH, "R&efresh"), this, [this]() { GetPanel()->RefreshListCtrl_SaveFocused(); });
   a->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_R));
@@ -698,6 +701,21 @@ void MainWindow::Options()
     Retranslate();
   for (Panel *p : _panels)
     p->ApplySettings();
+}
+
+void MainWindow::FoldersHistory()
+{
+  QStringList folders = GetPanel()->History();
+  const qsizetype num = folders.size();
+  QString path;
+  const bool open = ShowHistoryDialog(this, folders, path);
+  if (folders.size() != num)
+    for (Panel *p : _panels)
+      p->SetHistory(folders);
+  if (!open)
+    return;
+  GetPanel()->BindToPathAndRefresh(ToU(path));
+  GetPanel()->FocusList();
 }
 
 void MainWindow::DeleteTempFiles()

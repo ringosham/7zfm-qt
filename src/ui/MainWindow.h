@@ -28,6 +28,7 @@ public:
   void OnCopy(bool move, bool copyToSame); // F5 / F6
   void Options();                          // Tools > Options
   void DeleteTempFiles();
+  void FoldersHistory();
 
 protected:
   void closeEvent(QCloseEvent *e) override;
