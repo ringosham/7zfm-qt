@@ -1,9 +1,11 @@
 // Agent.cpp
 
 #include "StdAfx.h"
+#include "Windows/ErrorMsg.h" // 7zfm-qt
 #include "../formats/WinPathZip.h"
 #include "../core/WinFsNames.h"
 
+#include <stdio.h> // 7zfm-qt
 #include <wchar.h>
 
 #include "../../../../C/Sort.h"
@@ -99,6 +101,20 @@ HRESULT LoadGlobalCodecs()
   #endif
 
   RINOK(g_CodecsObj->Load())
+  #ifdef Z7_EXTERNAL_CODECS
+  // 7zfm-qt: a library that can't be used
+  FOR_VECTOR (i, g_CodecsObj->Errors)
+  {
+    const CCodecError &e = g_CodecsObj->Errors[i];
+    FString s = e.Message;
+    if (s.IsEmpty())
+      s = us2fs(NWindows::NError::MyFormatMessage(e.ErrorCode));
+    if (s.IsPrefixedBy(e.Path))  // dlerror()'s
+      fprintf(stderr, "7zfm-qt: %s\n", s.Ptr());
+    else
+      fprintf(stderr, "7zfm-qt: %s: %s\n", e.Path.Ptr(), s.Ptr());
+  }
+  #endif
   Z7Qt_FixWinPathFormats(g_CodecsObj); // 7zfm-qt: '\\' in zip paths made on Windows
   if (g_CodecsObj->Formats.IsEmpty())
   {

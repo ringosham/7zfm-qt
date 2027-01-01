@@ -36,6 +36,7 @@
 #include "7zip/PropID.h"
 #include "7zip/UI/Common/LoadCodecs.h"
 
+#include "Agent.h"
 #include "ZstdEncode.h"
 
 #include <thread>
@@ -56,13 +57,12 @@ struct CProp
   NCOM::CPropVariant Value;
 };
 
-// upstream handlers, by name, from the registered formats
-static HRESULT FindUpstreamFormat(const char *name, CMyComPtr<IUnknown> &codecsRef, CCodecs *&codecs, unsigned &index)
+// upstream handlers, by name, from the program's formats. A CCodecs of their
+// own would load the libraries again (core/LoadCodecs.cpp), which keep it.
+static HRESULT FindUpstreamFormat(const char *name, unsigned &index)
 {
-  codecs = new CCodecs;
-  codecsRef = (IUnknown *)(ICompressCodecsInfo *)codecs;
-  RINOK(codecs->Load())
-  const int i = codecs->FindFormatForArchiveType(UString(name));
+  RINOK(LoadGlobalCodecs())
+  const int i = g_CodecsObj->FindFormatForArchiveType(UString(name));
   if (i < 0)
     return E_NOTIMPL;
   index = (unsigned)i;
@@ -71,20 +71,16 @@ static HRESULT FindUpstreamFormat(const char *name, CMyComPtr<IUnknown> &codecsR
 
 static HRESULT CreateUpstreamOut(const char *name, CMyComPtr<IOutArchive> &archive)
 {
-  CMyComPtr<IUnknown> ref;
-  CCodecs *codecs;
   unsigned index;
-  RINOK(FindUpstreamFormat(name, ref, codecs, index))
-  return codecs->CreateOutArchive(index, archive);
+  RINOK(FindUpstreamFormat(name, index))
+  return g_CodecsObj->CreateOutArchive(index, archive);
 }
 
 static HRESULT CreateUpstreamIn(const char *name, CMyComPtr<IInArchive> &archive)
 {
-  CMyComPtr<IUnknown> ref;
-  CCodecs *codecs;
   unsigned index;
-  RINOK(FindUpstreamFormat(name, ref, codecs, index))
-  return codecs->CreateInArchive(index, archive);
+  RINOK(FindUpstreamFormat(name, index))
+  return g_CodecsObj->CreateInArchive(index, archive);
 }
 
 // the compressor's update callback: one file, the tar stream

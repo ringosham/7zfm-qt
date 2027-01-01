@@ -694,9 +694,14 @@ int main(int argc, char *argv[])
     else
       RunShellCommand(shellArgs, exitCode);
     g_UiHooks = nullptr;
+    FreeGlobalCodecs();
     return exitCode;
   }
   const int exitCode = app.exec();
   DragFolder::Unmount();
+  // as upstream's FM.cpp: libraries of codecs have to go before their static
+  // data does, and the archives that they opened before them
+  mainWindow.reset();
+  FreeGlobalCodecs();
   return exitCode;
 }

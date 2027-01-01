@@ -87,6 +87,9 @@ static int Main2(UStringVector &commandStrings)
   ThrowException_if_Error(codecs->Load());
   Z7Qt_FixWinPathFormats(codecs); // 7zfm-qt: '\\' in zip paths made on Windows
   Codecs_AddHashArcHandler(codecs);
+  #ifdef Z7_EXTERNAL_CODECS
+  ThrowException_if_Error(_externalCodecs.Load());
+  #endif
 
   const bool isExtractGroupCommand = options.Command.IsFromExtractGroup();
 

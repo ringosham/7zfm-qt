@@ -1464,6 +1464,39 @@ check test "$(cat "$Q/fl-diff.txt")" = "$(printf '%s\n' "$F/b/x.txt" "$Q/fl-othe
 fi  # flat
 
 if part tools; then
+# a library with a method, a format and a checksum (tests/plugins), in
+# Codecs/ next to a copy of the program
+if [ -n "${TEST_PLUGIN:-}" ]; then
+  G="$WORK/plugin"; mkdir -p "$G/app/Codecs/sub" "$G/out"; cp "$APP" "$G/app/7zfm-qt"; cp "$TEST_PLUGIN" "$G/app/Codecs/plugin.so"
+  echo junk > "$G/app/Codecs/bad.so"; seq 1 200 > "$G/n.txt"; printf PLUGTESTinside > "$G/p.plug"
+  plug() { timeout 60 "$G/app/7zfm-qt" "$@" 2>"$G/err.txt"; }
+  DESC="Libraries: their method compresses and extracts, in 7zG's commands"
+  check plug a -m0=XorTest "$G/x.7z" "$G/n.txt"
+  check sh -c "'$SEVENZZ' t '$G/x.7z' 2>&1 | grep -q 'Unsupported Method'"
+  check plug x "-o$G/out" "$G/x.7z"; check cmp -s "$G/n.txt" "$G/out/n.txt"
+  DESC="Libraries: one that can't be loaded is only reported"
+  check grep -q "^7zfm-qt: .*/bad.so: " "$G/err.txt"; check sh -c "! grep -q plugin.so '$G/err.txt'"
+  DESC="Libraries: the window reads and changes archives with their method"
+  check plug "$G/x.7z" --action test --keys @wait --screenshot "$G/1.png"
+  check sh -c "! grep -q 'Unsupported' '$G/1.png.txt'"
+  check plug "$G/x.7z" --action rename:m.txt --keys @wait --screenshot "$G/2.png"
+  check test "$("$SEVENZZ" l -ba -slt "$G/x.7z" | grep -c '^Path = m.txt\|^Method = 3F7E5701')" = 2
+  check plug "$G/x.7z" --action "copy" --keys "Ctrl+A,@type:$G/out/,Return,@wait" --screenshot "$G/3.png"
+  check cmp -s "$G/n.txt" "$G/out/m.txt"
+  DESC="Libraries: their format opens"
+  check plug "$G/p.plug" --action copy --keys "@list:$G/list,Ctrl+A,@type:$G/out/,Return,@wait" --screenshot "$G/4.png"
+  check grep -q '^[*]*plugged.txt' "$G/list"; check test "$(cat "$G/out/plugged.txt")" = inside
+  DESC="Libraries: their checksum"
+  check plug --keys @wait --screenshot "$G/5.png" h -scrcSumTest "$G/n.txt"
+  check grep -q "^SumTest" "$G/5.png.txt"
+  DESC="Libraries: making and reading a .tar.gz doesn't load them again"
+  loads() { LD_DEBUG=files LD_DEBUG_OUTPUT="$G/$1" plug a "-t$1" "$G/t.$1" "$G/n.txt"; cat "$G/$1".* | grep -c 'file=.*/bad\.so .*dynamically loaded'; }
+  N="$(loads 7z)"; check test "$N" -gt 0; check test "$(loads tgz)" = "$N"
+  DESC="Libraries: without one, the archive has an unsupported method"
+  check run "$G/x.7z" --action test --keys @wait --screenshot "$G/6.png"
+  check grep -q "Unsupported compression method" "$G/6.png.txt"
+fi
+
 # as upstream, the window starts a process for these and stays free
 # (ui/ShellCommand.cpp: RunOperation); elsewhere the tests run them in the
 # window's own, to see the dialogs

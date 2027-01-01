@@ -87,7 +87,7 @@ static void CalcChecksum(const UStringVector &paths, const UString &methodName)
     CHashOptions options;
     options.Methods.Add(methodName);
     bool messageWasDisplayed = false;
-    const HRESULT res = HashCalcGUI(censor, options, messageWasDisplayed);
+    const HRESULT res = HashCalcGUI(EXTERNAL_CODECS_VARS_G censor, options, messageWasDisplayed);
     if (res != S_OK && res != E_ABORT && !messageWasDisplayed)
       ShowError(HResultToMessage(res));
   }

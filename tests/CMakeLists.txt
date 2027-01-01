@@ -12,6 +12,19 @@ set_source_files_properties(${SEVENZIP_DIR}/CPP/7zip/UI/Console/Main.cpp PROPERT
   COMPILE_DEFINITIONS Z7_PROG_VARIANT_Z)
 target_link_libraries(7zz PRIVATE Threads::Threads ${CMAKE_DL_LIBS})
 
+# A library for 7zfm-qt to load (src/core/LoadCodecs.cpp), made as 7z.so is
+add_library(test_plugin MODULE plugins/codec.cpp plugins/format.cpp)
+foreach(source 7zip/Archive/DllExports2 7zip/Archive/ArchiveExports 7zip/Compress/CodecExports
+    7zip/Common/CreateCoder 7zip/Common/StreamUtils Common/MyString Common/StringConvert
+    7zip/Common/StreamObjects 7zip/Common/FilterCoder 7zip/Common/PropId
+    Common/UTFConvert Common/IntToString Common/MyWindows Common/Wildcard Windows/PropVariant)
+  target_sources(test_plugin PRIVATE ${SEVENZIP_DIR}/CPP/${source}.cpp)
+endforeach()
+target_sources(test_plugin PRIVATE ${SEVENZIP_DIR}/C/Alloc.c)
+target_link_options(test_plugin PRIVATE LINKER:--no-undefined)
+target_compile_definitions(test_plugin PRIVATE _FILE_OFFSET_BITS=64 Z7_EXTERNAL_CODECS)
+target_include_directories(test_plugin PRIVATE ${SEVENZIP_DIR}/CPP)
+
 # The drivers use the generated images: build them once, before any of them
 # runs, so that parallel ctest (-j) cannot race on them.
 add_test(NAME fixtures
@@ -35,7 +48,7 @@ if(BUILD_GUI)
   # the parts of run_gui.sh, which ctest -j runs side by side
   foreach(part open edit drag select menu auto list flat tools)
     add_test(NAME gui_${part}
-      COMMAND env SEVENZZ=$<TARGET_FILE:7zz> FAKE_KIOFUSE=$<TARGET_FILE:fake_kiofuse> FAKE_SYSTEMD=$<TARGET_FILE:fake_systemd> SLOW_OPENDIR=$<TARGET_FILE:slow_opendir> ${CMAKE_CURRENT_SOURCE_DIR}/run_gui.sh $<TARGET_FILE:7zfm-qt>
+      COMMAND env SEVENZZ=$<TARGET_FILE:7zz> FAKE_KIOFUSE=$<TARGET_FILE:fake_kiofuse> FAKE_SYSTEMD=$<TARGET_FILE:fake_systemd> SLOW_OPENDIR=$<TARGET_FILE:slow_opendir> TEST_PLUGIN=$<TARGET_FILE:test_plugin> ${CMAKE_CURRENT_SOURCE_DIR}/run_gui.sh $<TARGET_FILE:7zfm-qt>
               ${CMAKE_BINARY_DIR}/fixtures ${PROJECT_SOURCE_DIR} ${CMAKE_BINARY_DIR}/gui-test/${part} ${part})
     set_tests_properties(gui_${part} PROPERTIES FIXTURES_REQUIRED images)
   endforeach()

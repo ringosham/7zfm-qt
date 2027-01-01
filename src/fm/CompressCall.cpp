@@ -10,6 +10,7 @@
 #include "7zip/UI/FileManager/LangUtils.h"
 #include "7zip/UI/GUI/ExtractRes.h"
 
+#include "Agent.h"
 #include "CompressCall.h"
 #include "ExtractGUI.h"
 #include "HashGUI.h"
@@ -32,12 +33,12 @@ static void ThrowException_if_Error(HRESULT res)
     throw CSystemException(res);
 }
 
+// 7zfm-qt: the ones that are loaded for the whole program. A CCodecs of one's
+// own would load the plugins again, and take them away from the others when
+// it's gone.
 #define CREATE_CODECS \
-  CCodecs *codecs = new CCodecs; \
-  CMyComPtr<IUnknown> compressCodecsInfo = codecs; \
-  ThrowException_if_Error(codecs->Load()); \
-  Z7Qt_FixWinPathFormats(codecs); \
-  Codecs_AddHashArcHandler(codecs);
+  ThrowException_if_Error(LoadGlobalCodecs()); \
+  CCodecs *codecs = g_CodecsObj;
 
 #define LOAD_EXTERNAL_CODECS
 

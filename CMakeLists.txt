@@ -124,10 +124,11 @@ add_library(7zcore OBJECT
   src/formats/stuffit/SitCodecs.cpp
   src/formats/stuffit/SitxCodecs.cpp
 )
-# Same defines as upstream 7zip_gcc.mak (formats linked statically, no
-# Z7_EXTERNAL_CODECS, RAR enabled).
+# Same defines as upstream 7zip_gcc.mak (formats linked statically, RAR
+# enabled), and Z7_EXTERNAL_CODECS for more of them in libraries
+# (src/core/LoadCodecs.cpp).
 target_compile_definitions(7zcore PUBLIC
-  _FILE_OFFSET_BITS=64 _LARGEFILE_SOURCE _REENTRANT
+  _FILE_OFFSET_BITS=64 _LARGEFILE_SOURCE _REENTRANT Z7_EXTERNAL_CODECS
   $<$<NOT:$<CONFIG:Debug>>:NDEBUG>
   # 7zfm-qt: upstream's language files (src/core/LangUtils.cpp, data/lang)
   Z7_LANG)
@@ -136,6 +137,8 @@ include(GNUInstallDirs)
 set_source_files_properties(src/formats/stuffit/SitxCodecs.cpp PROPERTIES
   COMPILE_DEFINITIONS "Z7QT_SITX_ENGLISH_FILE=\"${CMAKE_CURRENT_SOURCE_DIR}/src/formats/stuffit/SitxEnglish.ppmd\""
   OBJECT_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/formats/stuffit/SitxEnglish.ppmd)
+set_source_files_properties(src/core/LoadCodecs.cpp PROPERTIES COMPILE_DEFINITIONS
+  "Z7QT_PLUGINS_DIR=\"${CMAKE_INSTALL_FULL_LIBDIR}/7zfm-qt\"")
 set_source_files_properties(src/core/LangUtils.cpp PROPERTIES COMPILE_DEFINITIONS
   "Z7QT_LANG_INSTALL_DIR=\"${CMAKE_INSTALL_FULL_DATADIR}/7zfm-qt/lang\";Z7QT_LANG_SOURCE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/data/lang\"")
 target_include_directories(7zcore PUBLIC

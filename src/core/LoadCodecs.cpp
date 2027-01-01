@@ -1,7 +1,9 @@
 // LoadCodecs.cpp -- copied from upstream UI/Common/LoadCodecs.cpp.
 // 7zfm-qt changes: the static format registry holds 144 formats, not 72
 // (src/formats adds its own; double it again when core_smoke formats says
-// it is full). Includes are relative to CPP/.
+// it is full). Includes are relative to CPP/. The program has all of 7z.so's
+// formats and codecs, so that isn't loaded, only "Formats" and "Codecs": in
+// the program's folder, as upstream, and in <libdir>/7zfm-qt.
 
 // LoadCodecs.cpp
 
@@ -60,6 +62,9 @@ EXPORT_CODECS
 
 #include "Windows/FileFind.h"
 #include "Windows/DLL.h"
+#ifndef _WIN32
+#include <dlfcn.h>
+#endif
 
 #ifdef _WIN32
 #include "Windows/FileName.h"
@@ -74,15 +79,9 @@ using namespace NFile;
 #define kFormatsFolderName FTEXT("Formats")
 
 
-static CFSTR const kMainDll =
-  #ifdef _WIN32
-    FTEXT("7z.dll");
-  #else
-    FTEXT("7z.so");
-  #endif
-
-
 #ifdef _WIN32
+
+static CFSTR const kMainDll = FTEXT("7z.dll");
 
 static LPCTSTR const kRegistryPath = TEXT("Software") TEXT(STRING_PATH_SEPARATOR) TEXT("7-zip");
 static LPCWSTR const kProgramPathValue = L"Path";
@@ -720,6 +719,11 @@ HRESULT CCodecs::LoadDll(const FString &dllPath, bool needCheckDll, bool *loaded
  else
   {
     AddLastError(dllPath);
+   #ifndef _WIN32
+    // 7zfm-qt: errno says nothing here
+    if (const char *s = dlerror())
+      Errors.Back().Message = s;
+   #endif
   }
   
   if (!used)
@@ -854,15 +858,13 @@ HRESULT CCodecs::Load()
   // printf("\nLoad codecs \n");
 
   #ifdef Z7_EXTERNAL_CODECS
-    const FString baseFolder = GetBaseFolderPrefixFromRegistry();
+    // 7zfm-qt: two places, and no 7z.so
+    const FString baseFolders[] = { GetBaseFolderPrefixFromRegistry(), FString(Z7QT_PLUGINS_DIR "/") };
+    for (const FString &baseFolder : baseFolders)
     {
-      bool loadedOK;
-      RINOK(LoadDll(baseFolder + kMainDll, false, &loadedOK))
-      if (!loadedOK)
-        MainDll_ErrorPath = kMainDll;
+      RINOK(LoadDllsFromFolder(baseFolder + kCodecsFolderName))
+      RINOK(LoadDllsFromFolder(baseFolder + kFormatsFolderName))
     }
-    RINOK(LoadDllsFromFolder(baseFolder + kCodecsFolderName))
-    RINOK(LoadDllsFromFolder(baseFolder + kFormatsFolderName))
 
   NeedSetLibCodecs = true;
     

@@ -99,7 +99,7 @@ User settings live in `~/.config/7zfm-qt/7zfm-qt.conf`.
 
 **`external/7zip`** is upstream 7-Zip, pinned and never modified.
 
-**`cmake/7zcore-sources.cmake`** lists the upstream sources that get linked. It is generated from the Linux 7zz build by `tools/gen-core-sources.sh`; rerun that after bumping the submodule. Formats, codecs (RAR included) and `UI/Common` link statically, as in `7zz`.
+**`cmake/7zcore-sources.cmake`** lists the upstream sources that get linked. It is generated from the Linux 7zz build by `tools/gen-core-sources.sh`; rerun that after bumping the submodule. Formats, codecs (RAR included) and `UI/Common` link statically, as in `7zz`. Libraries with more of them, made for 7-Zip 23 or later, are loaded from `Codecs` and `Formats` in `<libdir>/7zfm-qt` and next to the program.
 
 **`src/agent`** is a port of upstream `UI/Agent`. It adds POSIX attribute support and fixes two problems in upstream's code that only show up on Linux:
 - **A use-after-free in `CProxyArc2::Load`.** It garbles file names, e.g. FAT short names. Windows' BSTR cache masks it, so it's harmless there in practice. Even if unpatched, it only reads freed memory and never writes to it.
