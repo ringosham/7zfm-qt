@@ -132,6 +132,7 @@ MainWindow::MainWindow()
         return;
       _panels[i]->OpenSubFolderIn(*_panels[1 - i]);
     });
+    connect(panel, &Panel::ItemMenuRequested, this, [this, i](const QPoint &pos) { ShowItemMenu(i, pos); });
     connect(panel, &Panel::CopyRequested, this, [this, i]() { CopyFrom(i, false, false); });
   }
   // upstream PanelWasFocused
@@ -380,6 +381,16 @@ void MainWindow::DiffFiles()
     QMessageBox::critical(this, QStringLiteral("7-Zip"), UiString(IDS_CANNOT_START_EDITOR));
 }
 
+// as upstream, only with a program set in Options > Editor
+void MainWindow::UpdateDiffAction()
+{
+  UString command;
+  ReadRegDiff(command);
+  _diffAction->setVisible(!command.IsEmpty());
+  QStringList paths;
+  _diffAction->setEnabled(GetDiffPaths(paths));
+}
+
 void MainWindow::OpenInsideAction(const wchar_t *type)
 {
   GetPanel()->OpenFocusedItemAsInternal(type);
@@ -388,44 +399,61 @@ void MainWindow::OpenInsideAction(const wchar_t *type)
 void MainWindow::CreateMenus()
 {
   // ---- File (upstream IDM_FILE) ----
-  QMenu *file = menuBar()->addMenu(M(IDM_FILE, "&File"));
+  QMenu *file = _fileMenu = menuBar()->addMenu(M(IDM_FILE, "&File"));
+  // the upstream ID of the last action, for ItemMenu.cpp
+  const auto setId = [file](UInt32 id) { file->actions().constLast()->setData((uint)id); };
   QAction *a;
   a = file->addAction(M(IDM_OPEN, "&Open"), this, [this]() { GetPanel()->OpenSelectedItems(true); });
+  setId(IDM_OPEN);
   a->setShortcutContext(Qt::WidgetShortcut);
   a = file->addAction(M(IDM_OPEN_INSIDE, "Open &Inside"), this, [this]() { OpenInsideAction(NULL); });
+  setId(IDM_OPEN_INSIDE);
   a->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_PageDown));
   a->setShortcutContext(Qt::WidgetShortcut); // handled by the panel's key filter
   file->addAction(MSuffixed(IDM_OPEN_INSIDE, " *"), this, [this]() { OpenInsideAction(L"*"); });
+  setId(IDM_OPEN_INSIDE_ONE);
   file->addAction(MSuffixed(IDM_OPEN_INSIDE, " #"), this, [this]() { OpenInsideAction(L"#"); });
+  setId(IDM_OPEN_INSIDE_PARSER);
   a = file->addAction(M(IDM_OPEN_OUTSIDE, "Open O&utside"), this, [this]() { GetPanel()->OpenFocusedItemOutside(); });
+  setId(IDM_OPEN_OUTSIDE);
   a->setShortcut(QKeySequence(Qt::SHIFT | Qt::Key_Return));
   a->setShortcutContext(Qt::WidgetShortcut);
   a = file->addAction(M(IDM_FILE_VIEW, "&View"), this, [this]() { GetPanel()->EditItem(false); });
+  setId(IDM_FILE_VIEW);
   a->setShortcut(QKeySequence(Qt::Key_F3));
   a = file->addAction(M(IDM_FILE_EDIT, "&Edit"), this, [this]() { GetPanel()->EditItem(true); });
+  setId(IDM_FILE_EDIT);
   a->setShortcut(QKeySequence(Qt::Key_F4));
   file->addSeparator();
   a = file->addAction(M(IDM_RENAME, "Rena&me"), this, [this]() { GetPanel()->RenameFile(); });
+  setId(IDM_RENAME);
   a->setShortcut(QKeySequence(Qt::Key_F2));
   // Shift+F5 / Shift+F6: copy to the same folder under a new name (upstream PanelKey.cpp)
   a = file->addAction(M(IDM_COPY_TO, "&Copy To..."), this, [this]() {
     OnCopy(false, QApplication::keyboardModifiers() & Qt::ShiftModifier);
   });
+  setId(IDM_COPY_TO);
   a->setShortcuts({ QKeySequence(Qt::Key_F5), QKeySequence(Qt::SHIFT | Qt::Key_F5) });
   a = file->addAction(M(IDM_MOVE_TO, "&Move To..."), this, [this]() {
     OnCopy(true, QApplication::keyboardModifiers() & Qt::ShiftModifier);
   });
+  setId(IDM_MOVE_TO);
   a->setShortcuts({ QKeySequence(Qt::Key_F6), QKeySequence(Qt::SHIFT | Qt::Key_F6) });
   a = file->addAction(M(IDM_DELETE, "&Delete"), this, [this]() {
     GetPanel()->DeleteItems(!(QApplication::keyboardModifiers() & Qt::ShiftModifier));
   });
+  setId(IDM_DELETE);
   a->setShortcuts({ QKeySequence(Qt::Key_Delete), QKeySequence(Qt::SHIFT | Qt::Key_Delete) });
   file->addSeparator();
   file->addAction(M(IDM_LINK, "&Link..."), this, [this]() { GetPanel()->Link(); });
+  setId(IDM_LINK);
   file->addAction(M(IDM_SPLIT, "&Split file..."), this, [this]() { GetPanel()->Split(); });
+  setId(IDM_SPLIT);
   file->addAction(M(IDM_COMBINE, "Com&bine files..."), this, [this]() { GetPanel()->Combine(); });
+  setId(IDM_COMBINE);
   file->addSeparator();
   a = file->addAction(M(IDM_COMMENT, "Comme&nt..."), this, [this]() { GetPanel()->ChangeComment(); });
+  setId(IDM_COMMENT);
   a->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_Z));
   {
     QMenu *crc = file->addMenu(QStringLiteral("CRC"));
@@ -440,26 +468,22 @@ void MainWindow::CreateMenus()
     }
   }
   a = file->addAction(M(IDM_DIFF, "Di&ff"), this, [this]() { DiffFiles(); });
-  // as upstream, only with a program set in Options > Editor
-  const auto updateDiff = [this, a]() {
-    UString command;
-    ReadRegDiff(command);
-    a->setVisible(!command.IsEmpty());
-    QStringList paths;
-    a->setEnabled(GetDiffPaths(paths));
-  };
-  updateDiff();
-  connect(file, &QMenu::aboutToShow, a, updateDiff);
+  _diffAction = a;
+  UpdateDiffAction();
+  connect(file, &QMenu::aboutToShow, a, [this]() { UpdateDiffAction(); });
   file->addSeparator();
   a = file->addAction(M(IDM_CREATE_FOLDER, "Create Folder"), this, [this]() { GetPanel()->CreateFolder(); });
+  setId(IDM_CREATE_FOLDER);
   a->setShortcut(QKeySequence(Qt::Key_F7));
   a = file->addAction(M(IDM_CREATE_FILE, "Create File"), this, [this]() { GetPanel()->CreateFile(); });
+  setId(IDM_CREATE_FILE);
   a->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_N));
   file->addSeparator();
   a = file->addAction(M(IDM_PROPERTIES, "P&roperties"), this, [this]() { GetPanel()->Properties(); });
+  setId(IDM_PROPERTIES);
   a->setShortcut(QKeySequence(Qt::ALT | Qt::Key_Return));
   file->addSeparator();
-  a = file->addAction(M(kLang_Exit, "E&xit"), this, &QWidget::close);
+  a = _exitAction = file->addAction(M(kLang_Exit, "E&xit"), this, &QWidget::close);
   a->setShortcut(QKeySequence(Qt::ALT | Qt::Key_F4));
 
   // ---- Edit ----

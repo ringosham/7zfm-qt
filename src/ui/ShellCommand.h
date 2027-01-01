@@ -1,10 +1,13 @@
 // ShellCommand.h -- the commands of upstream's Explorer context menu, run
-// from the command line by the file managers' menu entries (data/menus).
+// from the command line by the file managers' menu entries (data/menus) and
+// by the items' context menu (ItemMenu.cpp).
 
 #ifndef Z7QT_SHELL_COMMAND_H
 #define Z7QT_SHELL_COMMAND_H
 
 #include <QStringList>
+
+#include "Common/MyString.h"
 
 // (args) is the command line without the program name. If its first argument
 // is one of the commands below, runs it on the files that follow and returns
@@ -21,6 +24,11 @@
 //                             SHA384 SHA512 SHA3-256 BLAKE2sp, or * for all
 //   --hash-file FILES...      CRC SHA > SHA-256 -> NAME.sha256
 bool RunShellCommand(const QStringList &args, int &exitCode);
+
+// One of these commands on full paths, for the items' context menu. They stay
+// UString: 7-Zip has its own characters for the bytes of a name that isn't
+// UTF-8, and QFile would take them for part of the name.
+int RunShellCommand(const QString &cmd, const UString &method, const UStringVector &paths);
 
 bool IsShellCommand(const QString &arg);
 

@@ -48,6 +48,7 @@
 
 #include <QApplication>
 #include <QComboBox>
+#include <QContextMenuEvent>
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QDateTime>
@@ -110,6 +111,11 @@ public:
   Panel *Owner = nullptr;
   CDragView() { this->setAcceptDrops(true); this->setDropIndicatorShown(false); }
 protected:
+  void contextMenuEvent(QContextMenuEvent *e) override
+  {
+    if (Owner)
+      Owner->ShowItemMenu(e->reason() == QContextMenuEvent::Keyboard ? nullptr : e);
+  }
   void startDrag(Qt::DropActions) override
   {
     if (Owner)
@@ -1624,6 +1630,78 @@ void Panel::OpenFocusedItemAsInternal(const wchar_t *type)
     OpenItem(realIndex, true, false, type);
 }
 
+void Panel::OpenSelectedAsArchive()
+{
+  CRecordVector<UInt32> indices;
+  Get_ItemIndices_Operated(indices);
+  if (indices.Size() == 1 && !IsItem_Folder(indices[0]))
+    OpenItem(indices[0], true, false);
+}
+
+// ---------- context menu (PanelMenu.cpp; the menu is in ItemMenu.cpp) ----------
+
+static bool GetFolderBool(IFolderFolder *folder, PROPID propID)
+{
+  NCOM::CPropVariant prop;
+  return folder && folder->GetFolderProperty(propID, &prop) == S_OK
+      && prop.vt == VT_BOOL && prop.boolVal != VARIANT_FALSE;
+}
+
+Panel::CItemMenuState Panel::GetItemMenuState() const
+{
+  CItemMenuState st;
+  CRecordVector<UInt32> indices;
+  Get_ItemIndices_Operated(indices);
+  st.NumItems = indices.Size();
+  st.ThereAreDirs = false;
+  FOR_VECTOR (i, indices)
+    if (IsItem_Folder(indices[i]))
+    {
+      st.ThereAreDirs = true;
+      break;
+    }
+  st.IsFs = IsFSFolder();
+  st.IsHash = GetFolderBool(_folder, kpidIsHash);
+  // upstream CPanel::IsThereReadOnlyFolder
+  st.ReadOnly = !_folderOperations || GetFolderBool(_folder, kpidReadOnly);
+  for (const CFolderLink &link : _parentFolders)
+    if (GetFolderBool(link.ParentFolder, kpidReadOnly))
+      st.ReadOnly = true;
+  return st;
+}
+
+void Panel::ShowItemMenu(const QContextMenuEvent *e)
+{
+  if (!_folder || FolderAccess_IsBlocked())
+    return;
+  QAbstractItemView *v = CurrentView();
+  QPoint pos;
+  if (e)
+  {
+    // the menu is for the item under the mouse, or for all selected if it is
+    // one of them (Qt's press selects it, but not with Shift or Ctrl); beside
+    // the items the menu is the folder's
+    const QModelIndex i = v->indexAt(e->pos());
+    if (!i.isValid())
+      _selection->clearSelection();
+    else if (!_selection->isSelected(i))
+      _selection->setCurrentIndex(i, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+    pos = e->globalPos();
+  }
+  else
+  {
+    const QModelIndex cur = _selection->currentIndex();
+    if (cur.isValid() && _selection->hasSelection())
+    {
+      v->scrollTo(cur);
+      const QRect r = v->visualRect(_model->index(cur.row(), 0));
+      pos = QPoint(r.left() + r.height() / 2, r.center().y());
+    }
+    pos = v->viewport()->mapToGlobal(pos);
+  }
+  emit ItemMenuRequested(pos);
+}
+
 void Panel::OnActivated()
 {
   OpenSelectedItems(true);
@@ -2425,12 +2503,15 @@ void Panel::CopyDragTo(const CDragOut &drag, const QString &dest)
 
 // ---------- properties ----------
 
-void Panel::Properties()
+void Panel::Properties(bool useFocused)
 {
   if (!_folder)
     return;
   CRecordVector<UInt32> indices;
-  Get_ItemIndices_OperatedOrFocused(indices);
+  if (useFocused)
+    Get_ItemIndices_OperatedOrFocused(indices);
+  else
+    Get_ItemIndices_Operated(indices);
   CPropList list;
   GetFolderProperties(_folder, indices, list);
   ShowPropertiesDialog(this, ToQ(LangString(IDS_PROPERTIES)), list);
@@ -2541,6 +2622,13 @@ bool Panel::eventFilter(QObject *obj, QEvent *ev)
       break;
     case Qt::Key_Asterisk:
       if (keypad) { InvertSelection(); return true; }
+      break;
+    case Qt::Key_F10:
+      if (shift && !ctrl && !alt)
+      {
+        ShowItemMenu(nullptr);
+        return true;
+      }
       break;
     case Qt::Key_Insert:
     {

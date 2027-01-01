@@ -97,7 +97,6 @@ bool RunShellCommand(const QStringList &args, int &exitCode)
 
   // file managers pass absolute paths; keep symbolic links as they are
   UStringVector paths;
-  bool haveDirs = false;
   for (int i = first; i < args.size(); i++)
   {
     const QFileInfo fi(args[i]);
@@ -106,21 +105,33 @@ bool RunShellCommand(const QStringList &args, int &exitCode)
       ShowError(ToU(UiString(IDS_Z7QT_CANNOT_FIND_FILE) + QLatin1Char(' ') + args[i]));
       return true;
     }
-    if (fi.isDir())
-      haveDirs = true;
     paths.Add(ToU(fi.absoluteFilePath()));
   }
+  exitCode = RunShellCommand(cmd, method, paths);
+  return true;
+}
 
+int RunShellCommand(const QString &cmd, const UString &method, const UStringVector &paths)
+{
   NWindows::NFile::NFind::CFileInfo fi0;
-  if (!fi0.Find(us2fs(paths[0])))
+  bool haveDirs = false;
+  FOR_VECTOR (i, paths)
   {
-    ShowError(LangString(IDS_Z7QT_CANNOT_FIND_FILE) + L" " + paths[0]);
-    return true;
+    NWindows::NFile::NFind::CFileInfo fi;
+    if (!fi.Find(us2fs(paths[i])))
+    {
+      ShowError(LangString(IDS_Z7QT_CANNOT_FIND_FILE) + L" " + paths[i]);
+      return 2;
+    }
+    if (i == 0)
+      fi0 = fi;
+    if (NWindows::NFile::NFind::DoesDirExist_FollowLink(us2fs(paths[i])))
+      haveDirs = true;
   }
   UString folderPrefix = paths[0];
   folderPrefix.DeleteFrom((unsigned)(folderPrefix.ReverseFind_PathSepar() + 1));
 
-  exitCode = 0;
+  int exitCode = 0;
 
   if (cmd == QLatin1String("--extract") || cmd == QLatin1String("--extract-here")
       || cmd == QLatin1String("--extract-to"))
@@ -128,8 +139,7 @@ bool RunShellCommand(const QStringList &args, int &exitCode)
     if (haveDirs)
     {
       ShowError(LangString(IDS_SELECT_FILES));
-      exitCode = 2;
-      return true;
+      return 2;
     }
     UString specFolder ('*');
     if (paths.Size() == 1)
@@ -188,5 +198,5 @@ bool RunShellCommand(const QStringList &args, int &exitCode)
         true) != S_OK)
       exitCode = 1;
   }
-  return true;
+  return exitCode;
 }

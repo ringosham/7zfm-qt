@@ -187,7 +187,21 @@ public:
   void InvertSelection();
   void SelectByMask(bool select);  // Num+ / Num- dialog
 
-  void Properties();
+  // what the items' context menu needs to know (upstream CFileMenu)
+  struct CItemMenuState
+  {
+    unsigned NumItems;   // selected
+    bool ThereAreDirs;
+    bool IsFs;           // a file-system folder, not in an archive
+    bool ReadOnly;
+    bool IsHash;         // a checksum file opened as an archive
+  };
+  CItemMenuState GetItemMenuState() const;
+  void ShowItemMenu(const QContextMenuEvent *e);  // NULL: from the keyboard
+  void OpenSelectedAsArchive();
+
+  // with no item selected: the focused one's too, or only the folder's
+  void Properties(bool useFocused = true);
   void StartDrag();                        // drag selected items out
   QMimeData *CreateDragData();             // StartDrag's data (tests use it too)
   bool DragsArchiveItems() const { return _drag != nullptr; }
@@ -243,6 +257,7 @@ signals:
   void SetSameFolderRequested();          // Alt+Up
   void SetSubFolderRequested();           // Alt+Left / Alt+Right
   void CopyRequested();                   // Extract, inside an archive
+  void ItemMenuRequested(const QPoint &globalPos);
 
 protected:
   bool eventFilter(QObject *obj, QEvent *ev) override;

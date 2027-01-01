@@ -23,7 +23,9 @@
 #include "QtConv.h"
 
 #include <QAbstractButton>
+#include <QAbstractItemView>
 #include <QApplication>
+#include <QContextMenuEvent>
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDBusPendingCall>
@@ -289,6 +291,29 @@ int main(int argc, char *argv[])
         }
         if (isWait)
           return;
+        if (keys[i].startsWith(QLatin1String("@click:")) || keys[i].startsWith(QLatin1String("@rclick:")))
+        {
+          // a mouse click on the item of this name; with no name, below the items
+          const Qt::MouseButton button = keys[i][1] == QLatin1Char('r') ? Qt::RightButton : Qt::LeftButton;
+          const QString name = keys[i].section(QLatin1Char(':'), 1);
+          for (QAbstractItemView *v : w ? w->GetPanel()->findChildren<QAbstractItemView *>() : QList<QAbstractItemView *>())
+          {
+            if (!v->isVisible() || !v->model())
+              continue;
+            QPoint pos(v->viewport()->width() / 2, v->viewport()->height() - 2);
+            for (int row = 0; !name.isEmpty() && row < v->model()->rowCount(); row++)
+              if (v->model()->index(row, 0).data().toString() == name)
+                pos = v->visualRect(v->model()->index(row, 0)).center();
+            QTest::mouseClick(v->viewport(), button, Qt::NoModifier, pos);
+            if (button == Qt::RightButton)
+            {
+              QContextMenuEvent e(QContextMenuEvent::Mouse, pos, v->viewport()->mapToGlobal(pos));
+              QApplication::sendEvent(v->viewport(), &e);
+            }
+            break;
+          }
+          return;
+        }
         if (keys[i].startsWith(QLatin1String("@type:")))
         {
           QWidget *target = QApplication::focusWidget();

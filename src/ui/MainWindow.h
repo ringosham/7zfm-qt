@@ -3,7 +3,10 @@
 #ifndef Z7QT_MAIN_WINDOW_H
 #define Z7QT_MAIN_WINDOW_H
 
+#include <QHash>
 #include <QMainWindow>
+
+#include <functional>
 
 class QAction;
 class QLabel;
@@ -41,6 +44,11 @@ private:
   void OpenInsideAction(const wchar_t *type);
   bool GetDiffPaths(QStringList &paths) const;
   void DiffFiles();                        // File > Diff
+  void UpdateDiffAction();
+  // the items' context menu (ItemMenu.cpp)
+  typedef QHash<QAction *, std::function<void()>> CMenuCommands;
+  void ShowItemMenu(unsigned panelIndex, const QPoint &pos);
+  void Add7ZipMenu(QMenu &menu, Panel *panel, CMenuCommands &commands);
   void UpdateFlatAction();
   void About();
   void RebuildFavoritesMenu();
@@ -53,6 +61,9 @@ private:
   unsigned _numPanels = 1;
   unsigned _lastFocused = 0;
   QSplitter *_splitter;
+  QMenu *_fileMenu;
+  QAction *_diffAction;
+  QAction *_exitAction;
   QAction *_flatAction;
   QAction *_twoPanelsAction;
   QLabel *_statusLabel;
