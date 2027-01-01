@@ -198,7 +198,7 @@ void MainWindow::BindPanelToSavedPath(unsigned index)
   _panels[index]->BindToStartPath(path);
 }
 
-void MainWindow::OpenStartPaths(const QString &start)
+void MainWindow::OpenStartPaths(const QString &start, const QString &arcFormat)
 {
   // binding a panel can move the keyboard focus (and so _lastFocused) for
   // a moment, e.g. while its list is rebuilt
@@ -210,7 +210,7 @@ void MainWindow::OpenStartPaths(const QString &start)
     if (i == focused && !start.isEmpty())
     {
       _panelBound[i] = true;
-      _panels[i]->BindToStartPath(ToU(start));
+      _panels[i]->BindToStartPath(ToU(start), ToU(arcFormat));
     }
     else
       BindPanelToSavedPath(i);

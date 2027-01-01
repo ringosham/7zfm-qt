@@ -24,7 +24,7 @@ public:
   Panel *GetPanel(unsigned i) const { return _panels[i]; }
   unsigned NumPanels() const { return _numPanels; }
   // start path for the focused panel; the other one opens its saved folder
-  void OpenStartPaths(const QString &start);
+  void OpenStartPaths(const QString &start, const QString &arcFormat = QString());
   void SwitchOnOffOnePanel();             // F9
   void OnCopy(bool move, bool copyToSame); // F5 / F6
   void Options();                          // Tools > Options

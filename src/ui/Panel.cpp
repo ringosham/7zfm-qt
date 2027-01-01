@@ -830,11 +830,11 @@ HRESULT Panel::BindToPathAndRefresh(const UString &path)
 // FM.cpp WM_CREATE: an archive named on the command line that cannot be
 // opened (wrong password, not an archive) is reported. Upstream then quits;
 // here the panel stays on the archive's folder.
-HRESULT Panel::BindToStartPath(const UString &path)
+HRESULT Panel::BindToStartPath(const UString &path, const UString &arcFormat)
 {
   const bool needOpenArc = NFind::DoesFileExist_FollowLink(us2fs(path));
   COpenResult openRes;
-  const HRESULT res = BindToPath(path, UString(), openRes);
+  const HRESULT res = BindToPath(path, arcFormat, openRes);
   if (res != E_ABORT && ((needOpenArc && !openRes.ArchiveIsOpened) || res != S_OK))
   {
     UString m ("Error");

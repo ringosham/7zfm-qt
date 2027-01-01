@@ -129,6 +129,16 @@ DESC="GUI: Extract dialog extracts small-fat.tar.xz into a subfolder"
 check run "$WORK/out/" --select small-fat.tar.xz --action extract --keys "Return" --screenshot "$WORK/s4.png"
 check sh -c "xz -dc '$FX/small-fat.tar.xz' | cmp -s - '$WORK/out/small-fat.tar/small-fat.tar'"
 
+# "archive -tFORMAT", as upstream's 7zFM takes it
+DESC="GUI: -t after the archive sets its type"
+Y="$WORK/type"; mkdir -p "$Y" && (cd "$Y" && echo 1 > one && "$SEVENZZ" a one.zip one >/dev/null && cat one.zip "$FX/content/hello.txt" > two.bin)
+check run "$Y/one.zip" -tzip --keys "@wait,@list:$Y/list.txt" --screenshot "$Y/1.png"
+check grep -q "^one	" "$Y/list.txt"
+check run "$Y/two.bin" "-t#" --keys "@wait,@list:$Y/list2.txt" --screenshot "$Y/2.png"
+check grep -q "^1.zip	" "$Y/list2.txt"
+DESC="GUI: and an archive of another type isn't opened"
+check run "$Y/one.zip" -t7z --keys "@wait" --screenshot "$Y/3.png"
+check grep -q "Cannot open the file as \[7z\] archive" "$Y/3.png.txt"
 fi  # open
 
 if part edit; then

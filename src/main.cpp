@@ -169,7 +169,7 @@ int main(int argc, char *argv[])
     return 1;
   }
 
-  QString start;
+  QString start, startFormat;
   QString screenshot; // development aid: --screenshot FILE grabs the window and quits
   QStringList keys;   // with --screenshot: --keys "Ctrl+PgDown,Down,Return" replays keys first
   QStringList shellArgs;
@@ -197,6 +197,8 @@ int main(int argc, char *argv[])
       keys.prepend(QStringLiteral("@select:") + args[++i]);
     else if (args[i] == QLatin1String("--action") && i + 1 < args.size())
       keys.append(QStringLiteral("@action:") + args[++i]);
+    else if (!start.isEmpty() && args[i].startsWith(QLatin1String("-t")))
+      startFormat = args[i].mid(2);  // "archive -tFORMAT", as upstream's FM.cpp
     else if (start.isEmpty())
       start = AbsoluteArgPath(args[i]);
   }
@@ -218,7 +220,7 @@ int main(int argc, char *argv[])
     // open the start path from the event loop: the window appears first, and
     // a slow open (or its password prompt) runs with the usual progress UI.
     // Without one, each panel reopens its last folder, like upstream.
-    QTimer::singleShot(0, w, [w, start, isOpened]() { w->OpenStartPaths(start); *isOpened = true; });
+    QTimer::singleShot(0, w, [w, start, startFormat, isOpened]() { w->OpenStartPaths(start, startFormat); *isOpened = true; });
   }
 
   if (!screenshot.isEmpty())
