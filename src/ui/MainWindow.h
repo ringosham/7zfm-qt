@@ -30,6 +30,9 @@ public:
 
 protected:
   void closeEvent(QCloseEvent *e) override;
+  // files dropped beside the panels become an archive
+  void dragEnterEvent(QDragEnterEvent *e) override;
+  void dropEvent(QDropEvent *e) override;
 
 private:
   bool CanClose();

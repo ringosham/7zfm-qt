@@ -31,6 +31,7 @@
 #include <QDBusMessage>
 #include <QDBusPendingCall>
 #include <QDir>
+#include <QDropEvent>
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
@@ -44,6 +45,8 @@
 #include <QPlainTextEdit>
 #include <QProcess>
 #include <QTimer>
+#include <QToolBar>
+#include <QToolButton>
 #include <QScrollBar>
 #include <QTreeView>
 #include <QTreeWidget>
@@ -352,6 +355,33 @@ int main(int argc, char *argv[])
         if (isWait)
           return;
         const QString click = keys[i].section(QLatin1Char(':'), 0, 0);
+        if (click == QLatin1String("@rpress") || click == QLatin1String("@rdrag"))
+        {
+          // the right button on the item of this name: pressed, with the menu
+          // that the platform asks for then, and with @rdrag moved away
+          QAbstractItemView *v = nullptr;
+          for (QAbstractItemView *i : w ? w->GetPanel()->findChildren<QAbstractItemView *>() : QList<QAbstractItemView *>())
+            if (!v && i->isVisible() && i->model())  // (the next one is its header)
+              v = i;
+          if (!v)
+            return;
+          QPoint pos;
+          for (int row = 0; row < v->model()->rowCount(); row++)
+            if (v->model()->index(row, 0).data().toString() == keys[i].section(QLatin1Char(':'), 1))
+              pos = v->visualRect(v->model()->index(row, 0)).center();
+          const auto send = [v](QEvent::Type type, const QPoint &p, Qt::MouseButton button, Qt::MouseButtons buttons) {
+            QMouseEvent e(type, QPointF(p), v->viewport()->mapToGlobal(QPointF(p)), button, buttons, Qt::NoModifier);
+            QApplication::sendEvent(v->viewport(), &e);
+          };
+          send(QEvent::MouseButtonPress, pos, Qt::RightButton, Qt::RightButton);
+          QContextMenuEvent menu(QContextMenuEvent::Mouse, pos, v->viewport()->mapToGlobal(pos), Qt::NoModifier);
+          QApplication::sendEvent(v->viewport(), &menu);
+          if (click == QLatin1String("@rdrag"))
+            for (int d = 5; d <= 60; d += 5)
+              send(QEvent::MouseMove, pos + QPoint(d, d), Qt::NoButton, Qt::RightButton);
+          send(QEvent::MouseButtonRelease, pos, Qt::RightButton, Qt::NoButton);
+          return;
+        }
         if (click.startsWith(QLatin1Char('@')) && click.endsWith(QLatin1String("click")))
         {
           // a mouse click on the item of this name; with no name, below the
@@ -387,6 +417,95 @@ int main(int argc, char *argv[])
               QKeyEvent press(QEvent::KeyPress, 0, Qt::NoModifier, QString(ch));
               QApplication::sendEvent(target, &press);
             }
+          return;
+        }
+        if (keys[i].startsWith(QLatin1String("@drop:")))
+        {
+          // @drop:<how>|<target>|<file;file...>
+          //   how: ctrl, shift, right, or hover for no drop
+          //   target: a folder in the list, with "other/" before it in the
+          //     other panel; none for below the items; "@window": the toolbar;
+          //     "@address": the address bar
+          //   files: from another program; "@selected": drags the panel's
+          const QStringList parts = keys[i].mid(6).split(QLatin1Char('|'));
+          if (!w || parts.size() != 3)
+            return;
+          const QString how = parts[0];
+          QString target = parts[1];
+          const bool right = how.contains(QLatin1String("right"));
+          Panel *panel = w->GetPanel();
+          auto mime = std::make_shared<QMimeData>();
+          if (parts[2] == QLatin1String("@selected"))
+          {
+            mime.reset(panel->CreateDragData());
+            Panel::SetDragSource(panel, right);
+          }
+          else
+          {
+            QList<QUrl> urls;
+            for (const QString &f : parts[2].split(QLatin1Char(';')))
+              urls << QUrl::fromLocalFile(f);
+            mime->setUrls(urls);
+          }
+          if (!mime)
+            return;
+          if (target.startsWith(QLatin1String("other/")))
+          {
+            for (Panel *p : w->findChildren<Panel *>())
+              if (p != w->GetPanel())
+                panel = p;
+            target.remove(0, 6);
+          }
+          QWidget *widget = panel;
+          QPoint pos;
+          if (target == QLatin1String("@window"))
+            widget = w->findChild<QToolBar *>();
+          else if (target == QLatin1String("@address"))
+            widget = panel->findChild<QToolButton *>();
+          else
+            for (QAbstractItemView *v : panel->findChildren<QAbstractItemView *>())
+              if (v->isVisible() && v->model())
+              {
+                widget = v->viewport();
+                pos = QPoint(widget->width() / 2, widget->height() - 2);
+                for (int row = 0; !target.isEmpty() && row < v->model()->rowCount(); row++)
+                  if (v->model()->index(row, 0).data().toString() == target)
+                    pos = v->visualRect(v->model()->index(row, 0)).center();
+                break;
+              }
+          // up to the one that takes drops, as Qt looks for it
+          const QPoint global = widget->mapToGlobal(pos);
+          while (!widget->acceptDrops() && !widget->isWindow())
+            widget = widget->parentWidget();
+          const QPointF at = widget->mapFromGlobal(global);
+          const Qt::KeyboardModifiers mods = how.contains(QLatin1String("ctrl")) ? Qt::ControlModifier
+              : how.contains(QLatin1String("shift")) ? Qt::ShiftModifier : Qt::NoModifier;
+          const Qt::MouseButtons buttons = right ? Qt::RightButton : Qt::LeftButton;
+          const Qt::DropActions actions = Qt::CopyAction | Qt::MoveAction;
+          QDragEnterEvent enter(at, actions, mime.get(), buttons, mods);
+          QApplication::sendEvent(widget, &enter);
+          QDragMoveEvent move(at, actions, mime.get(), buttons, mods);
+          move.setAccepted(enter.isAccepted());
+          QApplication::sendEvent(widget, &move);
+          if (enter.isAccepted() && move.isAccepted() && !how.contains(QLatin1String("hover")))
+          {
+            QDropEvent drop(at, actions, mime.get(), Qt::NoButton, mods);
+            QApplication::sendEvent(widget, &drop);
+          }
+          Panel::SetDragSource(nullptr, false);
+          return;
+        }
+        if (keys[i].startsWith(QLatin1String("@dropmark:")))
+        {
+          // adds the item with the mark of a drag over it, and where it is
+          QFile f(keys[i].mid(10));
+          const QWidget *mark = w ? w->findChild<QWidget *>(QStringLiteral("z7qtDropMark")) : nullptr;
+          if (f.open(QIODevice::Append) && mark && mark->isVisible())
+          {
+            const QAbstractItemView *v = qobject_cast<QAbstractItemView *>(mark->parentWidget()->parentWidget());
+            const QPoint c = mark->geometry().center();
+            f.write(v->indexAt(QPoint(5, c.y())).siblingAtColumn(0).data().toString().toUtf8() + ' ' + QByteArray::number(c.y()) + '\n');
+          }
           return;
         }
         if (keys[i].startsWith(QLatin1String("@rctrl")))

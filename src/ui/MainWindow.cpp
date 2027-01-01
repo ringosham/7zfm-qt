@@ -29,6 +29,7 @@ bool OptionsDialog(bool &langWasChanged);
 #include <QActionGroup>
 #include <QApplication>
 #include <QCloseEvent>
+#include <QDropEvent>
 #include <QMenuBar>
 #include <QRegularExpression>
 #include <QMessageBox>
@@ -85,6 +86,7 @@ MainWindow::MainWindow()
     setWindowIcon(icon);
     QApplication::setWindowIcon(icon);
   }
+  setAcceptDrops(true);
   _splitter = new QSplitter(Qt::Horizontal, this);
   _splitter->setChildrenCollapsible(false);
   for (unsigned i = 0; i < 2; i++)
@@ -309,6 +311,23 @@ bool MainWindow::CanClose()
       p->StopDrags();
   }
   return true;
+}
+
+void MainWindow::dragEnterEvent(QDragEnterEvent *e)
+{
+  if (!Panel::HasDroppableFiles(e))
+    return;
+  e->setDropAction(Qt::CopyAction);
+  e->accept();
+}
+
+// as upstream: into the other panel's folder, or the active panel's for files
+// from another program
+void MainWindow::dropEvent(QDropEvent *e)
+{
+  const Panel *source = Panel::DragSource();
+  const unsigned index = source && _numPanels > 1 ? (source == _panels[0] ? 1 : 0) : _lastFocused;
+  _panels[index]->DropForArchive(e);
 }
 
 void MainWindow::closeEvent(QCloseEvent *e)

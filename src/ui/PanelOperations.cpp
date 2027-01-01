@@ -312,7 +312,7 @@ void Panel::ChangeComment()
 
 // ---------- drop (upstream PanelDrag.cpp: CompressDropFiles / CopyFrom) ----------
 
-void Panel::DropFiles(const QStringList &paths, bool moveMode)
+void Panel::DropFiles(const QStringList &paths, bool moveMode, const UString &folder)
 {
   if (paths.isEmpty())
     return;
@@ -366,7 +366,7 @@ void Panel::DropFiles(const QStringList &paths, bool moveMode)
     RefreshListCtrl(state);
     return;
   }
-  if (!IsFSFolder())
+  if (!IsFSFolder() && folder.IsEmpty())
   {
     MessageBox_Error(LangString(IDS_OPERATION_IS_NOT_SUPPORTED));
     return;
@@ -375,7 +375,7 @@ void Panel::DropFiles(const QStringList &paths, bool moveMode)
   for (const QString &p : paths)
     filePaths.Add(ToU(p));
   CCopyToOptions options;
-  options.folder = GetFsPath();
+  options.folder = folder.IsEmpty() ? GetFsPath() : folder;
   options.moveMode = moveMode;
   options.showErrorMessages = true;
   bool usePassword = false;

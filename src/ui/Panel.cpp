@@ -116,71 +116,77 @@ public:
 protected:
   void contextMenuEvent(QContextMenuEvent *e) override
   {
-    if (Owner)
-      Owner->ShowItemMenu(e->reason() == QContextMenuEvent::Keyboard ? nullptr : e);
+    if (!Owner)
+      return;
+    if (e->reason() == QContextMenuEvent::Mouse && _rightPressed)
+    {
+      // it comes with the press here: shown on the release, if that isn't
+      // the end of a drag
+      _menuPos = e->pos();
+      _menuGlobalPos = e->globalPos();
+      _menuWaits = true;
+      return;
+    }
+    Owner->ShowItemMenu(e->reason() == QContextMenuEvent::Keyboard ? nullptr : e);
+  }
+  void mousePressEvent(QMouseEvent *e) override
+  {
+    _menuWaits = false;
+    _rightPressed = e->button() == Qt::RightButton && this->indexAt(e->position().toPoint()).isValid();
+    TBase::mousePressEvent(e);
+  }
+  void mouseReleaseEvent(QMouseEvent *e) override
+  {
+    TBase::mouseReleaseEvent(e);
+    if (e->button() != Qt::RightButton)
+      return;
+    _rightPressed = false;
+    if (_menuWaits && Owner)
+    {
+      _menuWaits = false;
+      const QContextMenuEvent menu(QContextMenuEvent::Mouse, _menuPos, _menuGlobalPos, e->modifiers());
+      Owner->ShowItemMenu(&menu);
+    }
   }
   void startDrag(Qt::DropActions) override
   {
+    const bool right = _rightPressed;
+    _rightPressed = _menuWaits = false;
     if (Owner)
-      Owner->StartDrag();
+      Owner->StartDrag(right);
   }
-  bool Accepts(const QDropEvent *e) const
-  {
-    // not our own items, and only local files
-    if (!Owner || !Owner->CanModify() || e->source() == Owner)
-      return false;
-    const Panel *source = qobject_cast<const Panel *>(e->source());
-    if (source && source->DragsArchiveItems())
-      return true;
-    return e->mimeData()->hasUrls() && !e->mimeData()->urls().isEmpty()
-        && e->mimeData()->urls().first().isLocalFile();
-  }
-  void dragEnterEvent(QDragEnterEvent *e) override
-  {
-    if (Accepts(e)) e->acceptProposedAction(); else e->ignore();
-  }
+  void dragEnterEvent(QDragEnterEvent *e) override { Owner->DragEntered(e); }
   void dragMoveEvent(QDragMoveEvent *e) override
   {
-    if (Accepts(e))
-    {
-      e->setDropAction((e->modifiers() & Qt::ShiftModifier) ? Qt::MoveAction : Qt::CopyAction);
-      e->accept();
-    }
-    else
-      e->ignore();
+    Owner->DragOver(e, this);
+    const int margin = this->autoScrollMargin(), y = e->position().toPoint().y();
+    if (y < margin || y >= this->viewport()->height() - margin)
+      this->startAutoScroll();
   }
-  void dropEvent(QDropEvent *e) override
+  void scrollContentsBy(int dx, int dy) override
   {
-    if (!Accepts(e))
-    {
-      e->ignore();
-      return;
-    }
-    QStringList paths;
-    for (const QUrl &u : e->mimeData()->urls())
-      if (u.isLocalFile())
-        paths << u.toLocalFile();
-    const bool move = (e->modifiers() & Qt::ShiftModifier) != 0;
-    e->setDropAction(move ? Qt::MoveAction : Qt::CopyAction);
-    e->accept();
-    // run after the drag has finished (the operation shows dialogs)
-    QPointer<Panel> owner = Owner;
-    QPointer<Panel> source = qobject_cast<Panel *>(e->source());
-    QTimer::singleShot(0, Owner, [owner, source, paths, move]() {
-      QStringList files = paths;
-      // the other panel's archive: its items are extracted first
-      if (source && source->DragsArchiveItems())
-        files = source->ExtractDraggedItems();
-      if (owner && !files.isEmpty())
-        owner->DropFiles(files, move);
-    });
+    TBase::scrollContentsBy(dx, dy);
+    if (Owner)
+      Owner->DragScrolled(this);
   }
+  void dragLeaveEvent(QDragLeaveEvent *) override { this->stopAutoScroll(); Owner->DragLeft(); }
+  void dropEvent(QDropEvent *e) override { this->stopAutoScroll(); Owner->Drop(e, this); }
+private:
+  bool _rightPressed = false, _menuWaits = false;
+  QPoint _menuPos, _menuGlobalPos;
 };
 
 }
 
+// beside the list: the address bar, the status bar
+void Panel::dragEnterEvent(QDragEnterEvent *e) { DragEntered(e); }
+void Panel::dragMoveEvent(QDragMoveEvent *e) { DragOver(e, nullptr); }
+void Panel::dragLeaveEvent(QDragLeaveEvent *) { DragLeft(); }
+void Panel::dropEvent(QDropEvent *e) { Drop(e, nullptr); }
+
 Panel::Panel(QWidget *parent): QWidget(parent)
 {
+  setAcceptDrops(true);
   _ui = new UiHooksQt(this);
   _model = new FolderModel(this);
 
@@ -2556,7 +2562,7 @@ void Panel::StopDrags()
     _dragSync->Set_Stopped(true);
 }
 
-void Panel::StartDrag()
+void Panel::StartDrag(bool right)
 {
   QMimeData *mime = CreateDragData();
   if (!mime)
@@ -2571,7 +2577,9 @@ void Panel::StartDrag()
     drag->setPixmap(icon.pixmap(32, 32));
   }
   _inDrag = true;
+  SetDragSource(this, right);
   const Qt::DropAction action = drag->exec(Qt::CopyAction, Qt::CopyAction);
+  SetDragSource(nullptr, false);
   _inDrag = false;
   if (action != Qt::IgnoreAction)
     DragWasDropped();

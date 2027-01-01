@@ -1128,6 +1128,87 @@ check test "$(listed)" = one
 check fav "$Q/fav/2/" --keys "@rctrl:1,Ctrl+1,Alt+V" --screenshot "$Q/fav.png"
 check grep -qE '^&?Lar&?ge Icons \(checked\)$' "$Q/fav.png.txt"
 
+# drops on the panels (ui/PanelDrop.cpp)
+D="$Q/drop"; mkdir -p "$Q/cfg-drop/7zfm-qt"
+printf '[MainWindow]\nNumPanels=2\n\n[Software]\n7-Zip\\FM\\PanelPath1=%s\n' "$D/two/" > "$Q/cfg-drop/7zfm-qt/7zfm-qt.conf"
+# dropped <how|target|files> [keys]: panels at one/ and two/, files in ext/
+dropped() {
+  rm -rf "$D" "$Q"/drop.png*; mkdir -p "$D/one/sub/deep" "$D/two/sub2" "$D/ext"
+  echo x > "$D/ext/x.txt"; echo y > "$D/ext/y.txt"; echo a > "$D/one/a.txt"; echo b > "$D/two/b.txt"
+  env XDG_CONFIG_HOME="$Q/cfg-drop" timeout 60 "$APP" "$D/one/" ${3:+--select "$3"} --keys "@drop:$1${2:+,$2}" --screenshot "$Q/drop.png" >/dev/null 2>&1
+}
+XY="$D/ext/x.txt;$D/ext/y.txt"
+inarc() { "$SEVENZZ" l -ba -slt "$1" | sed -n 's/^Path = //p' | xargs; }
+DESC="GUI: files from another program become an archive in the panel's folder"
+check dropped "||$XY" "@wait,Return,@wait"
+check test "$(inarc "$D/one/ext.7z")" = "x.txt y.txt"
+check test "$(files "$D/ext")" = "x.txt y.txt" -a ! -e "$D/one/x.txt"
+DESC="GUI: or in the folder they are dropped on, in the other panel too"
+check dropped "|sub|$D/ext/x.txt" "@wait,Return,@wait"
+check test "$(inarc "$D/one/sub/x.7z")" = "x.txt"
+check dropped "|other/sub2|$D/ext/x.txt" "@wait,Return,@wait"
+check test "$(inarc "$D/two/sub2/x.7z")" = "x.txt"
+DESC="GUI: with Ctrl they are copied, with Shift moved"
+check dropped "ctrl|sub|$XY" "@wait"
+check test "$(files "$D/one/sub")" = "deep x.txt y.txt" -a "$(files "$D/ext")" = "x.txt y.txt"
+check dropped "shift||$XY" "@wait"
+check test "$(files "$D/one")" = "a.txt sub x.txt y.txt" -a "$(files "$D/ext")" = "*"
+DESC="GUI: a drag with the right button asks"
+check dropped "right|sub|$XY"
+check test "$(xargs < "$Q/drop.png.txt")" = "Copy Move Add to archive... Cancel"
+check dropped "right|sub|$XY" "Down,Down,Return,@wait"
+check test "$(files "$D/one/sub")" = "deep x.txt y.txt" -a "$(files "$D/ext")" = "*"
+check dropped "right|sub|$XY" "Escape,@wait"
+check test "$(files "$D/one/sub")" = "deep" -a "$(files "$D/ext")" = "x.txt y.txt"
+DESC="GUI: the right button shows an item's menu when it is released, and not after a drag"
+rpress() { rm -f "$Q"/drop.png*; env XDG_CONFIG_HOME="$Q/cfg-drop" timeout 60 "$APP" "$D/one/" --keys "$1:a.txt" --screenshot "$Q/drop.png" >/dev/null 2>&1; }
+check rpress @rpress
+check grep -qx '&Open' "$Q/drop.png.txt"
+check rpress @rdrag
+check test ! -e "$Q/drop.png.txt" -a -s "$Q/drop.png.main.txt"
+DESC="GUI: the other panel's files are copied, to a folder in it too"
+check dropped "|other/|@selected" "@wait" a.txt
+check test "$(files "$D/two")" = "a.txt b.txt sub2" -a -e "$D/one/a.txt"
+check dropped "shift|other/sub2|@selected" "@wait" a.txt
+check test "$(files "$D/two/sub2")" = "a.txt" -a ! -e "$D/one/a.txt"
+DESC="GUI: and a panel's own to a folder in it, but not to where they are or into themselves"
+check dropped "|sub|@selected" "@wait" a.txt
+check test "$(files "$D/one/sub")" = "a.txt deep"
+check dropped "||@selected" "@wait" a.txt
+check test ! -e "$Q/drop.png.txt" -a "$(files "$D/one")" = "a.txt sub"
+check dropped "|sub|@selected" "@wait" sub
+check test ! -e "$Q/drop.png.txt" -a "$(files "$D/one/sub")" = "deep"
+DESC="GUI: beside the panels an archive is made, in the other panel's folder for our own files"
+check dropped "|@window|$D/ext/x.txt" "@wait,Return,@wait"
+check test "$(inarc "$D/one/x.7z")" = "x.txt"
+check dropped "|@window|@selected" "@wait,Return,@wait" a.txt
+check test "$(inarc "$D/two/a.7z")" = "a.txt"
+DESC="GUI: a folder's address may end with a slash"
+"$SEVENZZ" a -bso0 "$Q/beside.7z" "$Q/in/f1.txt"; mkdir -p "$Q/beside/dir"; echo 1 > "$Q/beside/dir/f"
+check sel "$Q/beside.7z/" --keys "@drop:|@window|$Q/beside/dir/,@wait,Return,@wait" --screenshot "$Q/drop.png"
+check test "$(inarc "$Q/beside/dir.7z")" = "dir dir/f" -a "$(files "$Q/beside/dir")" = f
+DESC="GUI: a drag marks the folder under the mouse, also when the list scrolls"
+mkdir -p "$Q/many"; (cd "$Q/many" && mkdir $(seq 100 139) && touch $(seq 200 239))
+mark() { rm -f "$Q/mark.txt"; check sel "$Q/many/" --keys "$1,@dropmark:$Q/mark.txt" --screenshot "$Q/drop.png"; }
+mark "@drop:hover|105|$Q/in/f1.txt"
+check grep -q '^105 ' "$Q/mark.txt"
+mark "@drop:hover|105|$Q/in/f1.txt,@scrollend"
+check test ! -s "$Q/mark.txt"
+mark "End,@drop:hover|235|$Q/in/f1.txt,Home"
+check grep -q '^1[0-3][0-9] ' "$Q/mark.txt"
+DESC="GUI: the address bar is the panel's folder"
+check dropped "ctrl|@address|$D/ext/x.txt" "@wait"
+check test -e "$D/one/x.txt"
+DESC="GUI: an archive's items go to a folder in the other panel, or into a new archive"
+arcdrop() {
+  dropped "ctrl||$D/ext/x.txt"; "$SEVENZZ" a -bso0 "$D/in.7z" "$D/ext"
+  env XDG_CONFIG_HOME="$Q/cfg-drop" timeout 60 "$APP" "$D/in.7z/ext/" --select y.txt --keys "@drop:$1,$2" --screenshot "$Q/drop.png" >/dev/null 2>&1
+}
+check arcdrop "|other/sub2|@selected" "@wait"
+check test "$(files "$D/two/sub2")" = "y.txt"
+check arcdrop "|@window|@selected" "@wait,Return,@wait"
+check test "$(inarc "$D/two/y.7z")" = "y.txt"
+
 DESC="GUI: the View menu has the times from the day to the nanosecond, and UTC"
 F="$Q/time"; mkdir -p "$F"; echo 1 > "$F/t"; touch -d '2024-03-05 06:07:08.123456789 UTC' "$F/t"
 stamps() { k=$1; check env TZ=UTC-9 timeout 60 "$APP" "$F/" --keys "${k:+$k,}@list:$L" --screenshot "$Q/time.png"

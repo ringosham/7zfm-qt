@@ -31,6 +31,8 @@ class QFrame;
 class QPushButton;
 class QLabel;
 class QMimeData;
+class QDropEvent;
+class QRubberBand;
 class QListView;
 class QStackedWidget;
 class QToolButton;
@@ -182,7 +184,8 @@ public:
   void CreateFolder();                    // F7
   void CreateFile();                      // Ctrl+N
   void ChangeComment();                   // Ctrl+Z
-  void DropFiles(const QStringList &paths, bool moveMode);
+  // (folder): another one on disk than the panel's
+  void DropFiles(const QStringList &paths, bool moveMode, const UString &folder = UString());
   void Link();                            // upstream CApp::Link
   void CalculateCrc(const char *methodName);  // upstream CApp::CalculateCrc
   void Split();                           // upstream CApp::Split
@@ -215,7 +218,17 @@ public:
 
   // with no item selected: the focused one's too, or only the folder's
   void Properties(bool useFocused = true);
-  void StartDrag();                        // drag selected items out
+  void StartDrag(bool right = false);      // drag selected items out, with that mouse button
+  // ---- drops on the panel (PanelDrop.cpp); (view): on its items ----
+  void DragEntered(QDropEvent *e);
+  void DragOver(QDropEvent *e, QAbstractItemView *view);
+  void DragScrolled(QAbstractItemView *view);
+  void DragLeft();
+  void Drop(QDropEvent *e, QAbstractItemView *view);
+  void DropForArchive(QDropEvent *e);      // on the window beside the panels
+  static bool HasDroppableFiles(const QDropEvent *e);
+  static Panel *DragSource() { return s_dragSource; }   // while one of ours goes on
+  static void SetDragSource(Panel *source, bool right) { s_dragSource = source; s_dragIsRight = right; }
   QMimeData *CreateDragData();             // StartDrag's data (tests use it too)
   bool DragsArchiveItems() const { return _drag != nullptr; }
   void DragWasDropped();                   // on another program
@@ -281,6 +294,10 @@ signals:
 
 protected:
   bool eventFilter(QObject *obj, QEvent *ev) override;
+  void dragEnterEvent(QDragEnterEvent *e) override;
+  void dragMoveEvent(QDragMoveEvent *e) override;
+  void dragLeaveEvent(QDragLeaveEvent *e) override;
+  void dropEvent(QDropEvent *e) override;
 
 private:
   friend class CPanelSplitAdapter;
@@ -413,6 +430,31 @@ private:
   bool _dragJobRunning = false;
   CProgressSync *_dragSync = NULL;   // of the extraction into a DragFolder
   bool _inDrag = false;
+
+  // PanelDrop.cpp
+  struct CDrop
+  {
+    enum { kNone, kCopy, kMove, kArchive, kAsk };
+    int Type = kNone;
+    UString Folder;   // on disk
+    int Row = -1;     // its item, if it isn't the panel's own folder
+  };
+  static QPointer<Panel> s_dragSource;
+  static bool s_dragIsRight;
+  CDrop GetDrop(const QDropEvent *e, QAbstractItemView *view);
+  UString DropFolder(QAbstractItemView *view, const QPoint &pos, int &row) const;
+  void ShowDropRow(QAbstractItemView *view, int row);
+  void RunDrop(const CDrop &drop, const QStringList &paths, const QPoint &globalPos);
+  int AskDropType(const QPoint &globalPos);
+  void CompressFilesTo(const QStringList &files, const UString &folder);
+  bool CanDropIn(const UString &folder);
+  bool _dropIsRight = false;
+  QAbstractItemView *_dropView = nullptr;  // that a drag is over, and where
+  QPoint _dropPos;
+  QStringList _dropPaths;            // of a panel's own drag
+  UString _dropChecked;              // whether the files can go to this folder
+  bool _dropCanGo = false;
+  QPointer<QRubberBand> _dropMark;   // around the folder they would go to
 
   // files from archives being edited in other applications (upstream
   // CTmpProcessInfo): written back on change, like 7zFM
