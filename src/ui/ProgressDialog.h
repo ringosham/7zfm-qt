@@ -11,6 +11,7 @@
 #include <functional>
 
 class QLabel;
+class QPlainTextEdit;
 class QMessageBox;
 class QProgressBar;
 class QPushButton;
@@ -34,11 +35,14 @@ public:
   // the innermost one that runs, shown or not yet
   static ProgressDialog *Current() { return s_current; }
 
+  ~ProgressDialog() override;
+
   void reject() override;   // asks first
 
 private slots:
   void UpdateUi();
   void OnPause();
+  void OnPriority();
 
 private:
   static ProgressDialog *s_current;
@@ -55,12 +59,19 @@ private:
   QLabel *_speedLabel;
   QLabel *_totalLabel;
   QLabel *_processedLabel;
+  QLabel *_packedLabel;
   QLabel *_ratioLabel;
+  QLabel *_errorsName;
+  QLabel *_errorsLabel;
+  QPlainTextEdit *_errors;  // shown from the first one on
+  unsigned _numErrors = 0;  // in it
   QLabel *_statusLabel;
   QLabel *_pathLabel;
   QString _pathShown;       // the path _pathLabel shows, and at which width
   int _pathWidth = -1;
   QProgressBar *_bar;
+  QPushButton *_priorityButton;
+  bool _background = false;
   QPushButton *_pauseButton;
   QPushButton *_cancelButton;
 };

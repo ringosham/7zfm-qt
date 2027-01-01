@@ -37,6 +37,11 @@ public:
   UInt64 _inSize;
   UInt64 _outSize;
 
+  // upstream CProgressDialog's: which of the two sizes is the packed one, and
+  // whether there is one. Set before the work starts.
+  bool CompressingMode = true;
+  bool ShowCompressionInfo = true;
+
   UString _titleFileName;
   UString _status;
   UString _filePath;

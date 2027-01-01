@@ -1052,6 +1052,39 @@ check grep -q '^SHA256' "$Q/ask-no.png.txt"
 DESC="GUI: and Yes stops it"
 check sel "$Q/long/" --action hash:SHA256 --keys "Escape,Y,@wait" --screenshot "$Q/ask-yes.png"
 check test ! -e "$Q/ask-yes.png.txt" -a -s "$Q/ask-yes.png.main.txt"
+# the progress window, paused on the big file
+DESC="GUI: the progress window shows the compressed size and the ratio, both ways"
+paused() { n=$1; shift; check sel --keys "@sleep:100,Alt+P,@sleep:300" --screenshot "$Q/$n.png" "$@"; X="$Q/$n.png.txt"; }
+value() { grep -A1 -x "$1" "$X" | tail -n 1; }
+paused pack a -mx1 "$Q/long/out.7z" "$Q/long/zero"
+check grep -qx "&Continue" "$X"
+check grep -qx "[0-9 ]* [MK]*B" <<X
+$(value "Packed Size:")
+X
+check test "$(value "Compression ratio:" | tr -d %)" -lt 50
+"$SEVENZZ" a -bso0 -bsp0 -mx1 "$Q/long/zero.7z" "$Q/long/zero"
+paused unpack t "$Q/long/zero.7z"
+check grep -qx "&Continue" "$X"
+check test "$(value "Compression ratio:" | tr -d %)" -lt 50
+DESC="GUI: and not for a checksum"
+paused nopack h -scrcSHA256 "$Q/long/zero"
+check grep -qx "&Continue" "$X"
+check sh -c "! grep -q 'Packed Size\|Errors:' '$X'"
+if [ "$(id -u)" != 0 ]; then
+  DESC="GUI: errors show in the progress window as they come"
+  mkdir -p "$Q/long/e"; echo 1 > "$Q/long/e/a1"; echo 2 > "$Q/long/e/a2"; chmod 000 "$Q"/long/e/a?; ln "$Q/long/zero" "$Q/long/e/zero"
+  paused live h -scrcSHA256 "$Q/long/e/a1" "$Q/long/e/a2" "$Q/long/e/zero"
+  check grep -qx "&Continue" "$X"
+  check test "$(value "Errors:")" = 2
+  check grep -q "^1  .*a1" "$X"; check grep -q "^2  .*a2" "$X"
+fi
+if [ -n "${FAKE_SYSTEMD:-}" ] && command -v dbus-run-session >/dev/null 2>&1; then
+  DESC="GUI: Background lowers the program's share of the processor, and Foreground gives it back"
+  rm -f "$Q/sd.txt"
+  check env FAKE_SYSTEMD_LOG="$Q/sd.txt" dbus-run-session -- sh -c '"$0" & sleep 0.5; timeout 60 "$@" >/dev/null 2>&1; r=$?; kill $!; exit $r' "$FAKE_SYSTEMD" \
+    "$APP" "$Q/long/" --select zero --action hash:SHA256 --keys "Alt+P,Alt+B,@sleep:200,Alt+F,@sleep:200,Alt+B,@sleep:200,Alt+C,@wait,@wait" --screenshot "$Q/prio.png"
+  check test "$(sed 's/ PIDs=[^ ]*//; s/ .*[.]scope / /' "$Q/sd.txt" | xargs -n100)" = "StartTransientUnit CPUWeight=1 IOWeight=1 Slice=app.slice Description=7zfm-qt SetUnitProperties CPUWeight=100 IOWeight=100 SetUnitProperties CPUWeight=1 IOWeight=1 SetUnitProperties CPUWeight=100 IOWeight=100"
+fi
 rm -rf "$Q/long"
 
 DESC="GUI: the View menu has the times from the day to the nanosecond, and UTC"
