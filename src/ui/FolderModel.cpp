@@ -117,7 +117,7 @@ void FolderModel::SetFolder(IFolderFolder *folder, bool showDots)
       _isDevicesFolder = UString(prop.bstrVal) == L"FSDrives";
   }
   LoadColumns();
-  if (ColumnOfPropID(oldSort) >= 0)
+  if (CanSortBy(oldSort))
   {
     _sort.SortID = oldSort;
     _sort.Ascending = oldAsc;
@@ -183,6 +183,7 @@ void FolderModel::FillRows()
 // the ".." row stays first
 void FolderModel::Sort()
 {
+  _sort.IsRawSortProp = 0;
   for (const CColumn &c : _columns)
     if (c.ID == _sort.SortID)
       _sort.IsRawSortProp = c.IsRaw ? 1 : 0;
@@ -220,11 +221,21 @@ void FolderModel::SortByPropID(PROPID propID, bool ascending)
   emit layoutChanged();
 }
 
+bool FolderModel::CanSortBy(PROPID propID) const
+{
+  return propID == kpidExtension || propID == kpidNoProperty || ColumnOfPropID(propID) >= 0;
+}
+
 void FolderModel::SortByColumn(int column)
 {
-  if (column < 0 || column >= _columns.size())
+  if (column >= 0 && column < _columns.size())
+    SortBy(_columns[column].ID);
+}
+
+void FolderModel::SortBy(PROPID id)
+{
+  if (!_folder || !CanSortBy(id))
     return;
-  const PROPID id = _columns[column].ID;
   if (id == _sort.SortID)
     SortByPropID(id, !_sort.Ascending);
   else

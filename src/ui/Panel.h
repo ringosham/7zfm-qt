@@ -228,6 +228,8 @@ public:
   bool FlatMode() const { return _flatMode; }
   bool CanFlat() const;        // archives only: file-system folders have none
   int ViewMode() const { return _viewMode; }
+  void SortBy(PROPID propID);  // View > Name ... Unsorted; again: the other way
+  PROPID SortPropID() const;
   void FocusAddressBar();
   void FocusList();
 
@@ -315,6 +317,7 @@ private:
   void OnAddressEntered();
   void InitColumns();
   void ShowHeaderMenu(const QPoint &pos);
+  void ShowSortIndicator();
 
   // '\' in the paths of a zip made on Unix, shown as folders
   // (src/formats/WinPathZip.cpp): a bar above the list says so, as

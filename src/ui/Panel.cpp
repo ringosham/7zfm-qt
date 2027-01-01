@@ -215,11 +215,9 @@ Panel::Panel(QWidget *parent): QWidget(parent)
   _details->header()->setContextMenuPolicy(Qt::CustomContextMenu);
   connect(_details->header(), &QHeaderView::customContextMenuRequested, this, &Panel::ShowHeaderMenu);
   connect(_details->header(), &QHeaderView::sectionClicked, this, [this](int section) {
-    _model->SortByColumn(section);
-    _details->header()->setSortIndicator(_model->SortColumn(),
-        _model->SortAscending() ? Qt::AscendingOrder : Qt::DescendingOrder);
-    if (CurrentView()->currentIndex().isValid())
-      CurrentView()->scrollTo(CurrentView()->currentIndex());
+    const QVector<FolderModel::CColumn> &cols = _model->Columns();
+    if (section >= 0 && section < cols.size())
+      SortBy(cols[section].ID);
   });
 
   auto *list = new CDragView<QListView>;
@@ -1976,12 +1974,30 @@ void Panel::InitColumns()
     h->resizeSection(logical, width[logical]);
   }
 
-  if (_listViewInfo.IsLoaded && _model->ColumnOfPropID(_listViewInfo.SortID) >= 0
+  if (_listViewInfo.IsLoaded && _model->CanSortBy(_listViewInfo.SortID)
       && (_listViewInfo.SortID != _model->SortPropID() || _listViewInfo.Ascending != _model->SortAscending()))
     _model->SortByPropID(_listViewInfo.SortID, _listViewInfo.Ascending);
-  h->setSortIndicator(_model->SortColumn(), _model->SortAscending() ? Qt::AscendingOrder : Qt::DescendingOrder);
+  ShowSortIndicator();
   _needSaveInfo = true;
 }
+
+void Panel::ShowSortIndicator()
+{
+  // no column has it when sorted by extension or not at all
+  _details->header()->setSortIndicator(_model->SortColumn(),
+      _model->SortAscending() ? Qt::AscendingOrder : Qt::DescendingOrder);
+}
+
+// upstream CPanel::SortItemsWithPropID
+void Panel::SortBy(PROPID propID)
+{
+  _model->SortBy(propID);
+  ShowSortIndicator();
+  if (CurrentView()->currentIndex().isValid())
+    CurrentView()->scrollTo(CurrentView()->currentIndex());
+}
+
+PROPID Panel::SortPropID() const { return _model->SortPropID(); }
 
 void Panel::SaveListViewInfo()
 {

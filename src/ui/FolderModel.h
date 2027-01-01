@@ -65,6 +65,10 @@ public:
 
   // 7zFM ordering: folders first, then by column; same click toggles.
   void SortByColumn(int column);
+  void SortBy(PROPID propID);   // the same by property
+  // a column, or what the View menu sorts by without one: the extension
+  // (Type) and the folder's own order (kpidNoProperty, Unsorted)
+  bool CanSortBy(PROPID propID) const;
   void SortByPropID(PROPID propID, bool ascending);
   int SortColumn() const;
   bool SortAscending() const { return _sort.Ascending; }

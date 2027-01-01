@@ -510,7 +510,8 @@ int main(int argc, char *argv[])
           if (const QMenu *menu = qobject_cast<const QMenu *>(top))
             for (const QAction *act : menu->actions())
               if (act->isVisible() && !act->isSeparator())
-                f.write((act->text() + QLatin1String(act->isEnabled() ? "\n" : " (disabled)\n")).toUtf8());
+                f.write((act->text() + QLatin1String(act->isChecked() ? " (checked)" : "")
+                    + QLatin1String(act->isEnabled() ? "\n" : " (disabled)\n")).toUtf8());
         }
       }
       // a menu command's dialog runs its own event loop: leave from inside it

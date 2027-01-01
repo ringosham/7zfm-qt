@@ -880,6 +880,40 @@ if [ "$(id -u)" != 0 ]; then
   chmod 755 "$F/big/sub/deep"
 fi
 
+# View > Name ... Unsorted. The order is saved, so not in the other tests' settings
+DESC="GUI: Ctrl+F3 to Ctrl+F6 sort by name, type, date and size, and again the other way"
+F="$Q/sort"; mkdir -p "$F/sub" "$Q/sort2"
+sorted() { n=$1; shift; env XDG_CONFIG_HOME="$Q/cfg-sort$n" timeout 60 "$APP" "$@" >/dev/null 2>&1; }
+head -c 100 /dev/zero > "$F/a.zip"; head -c 300 /dev/zero > "$F/b.txt"; head -c 200 /dev/zero > "$F/c.gz"
+touch -d '2024-01-02' "$F/a.zip"; touch -d '2024-01-01' "$F/b.txt"; touch -d '2024-01-03' "$F/c.gz"
+while read -r k want; do
+  check sorted 1 "$F/" --keys "$k,@list:$L" --screenshot "$Q/sort.png"
+  check test "$(listed)" = "$want"
+  rm -rf "$Q/cfg-sort1"
+done <<'K'
+Ctrl+F3 sub c.gz b.txt a.zip
+Ctrl+F4 sub c.gz b.txt a.zip
+Ctrl+F4,Ctrl+F4 sub a.zip b.txt c.gz
+Ctrl+F5 sub c.gz a.zip b.txt
+Ctrl+F5,Ctrl+F5 sub b.txt a.zip c.gz
+Ctrl+F6 sub b.txt c.gz a.zip
+Ctrl+F6,Ctrl+F6 sub a.zip c.gz b.txt
+K
+DESC="GUI: Unsorted is the archive's own order, kept by a refresh and the next time"
+python3 -I -c 'import sys, zipfile
+with zipfile.ZipFile(sys.argv[1], "w") as z:
+    for n in ("f3.txt", "f1.txt", "f2.txt"): z.writestr(n, n)' "$Q/order.zip"
+check sorted 2 "$Q/order.zip" --keys "@list:$L" --screenshot "$Q/sort.png"
+check test "$(listed)" = "f1.txt f2.txt f3.txt"
+check sorted 2 "$Q/order.zip" --keys "Ctrl+F7,Ctrl+R,@list:$L" --screenshot "$Q/sort.png"
+check test "$(listed)" = "f3.txt f1.txt f2.txt"
+check sorted 2 "$Q/order.zip" --keys "@list:$L,Alt+V" --screenshot "$Q/sort.png"
+check test "$(listed)" = "f3.txt f1.txt f2.txt"
+DESC="GUI: the View menu marks what sorts"
+check grep -qx 'Unsorted (checked)' "$Q/sort.png.txt"; check grep -qx 'Name' "$Q/sort.png.txt"
+check sorted 2 "$Q/order.zip" --keys "Ctrl+F5,Alt+V" --screenshot "$Q/sort.png"
+check grep -qx 'Modified (checked)' "$Q/sort.png.txt"; check grep -qx 'Unsorted' "$Q/sort.png.txt"
+
 DESC="7zG: rn renames an item"
 cp "$Q/good.zip" "$Q/rn.zip"
 check run rn "$Q/rn.zip" f1.txt new.txt

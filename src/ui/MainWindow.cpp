@@ -4,9 +4,11 @@
 
 #include "C/7zVersion.h"
 #include "Common/Common.h"
+#include "7zip/PropID.h"
 #include "7zip/UI/FileManager/LangUtils.h"
 #include "7zip/UI/FileManager/RegistryUtils.h"
 #include "7zip/UI/FileManager/ProgressDialog2Res.h"
+#include "7zip/UI/FileManager/PropertyNameRes.h"
 #include "7zip/UI/FileManager/resource.h"
 #include "7zip/UI/FileManager/ViewSettings.h"
 #include "7zip/UI/GUI/ExtractRes.h"
@@ -506,6 +508,32 @@ void MainWindow::CreateMenus()
     _viewActions[i]->setCheckable(true);
     _viewActions[i]->setShortcut(QKeySequence(Qt::CTRL | (Qt::Key_1 + i)));
     group->addAction(_viewActions[i]);
+  }
+  view->addSeparator();
+  {
+    // upstream's MyLoadMenu names these as the columns
+    static const struct { UInt32 Id; PROPID PropID; const char *Fallback; } kSorts[] =
+    {
+      { IDS_PROP_NAME, kpidName, "Name" },
+      { IDS_PROP_FILE_TYPE, kpidExtension, "Type" },
+      { IDS_PROP_MTIME, kpidMTime, "Modified" },
+      { IDS_PROP_SIZE, kpidSize, "Size" },
+      { IDM_VIEW_ARANGE_NO_SORT, kpidNoProperty, "Unsorted" }
+    };
+    auto *sorts = new QActionGroup(view);
+    // none is checked when another column sorts
+    sorts->setExclusionPolicy(QActionGroup::ExclusionPolicy::ExclusiveOptional);
+    for (int i = 0; i < 5; i++)
+    {
+      const PROPID propID = kSorts[i].PropID;
+      a = view->addAction(M(kSorts[i].Id, kSorts[i].Fallback), this, [this, propID]() { GetPanel()->SortBy(propID); });
+      a->setCheckable(true);
+      a->setShortcut(QKeySequence(Qt::CTRL | (Qt::Key_F3 + i)));
+      a->setActionGroup(sorts);
+      connect(view, &QMenu::aboutToShow, a, [this, a, propID]() {
+        a->setChecked(GetPanel()->SortPropID() == propID);
+      });
+    }
   }
   view->addSeparator();
   _flatAction = view->addAction(M(IDM_VIEW_FLAT_VIEW, "&Flat View"), this, [this](bool on) { GetPanel()->SetFlatMode(on); });
