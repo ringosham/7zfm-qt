@@ -4,6 +4,8 @@
 
 #include "C/7zVersion.h"
 #include "Common/Common.h"
+#include "Windows/PropVariantConv.h"
+#include "Windows/TimeUtils.h"
 #include "7zip/PropID.h"
 #include "7zip/UI/FileManager/LangUtils.h"
 #include "7zip/UI/FileManager/RegistryUtils.h"
@@ -544,6 +546,45 @@ void MainWindow::CreateMenus()
   _twoPanelsAction = view->addAction(M(IDM_VIEW_TWO_PANELS, "&2 Panels"), this, [this]() { SwitchOnOffOnePanel(); });
   _twoPanelsAction->setCheckable(true);
   _twoPanelsAction->setShortcut(QKeySequence(Qt::Key_F9));
+  {
+    // as upstream: named by today's date, and the choices by the time now
+    QMenu *times = view->addMenu(QString());
+    const auto fill = [this, times]() {
+      static const int kLevels[] = { kTimestampPrintLevel_DAY, kTimestampPrintLevel_MIN, kTimestampPrintLevel_SEC,
+          kTimestampPrintLevel_NTFS, kTimestampPrintLevel_NS };
+      FILETIME ft;
+      unsigned ns100 = 0;
+      timespec now;
+      clock_gettime(CLOCK_REALTIME, &now);
+      FiTime_To_FILETIME_ns100(now, ft, ns100);
+      const auto text = [&ft, ns100](int level) {
+        char s[64];
+        return QString::fromLatin1(ConvertUtcFileTimeToString2(ft, ns100, s, level) ? s : "");
+      };
+      times->setTitle(text(kTimestampPrintLevel_DAY));
+      times->clear();
+      auto *levels = new QActionGroup(times->menuAction());
+      for (const int level : kLevels)
+      {
+        QAction *t = times->addAction(text(level), this, [this, level]() {
+          for (Panel *p : _panels)
+            p->SetTimestampLevel(level);
+        });
+        t->setCheckable(true);
+        t->setActionGroup(levels);
+        t->setChecked(GetPanel()->TimestampLevel() == level);
+      }
+      QAction *utc = times->addAction(QStringLiteral("UTC"), this, [this](bool on) {
+        g_Timestamp_Show_UTC = on;
+        for (Panel *p : _panels)
+          p->SetTimestampLevel(p->TimestampLevel());
+      });
+      utc->setCheckable(true);
+      utc->setChecked(g_Timestamp_Show_UTC);
+    };
+    fill();
+    connect(view, &QMenu::aboutToShow, times, fill);
+  }
   view->addSeparator();
   a = view->addAction(M(IDM_OPEN_ROOT_FOLDER, "Open Root Folder"), this, [this]() { GetPanel()->OpenRootFolder(); });
   a->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_Backslash));

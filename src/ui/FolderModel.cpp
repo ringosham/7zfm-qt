@@ -28,7 +28,7 @@ void FolderAccess_Block() { g_FolderAccessBlocked++; }
 void FolderAccess_Unblock() { g_FolderAccessBlocked--; }
 bool FolderAccess_IsBlocked() { return g_FolderAccessBlocked > 0; }
 
-FolderModel::FolderModel(QObject *parent): QAbstractTableModel(parent) {}
+FolderModel::FolderModel(QObject *parent): QAbstractTableModel(parent), _timestampLevel(kTimestampPrintLevel_MIN) {}
 
 void FolderModel::Clear()
 {
@@ -377,7 +377,7 @@ QVariant FolderModel::DataImpl(const QModelIndex &index, int role) const
       }
       if (role == Qt::ToolTipRole && col.ID != kpidName)
         return QVariant();
-      return ToQ(GetItemText(_folder, _sort.FolderGetItemName, real, col.ID, kTimestampPrintLevel_MIN));
+      return ToQ(GetItemText(_folder, _sort.FolderGetItemName, real, col.ID, _timestampLevel));
     }
     case Qt::DecorationRole:
     {

@@ -83,6 +83,9 @@ public:
   // with the folders below this one that hold it, in the flat view: names
   // alone aren't unique there
   UString ItemRelPath(int row) const;
+  // the time columns' kTimestampPrintLevel_*
+  void SetTimestampLevel(int level) { _timestampLevel = level; UpdateCells(); }
+  int TimestampLevel() const { return _timestampLevel; }
   bool IsFolder(int row) const { return IsParentRow(row) || _sort.IsItem_Folder(_rows[row]); }
   UInt64 ItemSize(int row) const;
   const QVector<CColumn> &Columns() const { return _columns; }
@@ -104,6 +107,7 @@ private:
   bool _isDevicesFolder = false;
   bool _dots = false;
   bool _editable = false;
+  int _timestampLevel;
   mutable QHash<quint64, QVariant> _cache;  // (row, column, role) -> last value
 };
 

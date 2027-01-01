@@ -1919,6 +1919,11 @@ static unsigned GetColumnWidth(PROPID propID)
   return 100;
 }
 
+static bool IsTimeProp(PROPID propID)
+{
+  return propID == kpidMTime || propID == kpidCTime || propID == kpidATime || propID == kpidChangeTime;
+}
+
 void Panel::InitColumns()
 {
   const UString oldType = _typeIDString;
@@ -1965,6 +1970,11 @@ void Panel::InitColumns()
         order.append(c);
     }
 
+  const int timeWidth = TimeColumnWidth();
+  for (int c = 0; c < cols.size(); c++)
+    if (IsTimeProp(cols[c].ID))
+      width[c] = qMax(width[c], timeWidth);
+
   for (int vis = 0; vis < order.size(); vis++)
   {
     const int logical = order[vis];
@@ -1999,6 +2009,34 @@ void Panel::SortBy(PROPID propID)
 }
 
 PROPID Panel::SortPropID() const { return _model->SortPropID(); }
+
+// ---------- timestamps (upstream CApp::SetTimestampLevel) ----------
+
+int Panel::TimestampLevel() const { return _model->TimestampLevel(); }
+
+// what more than the minutes, which fit the default width, take; else 0
+int Panel::TimeColumnWidth() const
+{
+  if (_model->TimestampLevel() <= kTimestampPrintLevel_MIN)
+    return 0;
+  FILETIME ft;
+  NTime::GetCurUtcFileTime(ft);
+  char s[64];
+  if (!ConvertUtcFileTimeToString2(ft, 0, s, _model->TimestampLevel()))
+    return 0;
+  return _details->fontMetrics().horizontalAdvance(QString::fromLatin1(s)) + 20;
+}
+
+void Panel::SetTimestampLevel(int level)
+{
+  _model->SetTimestampLevel(level);
+  const int width = TimeColumnWidth();
+  QHeaderView *h = _details->header();
+  const QVector<FolderModel::CColumn> &cols = _model->Columns();
+  for (int c = 0; c < cols.size(); c++)
+    if (IsTimeProp(cols[c].ID) && !h->isSectionHidden(c) && h->sectionSize(c) < width)
+      h->resizeSection(c, width);
+}
 
 void Panel::SaveListViewInfo()
 {

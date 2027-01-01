@@ -955,6 +955,19 @@ check sel "$Q/long/" --action hash:SHA256 --keys "Escape,Y,@wait" --screenshot "
 check test ! -e "$Q/ask-yes.png.txt" -a -s "$Q/ask-yes.png.main.txt"
 rm -rf "$Q/long"
 
+DESC="GUI: the View menu has the times from the day to the nanosecond, and UTC"
+F="$Q/time"; mkdir -p "$F"; echo 1 > "$F/t"; touch -d '2024-03-05 06:07:08.123456789 UTC' "$F/t"
+stamps() { k=$1; check env TZ=UTC-9 timeout 60 "$APP" "$F/" --keys "${k:+$k,}@list:$L" --screenshot "$Q/time.png"
+  T1=$(awk -F '\t' 'NR == 1 { for (i = 1; i <= NF; i++) if ($i == "Modified") m = i } $1 == "t" { print $m }' "$L"); }
+M="Alt+V,Up,Up,Up,Up,Up,Up,Right"
+stamps ""; check test "$T1" = "2024-03-05 15:07"
+stamps "$M,Return"; check test "$T1" = "2024-03-05"
+stamps "$M,Down,Down,Return"; check test "$T1" = "2024-03-05 15:07:08"
+stamps "$M,Down,Down,Down,Return"; check test "$T1" = "2024-03-05 15:07:08.1234567"
+stamps "$M,Down,Down,Down,Down,Return"; check test "$T1" = "2024-03-05 15:07:08.123456789"
+stamps "$M,Up,Return"; check test "$T1" = "2024-03-05 06:07Z"
+stamps "$M,Down,Down,Return,$M,Up,Return,Ctrl+R"; check test "$T1" = "2024-03-05 06:07:08Z"
+
 DESC="7zG: rn renames an item"
 cp "$Q/good.zip" "$Q/rn.zip"
 check run rn "$Q/rn.zip" f1.txt new.txt
