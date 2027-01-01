@@ -34,6 +34,7 @@ bool OptionsDialog(bool &langWasChanged);
 #include <QRegularExpression>
 #include <QMessageBox>
 #include <QSettings>
+#include <QShortcut>
 #include <QSplitter>
 #include <QDir>
 #include <QStatusBar>
@@ -139,6 +140,10 @@ MainWindow::MainWindow()
     connect(panel, &Panel::ItemMenuRequested, this, [this, i](const QPoint &pos) { ShowItemMenu(i, pos); });
     connect(panel, &Panel::CopyRequested, this, [this, i]() { CopyFrom(i, false, false); });
   }
+  // upstream CPanelCallbackImp::SetFocusToPath
+  for (unsigned i = 0; i < 2; i++)
+    connect(new QShortcut(QKeySequence(Qt::ALT | (i == 0 ? Qt::Key_F1 : Qt::Key_F2)), this), &QShortcut::activated,
+        this, [this, i]() { _panels[_numPanels == 1 ? _lastFocused : i]->ShowAddressList(); });
   // upstream PanelWasFocused
   connect(qApp, &QApplication::focusChanged, this, [this](QWidget *, QWidget *now) {
     for (unsigned i = 0; i < 2; i++)
@@ -481,14 +486,14 @@ void MainWindow::CreateMenus()
   a->setShortcut(QKeySequence(Qt::Key_F7));
   a = file->addAction(M(IDM_CREATE_FILE, "Create File"), this, [this]() { GetPanel()->CreateFile(); });
   setId(IDM_CREATE_FILE);
-  a->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_N));
+  a->setShortcuts({ QKeySequence(Qt::CTRL | Qt::Key_N), QKeySequence(Qt::SHIFT | Qt::Key_F4) });
   file->addSeparator();
   a = file->addAction(M(IDM_PROPERTIES, "P&roperties"), this, [this]() { GetPanel()->Properties(); });
   setId(IDM_PROPERTIES);
   a->setShortcut(QKeySequence(Qt::ALT | Qt::Key_Return));
   file->addSeparator();
   a = _exitAction = file->addAction(M(kLang_Exit, "E&xit"), this, &QWidget::close);
-  a->setShortcut(QKeySequence(Qt::ALT | Qt::Key_F4));
+  a->setShortcuts({ QKeySequence(Qt::ALT | Qt::Key_F4), QKeySequence(Qt::CTRL | Qt::Key_W) });
 
   // ---- Edit ----
   QMenu *edit = menuBar()->addMenu(M(IDM_EDIT, "&Edit"));

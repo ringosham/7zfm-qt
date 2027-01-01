@@ -236,6 +236,7 @@ public:
   void SetTimestampLevel(int level);  // View > the date: kTimestampPrintLevel_*
   int TimestampLevel() const;
   void FocusAddressBar();
+  void ShowAddressList();      // Alt+F1, Alt+F2: with the history open
   void FocusList();
 
   UString CurrentFolderPrefix() const { return _currentFolderPrefix; }

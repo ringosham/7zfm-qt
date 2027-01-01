@@ -823,6 +823,30 @@ check off "&Delete"; check off "Rena&me"; check off "&Move To[.]*"; check off "C
 DESC="GUI: a command greyed out in the menu keeps its shortcut"
 check menu 14 "$F/" --keys "@rclick:,Escape,@click:f3.txt,Delete"
 check test ! -e "$F/f3.txt"
+DESC="GUI: Shift+F4 creates a file, as Ctrl+N does"
+mkdir -p "$Q/menu-none"
+for i in Shift+F4 Ctrl+N; do
+  check menu newfile "$Q/menu-none/" --keys "$i"
+  check grep -qx "File Name:" "$X"
+done
+DESC="GUI: Ctrl+W closes the window"
+rm -f "$Q/closed.txt"
+check menu close "$Q/menu-none/" --keys "Ctrl+W,@wait,@sh:echo > '$Q/closed.txt'"
+check test ! -e "$Q/closed.txt"
+DESC="GUI: Alt+F1 and Alt+F2 open the folder list of the left and the right panel"
+mkdir -p "$Q/pick1/in" "$Q/pick1/other" "$Q/pick2" "$Q/cfg-pick1/7zfm-qt" "$Q/cfg-pick2"; echo 1 > "$Q/pick1/in/one"; echo 2 > "$Q/pick2/two"
+pick() { c=$1; shift; env XDG_CONFIG_HOME="$Q/cfg-$c" timeout 60 "$APP" "$Q/pick1/in/" --keys "$1,@list:$Q/pick.txt" --screenshot "$Q/pick.png" >/dev/null 2>&1; }
+for i in "Tab,Alt+F1 one" "Alt+F2 two"; do
+  printf '[MainWindow]\nNumPanels=2\n\n[Software]\n7-Zip\\FM\\PanelPath1=%s\n' "$Q/pick2/" > "$Q/cfg-pick1/7zfm-qt/7zfm-qt.conf"
+  check pick pick1 "${i% *},Escape"
+  check grep -q "^[*]*${i#* }	" "$Q/pick.txt"
+done
+DESC="GUI: with one panel, both are its own; the list's second entry is the folder before"
+for i in Alt+F1 Alt+F2; do
+  check pick pick2 "@action:up,@wait,$i,Down,Return,@wait"
+  check grep -q "^[*]*one	" "$Q/pick.txt"
+done
+
 DESC="GUI: the menu and mouse clicks in the icon and list views"
 for v in 1 2 3; do
   check menu "v$v" "$Q/in/" --keys "Ctrl+$v,@click:f3.txt,F5"

@@ -487,6 +487,12 @@ void Panel::FocusAddressBar()
   _address->lineEdit()->selectAll();
 }
 
+void Panel::ShowAddressList()
+{
+  FocusAddressBar();
+  _address->showPopup();
+}
+
 void Panel::FocusList() { CurrentView()->setFocus(); }
 
 // ---------- folder state ----------
