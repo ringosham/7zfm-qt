@@ -11,6 +11,8 @@
 
 #include "7zip/UI/FileManager/IFolder.h"
 
+#include "FsComments.h"
+
 #include <sys/types.h>
 #include <time.h>
 
@@ -82,6 +84,8 @@ class CFsFolder Z7_final:
   std::deque<CPrefix> _prefixes;
   bool _flatMode = false;
   timespec _dirMTime;
+  CComments _comments;
+  bool _commentsAreLoaded = false;
 
   // upstream's _findChangeNotification: an inotify instance for this folder,
   // from the first LoadItems() on

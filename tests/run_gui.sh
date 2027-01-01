@@ -938,6 +938,35 @@ check hist "Alt+F12,Ctrl+A,Delete,Delete,Return,Escape,Backspace,Alt+F12"; check
 DESC="Folders History: Ctrl+C copies the selected paths"
 check hist "Alt+F12,Ctrl+A,Ctrl+C,@clipboard:$H/clip"; check test "$(cat "$H/clip")" = "$(printf '%s\n' "$H/two/" "$H/" "$H/one/")"
 
+# File > Comment on ordinary files: descript.ion
+CM="$Q/comments"; mkdir -p "$CM/sub"; for i in a.txt A.txt "b c.txt" sub/s.txt; do echo 1 > "$CM/$i"; done; echo 1 > "$CM/$(printf 'caf\351')"
+ION="$CM/descript.ion"
+comment() { timeout 60 "$APP" "$CM/" --select "$1" --keys "Ctrl+Z,Ctrl+A,${2:+@type:$2,}${3:-Return},@wait,@list:$CM.list" --screenshot "$CM.png" >/dev/null 2>&1; }
+# the list's Comment column for an item
+commented() { awk -F '\t' -v n="$1" 'NR == 1 { for (i = 1; i <= NF; i++) if ($i == "Comment") c = i } { sub(/^[*>]*/, "", $1) } $1 == n { print $c }' "$CM.list"; }
+DESC="Comment: written to descript.ion, and shown"
+check comment "b c.txt" "two words"; check test "$(cat "$ION")" = "$(printf '"b c.txt" two words\r')"; check test "$(commented "b c.txt")" = "two words"
+DESC="Comment: names that differ in case are different files"
+check comment a.txt small; check comment A.txt big; check test "$(commented a.txt)/$(commented A.txt)" = "small/big"
+DESC="Comment: changing one leaves the other lines as they are"
+printf 'z.txt Zulu\004\302\r\n\r\na.txt  one\r\ncaf\351 caf\351\r\n"b c.txt" x y\r\na.txt again' > "$ION"; chmod 640 "$ION"
+check comment a.txt new; printf 'z.txt Zulu\004\302\r\n\r\na.txt new\r\ncaf\351 caf\351\r\n"b c.txt" x y\r\n' > "$CM.want"
+check cmp "$ION" "$CM.want"; check test "$(stat -c %a "$ION")" = 640; check test "$(ls -A "$CM" | wc -l)" = 6
+DESC="Comment: Escape and the same comment again change nothing"
+touch -d 2020-01-01 "$ION"; check comment a.txt other Escape; check comment a.txt new; check test "$(date -r "$ION" +%Y)" = 2020
+DESC="Comment: an empty one removes it, and the file with the last one"
+printf 'a.txt one\n"b c.txt" two\n' > "$ION"; check comment a.txt "" Delete,Return; check test "$(cat "$ION")" = '"b c.txt" two'
+check comment "b c.txt" "" Delete,Return; check test ! -e "$ION"
+DESC="Comment: a file that isn't ASCII gets UTF-8's mark, as upstream's"
+check comment a.txt "né"; check test "$(od -An -tx1 "$ION" | tr -d ' \n')" = "efbbbf0d0a612e747874206ec3a90d0a"; check comment A.txt b; check test "$(commented a.txt)/$(commented A.txt)" = "né/b"
+DESC="Comment: a descript.ion that can't be read isn't overwritten"
+printf '\377\376a\0.\0' > "$ION"; cp "$ION" "$CM.want"; check comment a.txt x; check cmp "$ION" "$CM.want"; check grep -q "not supported" "$CM.png.txt"
+DESC="Comment: a link to another place's descript.ion stays one; a read-only one stays as it is"
+echo "a.txt one" > "$CM.real"; ln -sf "$CM.real" "$ION"; check comment a.txt two; check test -L "$ION"; check test "$(cat "$CM.real")" = "a.txt two"
+rm -f "$CM.png.txt"; chmod 444 "$CM.real"; check comment a.txt three; check test "$(cat "$CM.real")" = "a.txt two"; check test -s "$CM.png.txt"; rm "$ION"
+DESC="Comment: a name with a quotation mark has none"
+echo 1 > "$CM/q\"q"; rm -f "$CM.png.txt"; check comment 'q"q' x; check test ! -e "$ION"; check grep -q "not supported" "$CM.png.txt"; rm "$CM/q\"q"
+
 # Tools > Delete Temporary Files. (Not 7zO.*, which a start cleans up)
 TMPF="$Q/cache-temp/7zfm-qt/7zfm-qt"; A1=7zO11111111 A2=7zE22222222 A3=7zO33333333 LN=7zO44444444
 temps() {
@@ -980,7 +1009,7 @@ off() { grep -qE "^$1(	.*)? \\(disabled\\)\$" "$X"; }
 folder menu1; mkdir -p "$F/sub"; cp "$Q/good.zip" "$F/"
 DESC="GUI: a right click on a file shows its menu"
 check menu 1 "$F/" --keys "@rclick:f2.txt"
-check on "7-Zip"; check on "&Open"; check on "Rena&me"; check on "&Delete"; check on "CRC"; check on "&Split file[.]*"; check on "P&roperties"; check off "Comme&nt[.]*"
+check on "7-Zip"; check on "&Open"; check on "Rena&me"; check on "&Delete"; check on "CRC"; check on "&Split file[.]*"; check on "P&roperties"; check on "Comme&nt[.]*"
 check sh -c "! grep -q 'E&xit' '$X'"
 check grep -q "^&View	F3$" "$X"
 DESC="GUI: the 7-Zip menu of a text file only adds it to archives"
@@ -1087,7 +1116,7 @@ for i in "&Delete" "Rena&me" "&Move To[.]*" "Create Folder" "Comme&nt[.]*"; do c
 DESC="GUI: in a folder with nothing selected, it has what works on the focused item"
 mkdir -p "$Q/menu-file" "$Q/menu-none"; cp "$Q/in/f1.txt" "$Q/menu-file/"
 check menu file3 "$Q/menu-file/" --keys "Alt+F"
-check on "&Open"; check on "&Edit"; check on "Rena&me"; check on "&Split file[.]*"; check off "&Delete"; check off "Comme&nt[.]*"
+check on "&Open"; check on "&Edit"; check on "Rena&me"; check on "&Split file[.]*"; check off "&Delete"; check on "Comme&nt[.]*"
 DESC="GUI: in an empty folder, only what needs no item"
 check menu file4 "$Q/menu-none/" --keys "Alt+F"
 check off "&Open"; check off "&View"; check off "Rena&me"; check off "&Delete"; check on "Create Folder"; check on "P&roperties"

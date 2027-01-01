@@ -40,6 +40,7 @@ static const PROPID kProps[] =
   kpidLinks,
   kpidSymLink,
   kpidINode,
+  kpidComment,
   kpidNumSubDirs,
   kpidNumSubFiles,
   kpidPrefix  // the last one: only in the flat view
@@ -286,6 +287,7 @@ HRESULT CFsFolder::LoadItemsWithProgress(const CLoadProgress &progress)
     return res;
   _isBigTree = _isTree
       && (load.Prefixes.size() > kNumWatchedFoldersMax || load.Items.size() > kNumWatchedItemsMax);
+  _commentsAreLoaded = false;
   _items.clear();
   _prefixes.clear();
   if (res != S_OK)
@@ -357,6 +359,19 @@ Z7_COM7F_IMF(CFsFolder::GetProperty(UInt32 index, PROPID propID, PROPVARIANT *va
     case kpidINode: prop = item.INode; break;
     case kpidNumSubDirs: if (item.FolderStat_Defined) prop = item.NumFolders; break;
     case kpidNumSubFiles: if (item.FolderStat_Defined) prop = item.NumFiles; break;
+    case kpidComment:
+    {
+      // as upstream, only those of this folder's own items
+      if (item.Parent >= 0)
+        break;
+      if (!_commentsAreLoaded)
+        _comments.Load(_path);
+      _commentsAreLoaded = true;
+      UString comment;
+      if (_comments.Get(item.Name, comment))
+        prop = comment;
+      break;
+    }
     case kpidPrefix: if (item.Parent >= 0) prop = _prefixes[(unsigned)item.Parent].UName; break;
     case kpidSymLink:
       if (item.IsLink)

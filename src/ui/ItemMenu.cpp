@@ -144,8 +144,7 @@ static bool IsCommandEnabled(UInt32 id, const Panel::CItemMenuState &st)
     case IDM_CREATE_FILE:
       return !st.ReadOnly && !st.IsHash;
     case IDM_COMMENT:
-      // (only archives have comments here)
-      return st.NumItems != 0 && !st.ReadOnly && !st.IsHash && !st.IsFs;
+      return st.NumItems != 0 && !st.ReadOnly && !st.IsHash;
     case IDM_RENAME:
       return st.NumItems != 0 && !st.ReadOnly;
     case IDM_DELETE:

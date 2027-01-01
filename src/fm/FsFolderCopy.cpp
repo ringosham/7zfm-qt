@@ -11,6 +11,8 @@
 #include "Windows/FileName.h"
 #include "Windows/TimeUtils.h"
 
+#include "7zip/PropID.h"
+
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -419,10 +421,20 @@ Z7_COM7F_IMF(CFsFolder::CopyFrom(Int32 /* moveMode */, const wchar_t * /* fromFo
   return E_NOTIMPL;
 }
 
-Z7_COM7F_IMF(CFsFolder::SetProperty(UInt32 /* index */, PROPID /* propID */,
-    const PROPVARIANT * /* value */, IProgress * /* progress */))
+Z7_COM7F_IMF(CFsFolder::SetProperty(UInt32 index, PROPID propID,
+    const PROPVARIANT *value, IProgress * /* progress */))
 {
-  return E_NOTIMPL;
+  COM_TRY_BEGIN
+  if (index >= _items.size())
+    return E_INVALIDARG;
+  const CItem &item = _items[index];
+  if (propID != kpidComment || item.Parent >= 0)
+    return E_NOTIMPL;
+  if (value->vt != VT_EMPTY && value->vt != VT_BSTR)
+    return E_INVALIDARG;
+  _commentsAreLoaded = false;
+  return CComments::Set(_path, item.Name, value->vt == VT_BSTR ? UString(value->bstrVal) : UString());
+  COM_TRY_END
 }
 
 Z7_COM7F_IMF(CFsFolder::CopyFromFile(UInt32 /* index */, const wchar_t * /* fullFilePath */, IProgress * /* progress */))
