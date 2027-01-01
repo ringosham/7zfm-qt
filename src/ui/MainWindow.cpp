@@ -521,6 +521,12 @@ void MainWindow::CreateMenus()
   view->addSeparator();
   a = view->addAction(M(IDM_VIEW_REFRESH, "R&efresh"), this, [this]() { GetPanel()->RefreshListCtrl_SaveFocused(); });
   a->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_R));
+  a = view->addAction(M(IDM_VIEW_AUTO_REFRESH, "Auto Refresh"), this, [this](bool on) {
+    for (Panel *p : _panels)
+      p->SetAutoRefresh(on);
+  });
+  a->setCheckable(true);
+  a->setChecked(GetPanel()->AutoRefresh());
   a = view->addAction(UiString(IDS_Z7QT_GO_TO_PATH), this, [this]() { GetPanel()->FocusAddressBar(); });
   a->setShortcuts({ QKeySequence(Qt::CTRL | Qt::Key_L), QKeySequence(Qt::ALT | Qt::Key_D) });
 

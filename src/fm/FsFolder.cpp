@@ -15,6 +15,7 @@
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <sys/inotify.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -98,13 +99,71 @@ HRESULT CFsFolder::Init(const FString &path)
   return S_OK;
 }
 
+CFsFolder::~CFsFolder()
+{
+  if (_notifyFd >= 0)
+    close(_notifyFd);
+}
+
+// Linux reports no changes made on a server by others (NFS, SMB); there, or
+// with no inotify instances left, only the folder's own time tells.
+void CFsFolder::StartNotify()
+{
+  if (_notifyFd < 0)
+    _notifyFd = inotify_init1(IN_NONBLOCK | IN_CLOEXEC);
+  if (_notifyFd < 0)
+    return;
+  // the same watch again if (_path) is still the same folder
+  const int watch = inotify_add_watch(_notifyFd, _path,
+      IN_CREATE | IN_DELETE | IN_MOVE | IN_ATTRIB | IN_MODIFY | IN_CLOSE_WRITE
+      | IN_DELETE_SELF | IN_MOVE_SELF | IN_ONLYDIR);
+  if (_notifyWatch >= 0 && _notifyWatch != watch)
+    inotify_rm_watch(_notifyFd, _notifyWatch);
+  _notifyWatch = watch;
+}
+
+// takes what has been reported so far
+bool CFsFolder::ReadNotify()
+{
+  bool changed = false;
+  if (_notifyFd < 0)
+    return changed;
+  alignas(struct inotify_event) char buf[16 << 10];
+  for (;;)
+  {
+    const ssize_t size = read(_notifyFd, buf, sizeof(buf));
+    if (size <= 0)
+      return changed;
+    for (const char *p = buf; p < buf + size;)
+    {
+      const struct inotify_event *e = (const struct inotify_event *)(const void *)p;
+      if (e->wd == _notifyWatch || (e->mask & IN_Q_OVERFLOW))
+      {
+        changed = true;
+        if (e->mask & IN_IGNORED)
+          _notifyWatch = -1;
+      }
+      p += sizeof(struct inotify_event) + e->len;
+    }
+  }
+}
+
 Z7_COM7F_IMF(CFsFolder::LoadItems())
 {
   _items.Clear();
+  StartNotify();
+  ReadNotify();
   GetDirMTime(_path, _dirMTime);
   DIR *dir = opendir(_path);
+  _isGone = false;
   if (!dir)
-    return ErrnoToHRESULT(errno);
+  {
+    const HRESULT res = ErrnoToHRESULT(errno);
+    // one that only can't be read hasn't changed until its time does
+    timespec t;
+    _isGone = !GetDirMTime(_path, t);
+    return res;
+  }
   const int fd = dirfd(dir);
   for (;;)
   {
@@ -301,9 +360,17 @@ Z7_COM7F_IMF(CFsFolder::Clone(IFolderFolder **resultFolder))
 
 Z7_COM7F_IMF(CFsFolder::WasChanged(Int32 *wasChanged))
 {
+  bool changed = ReadNotify();
   timespec t;
-  *wasChanged = (GetDirMTime(_path, t)
-      && (t.tv_sec != _dirMTime.tv_sec || t.tv_nsec != _dirMTime.tv_nsec)) ? 1 : 0;
+  if (!GetDirMTime(_path, t))
+  {
+    if (!_isGone)
+      changed = true;
+    _isGone = true;
+  }
+  else if (_isGone || t.tv_sec != _dirMTime.tv_sec || t.tv_nsec != _dirMTime.tv_nsec)
+    changed = true;
+  *wasChanged = changed ? 1 : 0;
   return S_OK;
 }
 

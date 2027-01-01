@@ -33,6 +33,7 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QHeaderView>
 #include <QLabel>
 #include <QMenu>
 #include <QMimeData>
@@ -42,6 +43,8 @@
 #include <QPlainTextEdit>
 #include <QProcess>
 #include <QTimer>
+#include <QScrollBar>
+#include <QTreeView>
 #include <QTreeWidget>
 #include <QtTest/QTest>
 
@@ -255,6 +258,48 @@ int main(int argc, char *argv[])
           QFile f(keys[i].mid(9));
           if (f.open(QIODevice::WriteOnly))
             f.write(QByteArray::number(DragFolder::SpilledBytes()) + '\n');
+          QTimer::singleShot(0, qApp, [step, i]() { (*step)(i + 1); });
+          return;
+        }
+        if (keys[i].startsWith(QLatin1String("@list:")))
+        {
+          // the list as shown: a line for the visible columns' names and one
+          // for each item, selected ones with a '*'; the cells have a tab
+          // after them
+          QFile f(keys[i].mid(6));
+          QTreeView *v = w ? w->GetPanel()->findChild<QTreeView *>() : nullptr;
+          if (v && f.open(QIODevice::WriteOnly))
+            for (int row = -1; row < v->model()->rowCount(); row++)
+            {
+              QString line = QLatin1String(row >= 0 && v->selectionModel()->isSelected(v->model()->index(row, 0)) ? "*" : "");
+              for (int vis = 0; vis < v->header()->count(); vis++)
+              {
+                const int c = v->header()->logicalIndex(vis);
+                if (!v->header()->isSectionHidden(c))
+                  line += (row < 0 ? v->model()->headerData(c, Qt::Horizontal) : v->model()->index(row, c).data()).toString()
+                      + QLatin1Char('\t');
+              }
+              f.write(line.toUtf8() + '\n');
+            }
+          QTimer::singleShot(0, qApp, [step, i]() { (*step)(i + 1); });
+          return;
+        }
+        if (keys[i].startsWith(QLatin1String("@scroll")))
+        {
+          // @scrollend: to the end of the list; @scrolled:FILE how far it is
+          QTreeView *v = w ? w->GetPanel()->findChild<QTreeView *>() : nullptr;
+          QFile f(keys[i].section(QLatin1Char(':'), 1));
+          if (v && keys[i] == QLatin1String("@scrollend"))
+            v->verticalScrollBar()->setValue(v->verticalScrollBar()->maximum());
+          else if (v && f.open(QIODevice::WriteOnly))
+            f.write(QByteArray::number(v->verticalScrollBar()->value()) + '\n');
+          QTimer::singleShot(0, qApp, [step, i]() { (*step)(i + 1); });
+          return;
+        }
+        if (keys[i].startsWith(QLatin1String("@sh:")))
+        {
+          // what another program does meanwhile
+          QProcess::execute(QStringLiteral("/bin/sh"), { QStringLiteral("-c"), keys[i].mid(4) });
           QTimer::singleShot(0, qApp, [step, i]() { (*step)(i + 1); });
           return;
         }

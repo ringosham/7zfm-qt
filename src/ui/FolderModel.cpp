@@ -15,6 +15,9 @@
 #include "QtConv.h"
 
 #include <algorithm>
+#include <string>
+#include <unordered_map>
+#include <vector>
 
 #include <sys/stat.h>
 
@@ -130,6 +133,31 @@ void FolderModel::Reload()
   _cache.clear();
   FillRows();
   endResetModel();
+}
+
+HRESULT FolderModel::Refresh()
+{
+  emit layoutAboutToBeChanged();
+  _cache.clear();
+  const QModelIndexList old = persistentIndexList();
+  std::vector<std::wstring> paths;
+  for (const QModelIndex &i : old)
+    paths.push_back(ItemRelPath(i.row()).Ptr());
+  const HRESULT res = _folder->LoadItems();
+  FillRows();
+  std::unordered_map<std::wstring, int> rows;
+  if (!old.isEmpty())
+    for (int row = 0; row < _rows.size(); row++)
+      rows.emplace(ItemRelPath(row).Ptr(), row);
+  QModelIndexList now;
+  for (int k = 0; k < old.size(); k++)
+  {
+    const auto row = rows.find(paths[(size_t)k]);
+    now.append(row == rows.end() ? QModelIndex() : index(row->second, old[k].column()));
+  }
+  changePersistentIndexList(old, now);
+  emit layoutChanged();
+  return res;
 }
 
 void FolderModel::FillRows()

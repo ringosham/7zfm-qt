@@ -51,6 +51,7 @@
 #include <QContextMenuEvent>
 #include <QFileInfo>
 #include <QGuiApplication>
+#include <QScrollBar>
 #include <QDateTime>
 #include <QDrag>
 #include <QDragEnterEvent>
@@ -303,6 +304,10 @@ Panel::Panel(QWidget *parent): QWidget(parent)
   lay->addLayout(top);
   lay->addWidget(_notice);
   lay->addWidget(_stack);
+
+  auto *timer = new QTimer(this);
+  connect(timer, &QTimer::timeout, this, &Panel::OnTimer);
+  timer->start(1000);  // upstream kTimerElapse
 }
 
 // the panel's own texts, in the current language
@@ -1751,11 +1756,25 @@ void Panel::RefreshListCtrl(const CSelectedState &state)
   if (!_folder)
     return;
   SaveListViewInfo();
-  const HRESULT res = _folder->LoadItems();
+  QScrollBar *const bars[] = { CurrentView()->verticalScrollBar(), CurrentView()->horizontalScrollBar() };
+  const int scrolled[] = { bars[0]->value(), bars[1]->value() };
+  const bool wasEmpty = _model->rowCount() <= _model->NumParentRows();
+  const HRESULT res = state.CalledFromTimer ? _model->Refresh() : _folder->LoadItems();
   if (res != S_OK)
-    MessageBox_Error_HRESULT(res);
+  {
+    if (state.CalledFromTimer && !NFind::DoesDirExist_FollowLink(us2fs(_currentFolderPrefix)))
+    {
+      // the folder was deleted: go to the nearest one above it
+      BindToPathAndRefresh(UString(_currentFolderPrefix));
+      return;
+    }
+    // not again from the timer for a folder that still can't be read
+    if (!state.CalledFromTimer || !wasEmpty)
+      MessageBox_Error_HRESULT(res);
+  }
   // as upstream: no ".." in the root folder (the drives)
-  _model->SetFolder(_folder, _showDots && !IsRootFolder());
+  if (!state.CalledFromTimer)
+    _model->SetFolder(_folder, _showDots && !IsRootFolder());
   InitColumns();
   const int nCols = _model->columnCount();
 
@@ -1795,12 +1814,50 @@ void Panel::RefreshListCtrl(const CSelectedState &state)
     _selection->setCurrentIndex(_model->index(focusRow, 0), QItemSelectionModel::NoUpdate);
     if (sel.isEmpty() && state.SelectFocused && focusedFound)
       sel.select(_model->index(focusRow, 0), _model->index(focusRow, nCols - 1));
-    CurrentView()->scrollTo(_model->index(focusRow, 0));
+    if (!state.CalledFromTimer)
+      CurrentView()->scrollTo(_model->index(focusRow, 0));
   }
   _selection->select(sel, QItemSelectionModel::ClearAndSelect);
 
-  LoadFullPathAndShow();
+  if (state.CalledFromTimer)
+  {
+    // the list stays where the user has scrolled it to, and the address bar
+    // may have a path that is being typed
+    CurrentView()->doItemsLayout();
+    for (unsigned i = 0; i < 2; i++)
+      bars[i]->setValue(scrolled[i]);
+  }
+  else
+    LoadFullPathAndShow();
   emit StatusChanged();
+}
+
+// Not while anything else goes on: a dialog, a menu or an operation may hold
+// the indices of the items, and a mouse button may be selecting or dragging.
+void Panel::OnTimer()
+{
+  if (!_autoRefresh || !_folder || !isVisible() || _inDrag
+      || FolderAccess_IsBlocked()
+      || QApplication::activeModalWidget() || QApplication::activePopupWidget()
+      || QGuiApplication::mouseButtons() != Qt::NoButton)
+    return;
+  // a name that is being edited in place
+  if (CurrentView()->viewport()->findChild<QLineEdit *>())
+    return;
+  // a big folder that changes all the time doesn't take all the time
+  if (_refreshPause != 0 && _sinceRefresh.elapsed() < _refreshPause)
+    return;
+  CMyComPtr<IFolderWasChanged> folderWasChanged;
+  _folder.QueryInterface(IID_IFolderWasChanged, &folderWasChanged);
+  Int32 wasChanged = 0;
+  if (!folderWasChanged || folderWasChanged->WasChanged(&wasChanged) != S_OK || wasChanged == 0)
+    return;
+  CSelectedState state;
+  SaveSelectedState(state);
+  state.CalledFromTimer = true;
+  _sinceRefresh.start();
+  RefreshListCtrl(state);
+  _refreshPause = _sinceRefresh.restart() * 10;
 }
 
 // ---------- columns (PanelItems.cpp InitColumns / SaveListViewInfo) ----------

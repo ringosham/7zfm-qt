@@ -15,6 +15,7 @@
 
 #include "FolderOps.h"
 
+#include <QElapsedTimer>
 #include <QPointer>
 #include <QStringList>
 #include <QUrl>
@@ -122,6 +123,7 @@ struct CSelectedState
   int FocusedItem = -1;
   bool FocusedName_Defined = false;
   bool SelectFocused = true;
+  bool CalledFromTimer = false;
   UString FocusedName;
   UStringVector SelectedNames;
 };
@@ -143,6 +145,10 @@ public:
   void RefreshListCtrl();
   void RefreshListCtrl(const CSelectedState &state);
   void RefreshListCtrl_SaveFocused();
+  // View > Auto Refresh: a folder of the file system is listed again when
+  // something in it changes (upstream CPanel::OnTimer)
+  bool AutoRefresh() const { return _autoRefresh; }
+  void SetAutoRefresh(bool on) { _autoRefresh = on; }
 
   // ---- opening items (PanelItemOpen.cpp, PanelItems.cpp) ----
   void OpenSelectedItems(bool tryInternal);
@@ -342,6 +348,10 @@ private:
   bool _singleClick = false;
   bool _showDots = false;   // "Show .. item"
   bool _flatMode = false;
+  bool _autoRefresh = true;
+  QElapsedTimer _sinceRefresh;
+  qint64 _refreshPause = 0;   // after the last automatic refresh, in ms
+  void OnTimer();
   QVector<std::shared_ptr<QTemporaryDir>> _externalTemps; // files opened in other apps
 
   // Drag out of an archive. Like 7zFM, nothing is extracted when the drag

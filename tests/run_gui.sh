@@ -789,6 +789,71 @@ DESC="GUI: two panels: the menu is the clicked panel's"
 check env XDG_CONFIG_HOME="$Q/cfg-two" timeout 60 "$APP" "$Q/in/" --keys "@rclick:f1.txt,C" --screenshot "$Q/menu-two.png"
 check grep -qF '  f1.txt' "$Q/menu-two.png.txt"
 
+# automatic refresh of a file-system folder (Panel::OnTimer, CFsFolder::WasChanged)
+L="$Q/list.txt"; TAB=$(printf '\t')
+listed() { sed '1d; s/^[*]//' "$L" | cut -f1 | xargs; }
+DESC="GUI: files added, deleted and renamed by others show up by themselves"
+folder auto
+check sel "$F/" --keys "@sleep:1200,@sh:cd '$F' && rm f1.txt && mv f2.txt g2.txt && echo new > h.txt,@sleep:2500,@list:$L" --screenshot "$Q/auto.png"
+check test "$(listed)" = "f3.txt f4.txt f5.txt g2.txt h.txt"
+DESC="GUI: so does a file that only grows, and the selection stays"
+check sel "$F/" --select f4.txt --keys "@sleep:1200,@sh:echo 0123456789 >> '$F/f3.txt',@sleep:2500,@list:$L" --screenshot "$Q/auto2.png"
+check grep -q "^f3.txt${TAB}18${TAB}" "$L"
+check grep -q "^[*]f4.txt${TAB}7${TAB}" "$L"
+check test "$(grep -c '^[*]' "$L")" = 1
+DESC="GUI: Auto Refresh in the View menu turns it off and on"
+check sel "$F/" --keys "@sleep:1200,Alt+V,Up,Up,Return,@sh:echo 1 > '$F/i.txt',@sleep:2500,@list:$L" --screenshot "$Q/auto3.png"
+check sh -c "! grep -q '^i.txt' '$L'"
+check sel "$F/" --keys "Alt+V,Up,Up,Return,@sh:echo 1 > '$F/j.txt',@sleep:1500,Alt+V,Up,Up,Return,@sleep:2500,@list:$L" --screenshot "$Q/auto4.png"
+check grep -q '^j.txt' "$L"
+DESC="GUI: a refresh waits for a dialog, a menu, and a name being edited"
+folder auto5
+check sel "$F/" --select f2.txt --keys "@sleep:1200,Shift+Delete,@sh:rm '$F/f1.txt',@sleep:2500,Return,@sleep:2500,@list:$L" --screenshot "$Q/auto5.png"
+check test "$(files "$F")" = "f3.txt f4.txt f5.txt"; check test "$(listed)" = "f3.txt f4.txt f5.txt"
+check sel "$F/" --keys "@rclick:f4.txt,@sh:rm '$F/f3.txt',@sleep:2500,D,@sleep:2500,@list:$L" --screenshot "$Q/auto6.png"
+check test "$(files "$F")" = f5.txt; check test "$(listed)" = f5.txt
+check sel "$F/" --select f5.txt --keys "F2,@sleep:500,Ctrl+A,@type:re,@sh:echo 1 > '$F/a.txt',@sleep:2500,@type:named,Return,@sleep:2500,@list:$L" --screenshot "$Q/auto7.png"
+check test "$(files "$F")" = "a.txt renamed"; check test "$(listed)" = "a.txt renamed"
+DESC="GUI: a refresh leaves a path being typed alone"
+mkdir -p "$Q/auto8/typed" && echo 1 > "$Q/auto8/typed/in.txt"
+check sel "$Q/auto8/" --keys "Ctrl+L,@type:$Q/auto8/ty,@sh:echo 1 > '$Q/auto8/new.txt',@sleep:2500,@type:ped,Return,@wait,@list:$L" --screenshot "$Q/auto8.png"
+check test "$(listed)" = in.txt
+DESC="GUI: a refresh leaves the list scrolled where it is"
+mkdir -p "$Q/auto10" && (cd "$Q/auto10" && seq -f 'f%03g' 1 200 | xargs touch)
+check sel "$Q/auto10/" --keys "@scrollend,@scrolled:$Q/scroll1.txt,@sh:echo 1 > '$Q/auto10/f002',@sleep:2500,@scrolled:$Q/scroll2.txt,@list:$L" --screenshot "$Q/auto10.png"
+check grep -q "^f002${TAB}2${TAB}" "$L"
+check test "$(cat "$Q/scroll1.txt")" -gt 0 -a "$(cat "$Q/scroll1.txt")" = "$(cat "$Q/scroll2.txt")"
+DESC="GUI: a refresh keeps where a Shift selection was started"
+for v in 1 3 4; do
+  folder "auto11-$v"; back=Shift+Up; [ $v != 1 ] || back=Shift+Left
+  check sel "$F/" --keys "Ctrl+$v,@sleep:1200,@click:f2.txt,Shift+End,$back,@sh:echo more >> '$F/f5.txt'; echo 1 > '$F/a.txt'; echo 1 > '$F/f3b.txt',@sleep:2500,Shift+End,@list:$L" --screenshot "$Q/auto11.png"
+  check test "$(sed -n 's/^[*]//p' "$L" | cut -f1 | xargs)" = "f2.txt f3.txt f3b.txt f4.txt f5.txt"
+  check sel "$F/" --keys "Ctrl+$v,@sleep:1200,@click:f2.txt,Shift+End,$back,@sh:rm '$F/a.txt' '$F/f2.txt',@sleep:2500,@list:$L" --screenshot "$Q/auto11.png"
+  check test "$(sed -n 's/^[*]//p' "$L" | cut -f1 | xargs)" = "f3.txt f3b.txt f4.txt"
+done
+DESC="GUI: a refresh after Ctrl+A keeps the items selected, and not the new one"
+folder auto12
+check sel "$F/" --keys "@sleep:1200,Ctrl+A,@sh:echo 1 > '$F/a.txt',@sleep:2500,@list:$L" --screenshot "$Q/auto12.png"
+check test "$(sed 1d "$L" | cut -f1 | xargs)" = "a.txt *f1.txt *f2.txt *f3.txt *f4.txt *f5.txt"
+if [ "$(id -u)" != 0 ]; then
+  DESC="GUI: a folder that can't be read says so once"
+  mkdir -p "$Q/locked/in"; chmod 0 "$Q/locked/in"
+  check sel "$Q/locked/" --select in --keys "Return" --screenshot "$Q/locked1.png"
+  check grep -q "Permission denied" "$Q/locked1.png.txt"
+  check sel "$Q/locked/" --select in --keys "Return,Escape,@sleep:3500" --screenshot "$Q/locked2.png"
+  check test -s "$Q/locked2.png.main.txt" -a ! -e "$Q/locked2.png.txt"
+  DESC="GUI: and so does one that can't be read any more"
+  chmod 755 "$Q/locked/in"; echo 1 > "$Q/locked/in/f"
+  check sel "$Q/locked/in/" --keys "@sleep:1200,@sh:chmod 0 '$Q/locked/in',@sleep:1500" --screenshot "$Q/locked3.png"
+  check grep -q "Permission denied" "$Q/locked3.png.txt"; chmod 755 "$Q/locked/in"
+  check sel "$Q/locked/in/" --keys "@sleep:1200,@sh:chmod 0 '$Q/locked/in',@sleep:1200,Escape,@sh:chmod 300 '$Q/locked/in'; touch '$Q/locked/in/g',@sleep:9000,@list:$L" --screenshot "$Q/locked4.png"
+  check test -s "$Q/locked4.png.main.txt" -a ! -e "$Q/locked4.png.txt"; check test -z "$(listed)"
+  chmod 755 "$Q/locked/in"
+fi
+DESC="GUI: when the folder is deleted, the one above it opens"
+check sel "$Q/auto8/typed/" --keys "@sleep:1200,@sh:rm -r '$Q/auto8/typed',@sleep:2500,@list:$L" --screenshot "$Q/auto9.png"
+check test "$(listed)" = new.txt; check test ! -e "$Q/auto9.png.txt"
+
 DESC="7zG: rn renames an item"
 cp "$Q/good.zip" "$Q/rn.zip"
 check run rn "$Q/rn.zip" f1.txt new.txt

@@ -53,7 +53,16 @@ class CFsFolder Z7_final:
   FString _path;          // with trailing '/'
   CObjectVector<CItem> _items;
   timespec _dirMTime;
+
+  // upstream's _findChangeNotification: an inotify instance for this folder,
+  // from the first LoadItems() on
+  int _notifyFd = -1;
+  int _notifyWatch = -1;
+  bool _isGone = false;      // the last LoadItems() or WasChanged() didn't find it
+  void StartNotify();
+  bool ReadNotify();
 public:
+  ~CFsFolder();
   // path: absolute directory path; a trailing '/' is added if missing.
   HRESULT Init(const FString &path);
   const FString &GetPath() const { return _path; }

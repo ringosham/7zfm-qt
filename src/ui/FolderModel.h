@@ -43,6 +43,9 @@ public:
   // (upstream's "Show .. item"); it can be focused but not selected.
   void SetFolder(IFolderFolder *folder, bool showDots = false);
   void Reload();   // after folder->LoadItems()
+  // folder->LoadItems() for the same folder. The items still there keep their
+  // indexes, so the views keep the selection and where it was started.
+  HRESULT Refresh();
   void Clear();
 
   int rowCount(const QModelIndex &parent = QModelIndex()) const override;
