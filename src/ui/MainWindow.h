@@ -51,6 +51,8 @@ private:
   void UpdateFlatAction();
   void About();
   void RebuildFavoritesMenu();
+  void OpenFavorite(const QString &path);
+  void SetFavorite(int index);
   void SetFocusedPanel(unsigned index);
   void BindPanelToSavedPath(unsigned index);
 

@@ -130,6 +130,17 @@ MainWindow::MainWindow()
       _panels[i]->OpenSubFolderIn(*_panels[1 - i]);
     });
     connect(panel, &Panel::ItemMenuRequested, this, [this, i](const QPoint &pos) { ShowItemMenu(i, pos); });
+    connect(panel, &Panel::FavoriteRequested, this, [this](int index, bool set) {
+      if (set)
+      {
+        SetFavorite(index);
+        return;
+      }
+      UStringVector f;
+      ReadFastFolders(f);
+      if ((unsigned)index < f.Size())
+        OpenFavorite(ToQ(f[(unsigned)index]));
+    });
     connect(panel, &Panel::CopyRequested, this, [this, i]() { CopyFrom(i, false, false); });
   }
   // upstream CPanelCallbackImp::SetFocusToPath
@@ -683,6 +694,25 @@ void MainWindow::Retranslate()
     p->Retranslate();
 }
 
+void MainWindow::SetFavorite(int index)
+{
+  UStringVector f;
+  ReadFastFolders(f);
+  while (f.Size() <= (unsigned)index)
+    f.Add(UString());
+  f[(unsigned)index] = GetPanel()->CurrentFolderPrefix();
+  SaveFastFolders(f);
+  RebuildFavoritesMenu();
+}
+
+void MainWindow::OpenFavorite(const QString &path)
+{
+  if (path.isEmpty())
+    return;
+  GetPanel()->BindToPathAndRefresh(ToU(path));
+  GetPanel()->FocusList();
+}
+
 void MainWindow::RebuildFavoritesMenu()
 {
   _favoritesMenu->clear();
@@ -693,24 +723,10 @@ void MainWindow::RebuildFavoritesMenu()
   for (int i = 0; i < 10; i++)
   {
     const QString path = (unsigned)i < fast.Size() ? ToQ(fast[(unsigned)i]) : QString();
-    QAction *set = add->addAction(M(IDS_BOOKMARK, "Bookmark") + QStringLiteral(" %1").arg(i), this, [this, i]() {
-      UStringVector f;
-      ReadFastFolders(f);
-      while (f.Size() <= (unsigned)i)
-        f.Add(UString());
-      f[(unsigned)i] = GetPanel()->CurrentFolderPrefix();
-      SaveFastFolders(f);
-      RebuildFavoritesMenu();
-    });
+    QAction *set = add->addAction(M(IDS_BOOKMARK, "Bookmark") + QStringLiteral(" %1").arg(i), this, [this, i]() { SetFavorite(i); });
     set->setShortcut(QKeySequence(Qt::ALT | Qt::SHIFT | (Qt::Key_0 + i)));
     QAction *go = _favoritesMenu->addAction(QStringLiteral("%1  %2").arg(i).arg(path.isEmpty() ? QStringLiteral("-") : path),
-        this, [this, path]() {
-      if (!path.isEmpty())
-      {
-        GetPanel()->BindToPathAndRefresh(ToU(path));
-        GetPanel()->FocusList();
-      }
-    });
+        this, [this, path]() { OpenFavorite(path); });
     go->setShortcut(QKeySequence(Qt::ALT | (Qt::Key_0 + i)));
     go->setEnabled(!path.isEmpty());
   }

@@ -275,6 +275,7 @@ signals:
   void TabPressed();
   void SetSameFolderRequested();          // Alt+Up
   void SetSubFolderRequested();           // Alt+Left / Alt+Right
+  void FavoriteRequested(int index, bool set);  // Right Ctrl[+Shift]+0..9
   void CopyRequested();                   // Extract, inside an archive
   void ItemMenuRequested(const QPoint &globalPos);
 

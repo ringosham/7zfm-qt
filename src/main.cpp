@@ -389,6 +389,30 @@ int main(int argc, char *argv[])
             }
           return;
         }
+        if (keys[i].startsWith(QLatin1String("@rctrl")))
+        {
+          // Right Ctrl and a digit, as the keyboard sends them: @rctrl:N
+          // @rctrl+shift:N
+          QWidget *target = QApplication::focusWidget();
+          if (!target)
+            return;
+          const int digit = keys[i].section(QLatin1Char(':'), 1).toInt();
+          const bool shift = keys[i].startsWith(QLatin1String("@rctrl+shift"));
+          const Qt::KeyboardModifiers mods = shift ? Qt::ControlModifier | Qt::ShiftModifier : Qt::ControlModifier;
+          const auto send = [target](QEvent::Type type, int key, Qt::KeyboardModifiers m, quint32 code, quint32 sym) {
+            QKeyEvent e(type, key, m, code, sym, 0);
+            e.ignore();
+            QApplication::sendEvent(target, &e);
+            return e.isAccepted();
+          };
+          send(QEvent::KeyPress, Qt::Key_Control, Qt::NoModifier, 105, 0xffe4);
+          const int key = shift ? (int)Qt::Key_Exclam : Qt::Key_0 + digit;
+          const quint32 code = digit == 0 ? 19 : 9 + (quint32)digit;
+          if (send(QEvent::ShortcutOverride, key, mods, code, 0))
+            send(QEvent::KeyPress, key, mods, code, 0);
+          send(QEvent::KeyRelease, Qt::Key_Control, mods, 105, 0xffe4);
+          return;
+        }
         if (keys[i].startsWith(QLatin1String("@action:")))
         {
           if (!w)

@@ -2817,11 +2817,43 @@ void Panel::UpdateStatus()
 
 // ---------- keys (PanelKey.cpp) ----------
 
+// 0..9 for a key of the digits' row, else -1
+static int DigitOfKey(const QKeyEvent *ke)
+{
+  if (ke->modifiers() & Qt::KeypadModifier)
+    return -1;
+  // the key itself, whatever it types with Shift or in the user's layout:
+  // these are its X11 key codes, which Wayland's are made to match
+  const quint32 code = ke->nativeScanCode();
+  if (code >= 10 && code <= 19)
+    return (int)(code - 9) % 10;
+  return ke->key() >= Qt::Key_0 && ke->key() <= Qt::Key_9 ? ke->key() - Qt::Key_0 : -1;
+}
+
 bool Panel::eventFilter(QObject *obj, QEvent *ev)
 {
-  if (ev->type() != QEvent::KeyPress || (obj != _details && obj != _list))
+  if ((ev->type() != QEvent::KeyPress && ev->type() != QEvent::KeyRelease && ev->type() != QEvent::ShortcutOverride)
+      || (obj != _details && obj != _list))
     return QWidget::eventFilter(obj, ev);
   auto *ke = static_cast<QKeyEvent *>(ev);
+
+  // Right Ctrl, as upstream, with a digit: a favorite. With the left one
+  // some digits are the View menu's.
+  static bool rightCtrl = false;
+  if (ke->key() == Qt::Key_Control && ev->type() != QEvent::ShortcutOverride)
+    rightCtrl = ev->type() == QEvent::KeyPress && ke->nativeVirtualKey() == 0xffe4;  // XKB_KEY_Control_R
+  const int digit = rightCtrl && (ke->modifiers() & Qt::ControlModifier) ? DigitOfKey(ke) : -1;
+  if (digit >= 0 && ev->type() != QEvent::KeyRelease)
+  {
+    if (ev->type() == QEvent::ShortcutOverride)
+      ke->accept();  // not the menu's, so it comes as a key press
+    else
+      emit FavoriteRequested(digit, (ke->modifiers() & Qt::ShiftModifier) != 0);
+    return true;
+  }
+  if (ev->type() != QEvent::KeyPress)
+    return QWidget::eventFilter(obj, ev);
+
   const Qt::KeyboardModifiers mods = ke->modifiers() & ~Qt::KeypadModifier;
   const bool ctrl = mods & Qt::ControlModifier;
   const bool alt = mods & Qt::AltModifier;

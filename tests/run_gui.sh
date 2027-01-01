@@ -1107,6 +1107,27 @@ DESC="GUI: and it follows the file"
 check status --select b --keys "@sleep:1200,@sh:echo 0123456789 > '$F/b'; touch -d '2022-01-02 03:04:05 UTC' '$F/b',@sleep:2500"
 check grep -qx '2022-01-02 03:04' "$X"; check test "$(grep -cx 11 "$X")" = 2
 
+DESC="GUI: Right Ctrl+Shift+digit sets a favorite, and Right Ctrl+digit opens it"
+mkdir -p "$Q/fav/1" "$Q/fav/2"; echo 1 > "$Q/fav/1/one"; echo 2 > "$Q/fav/2/two"
+fav() { env XDG_CONFIG_HOME="$Q/cfg-fav" timeout 60 "$APP" "$@" --screenshot "$Q/fav.png" >/dev/null 2>&1; }
+check fav "$Q/fav/1/" --keys "@rctrl+shift:1"
+check fav "$Q/fav/2/" --keys "@rctrl+shift:0,@rctrl:1,@list:$L"
+check test "$(listed)" = one
+check fav "$Q/fav/1/" --keys "@rctrl:0,@list:$L"
+check test "$(listed)" = two
+DESC="GUI: the menu's entry opens the folder it shows, when another window has set another one"
+mkdir -p "$Q/cfg-fav2/7zfm-qt"; cp "$Q/cfg-fav/7zfm-qt/7zfm-qt.conf" "$Q/cfg-fav2/7zfm-qt/"
+check fav "$Q/fav/2/" --keys "@rctrl+shift:1"
+cp "$Q/cfg-fav/7zfm-qt/7zfm-qt.conf" "$Q/fav/changed.conf"; cp "$Q/cfg-fav2/7zfm-qt/7zfm-qt.conf" "$Q/cfg-fav/7zfm-qt/"
+check fav "$Q/fav/" --keys "@sh:sleep 1; cp '$Q/fav/changed.conf' '$Q/cfg-fav/7zfm-qt/7zfm-qt.conf',Alt+1,@list:$L"
+check test "$(listed)" = one
+cp "$Q/cfg-fav2/7zfm-qt/7zfm-qt.conf" "$Q/cfg-fav/7zfm-qt/"
+DESC="GUI: one that isn't set does nothing, and the left Ctrl still changes the view"
+check fav "$Q/fav/1/" --keys "@rctrl:2,@list:$L"
+check test "$(listed)" = one
+check fav "$Q/fav/2/" --keys "@rctrl:1,Ctrl+1,Alt+V" --screenshot "$Q/fav.png"
+check grep -qE '^&?Lar&?ge Icons \(checked\)$' "$Q/fav.png.txt"
+
 DESC="GUI: the View menu has the times from the day to the nanosecond, and UTC"
 F="$Q/time"; mkdir -p "$F"; echo 1 > "$F/t"; touch -d '2024-03-05 06:07:08.123456789 UTC' "$F/t"
 stamps() { k=$1; check env TZ=UTC-9 timeout 60 "$APP" "$F/" --keys "${k:+$k,}@list:$L" --screenshot "$Q/time.png"
