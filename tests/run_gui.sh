@@ -598,7 +598,7 @@ check cmp -s "$WORK/enc/content/docs/random.bin" "$FX/content/docs/random.bin"
 fi  # edit
 
 # what the parts about the list have in common
-if part select || part menu || part auto || part list || part flat; then
+if part select || part view || part menu || part auto || part list || part flat; then
 # What a command works on when nothing is selected (upstream's
 # Get_ItemIndices_Operated / _OperSmart). A folder opens with its first item
 # focused only, which is not a selection.
@@ -755,6 +755,91 @@ check test "$(iconof "$RI/up" h)" = user-home
 check test "$(iconof "$RI/on" link)" = image-png
 check test "$(grep -c 'image-png$' "$RI/on")" = 4
 
+# controls that do nothing are greyed out
+DESC="Options: the settings with no effect are disabled, and keep what is saved"
+mkdir -p "$Q/cfg-dead/7zfm-qt"
+printf '[Software]\n7-Zip\\FM\\AlternativeSelection=1\n' > "$Q/cfg-dead/7zfm-qt/7zfm-qt.conf"
+dead() { env XDG_CONFIG_HOME="$Q/cfg-dead" timeout 60 "$APP" "$F/" --action options "$@" >/dev/null 2>&1; }
+check dead --screenshot "$Q/dead.png"
+check grep -qxF 'Show real file &icons' "$Q/dead.png.txt"
+check grep -qxF '&Alternative selection mode' "$Q/dead.png.txt"
+check grep -qxF 'Show system &menu (disabled)' "$Q/dead.png.txt"
+check grep -qxF 'Show ".." item' "$Q/dead.png.txt"
+check dead --keys "Tab,Space,Return,@wait" --screenshot "$Q/dead2.png"
+check grep -q 'ShowDots=1' "$Q/cfg-dead/7zfm-qt/7zfm-qt.conf"
+check grep -q 'AlternativeSelection=1' "$Q/cfg-dead/7zfm-qt/7zfm-qt.conf"
+DESC="7zG: Create SFX is disabled without a 7z.sfx next to the program"
+check run --keys @wait --screenshot "$Q/sfx0.png" a -ad "$Q/sfx0.7z" "$Q/in/f1.txt"
+check grep -qE '^Create SF&X archive \(disabled\)$' "$Q/sfx0.png.txt"
+DESC="7zG: Create SFX works with one, and one in the current folder isn't used"
+mkdir -p "$Q/bin" "$Q/da" && cp "$APP" "$Q/bin/7zfm-qt" && echo "the module" > "$Q/bin/7z.sfx"
+echo "not the module" > "$Q/da/7z.sfx"
+(cd "$Q/da" && run --keys @wait --screenshot "$Q/sfx2.png" a -ad "$Q/sfx2.7z" "$Q/in/f1.txt") || true
+check grep -qE '^Create SF&X archive \(disabled\)$' "$Q/sfx2.png.txt"
+(cd "$Q/da" && timeout 60 "$Q/bin/7zfm-qt" --keys @wait --screenshot "$Q/sfx1.png" a -ad "$Q/sfx1.7z" "$Q/in/f1.txt" >/dev/null 2>&1) || true
+check grep -qE '^Create SF&X archive$' "$Q/sfx1.png.txt"
+(cd "$Q/da" && timeout 60 "$Q/bin/7zfm-qt" a -sfx "$Q/sfx1.exe" "$Q/in/f1.txt" >/dev/null 2>&1) || true
+check sh -c "head -n 1 '$Q/sfx1.exe' | grep -qx 'the module'"
+check sh -c "'$SEVENZZ' e -so '$Q/sfx1.exe' f1.txt 2>/dev/null | grep -qx 'file 1'"
+rm -f "$Q/da/7z.sfx"
+rm -rf "$Q/bin"
+
+# File > Diff, with a program that writes down its arguments
+mkdir -p "$Q/da" "$Q/db" "$Q/cfg-diff1/7zfm-qt" "$Q/cfg-diff2/7zfm-qt"
+for i in "1 a" 2 3; do echo a > "$Q/da/$i.txt"; echo b > "$Q/db/$i.txt"; done
+printf '#!/bin/sh\nprintf "%%s\\n" "$@" > "%s"\n' "$Q/diff.txt" > "$Q/differ.sh"
+chmod +x "$Q/differ.sh"
+printf '[Software]\n7-Zip\\FM\\Diff=%s --opt\n' "$Q/differ.sh" > "$Q/cfg-diff1/7zfm-qt/7zfm-qt.conf"
+printf '[MainWindow]\nNumPanels=2\n\n[Software]\n7-Zip\\FM\\PanelPath1=%s\n7-Zip\\FM\\Diff=%s --opt\n' "$Q/db/" "$Q/differ.sh" > "$Q/cfg-diff2/7zfm-qt/7zfm-qt.conf"
+diffed() { n=$1; shift; rm -f "$Q/diff.txt"; env XDG_CONFIG_HOME="$Q/cfg-diff$n" timeout 60 "$APP" "$Q/da/" "$@" --screenshot "$Q/diff.png" >/dev/null 2>&1; }
+DESC="GUI: Diff compares the two selected files"
+check diffed 1 --keys "Home,Shift+Down,Alt+F,F,@sleep:1000"
+printf '%s\n' --opt "$Q/da/1 a.txt" "$Q/da/2.txt" > "$Q/diff-want.txt"
+check cmp -s "$Q/diff.txt" "$Q/diff-want.txt"
+DESC="GUI: Diff takes them in the list's order, whatever order the folder has"
+for d in "1 2" "2 1"; do
+  rm -rf "$Q/dc" && mkdir "$Q/dc" && for i in $d; do echo $i > "$Q/dc/$i.txt"; done
+  rm -f "$Q/diff.txt"
+  check env XDG_CONFIG_HOME="$Q/cfg-diff1" timeout 60 "$APP" "$Q/dc/" --keys "Home,Shift+Down,Alt+F,F,@sleep:1000" --screenshot "$Q/diff.png"
+  printf '%s\n' --opt "$Q/dc/1.txt" "$Q/dc/2.txt" > "$Q/diff-want.txt"
+  check cmp -s "$Q/diff.txt" "$Q/diff-want.txt"
+done
+DESC="GUI: two panels: Diff compares the selected file with the other panel's of that name"
+check diffed 2 --keys "@select:3.txt,Alt+F,F,@sleep:1000"
+printf '%s\n' --opt "$Q/da/3.txt" "$Q/db/3.txt" > "$Q/diff-want.txt"
+check cmp -s "$Q/diff.txt" "$Q/diff-want.txt"
+DESC="GUI: two panels: Diff compares the one selected in each"
+check diffed 2 --keys "@select:3.txt,Tab,@select:2.txt,Alt+F,F,@sleep:1000"
+printf '%s\n' --opt "$Q/db/2.txt" "$Q/da/3.txt" > "$Q/diff-want.txt"
+check cmp -s "$Q/diff.txt" "$Q/diff-want.txt"
+DESC="GUI: Diff is disabled with one file and no other panel, or with nothing selected"
+check diffed 1 --keys "@select:3.txt,Alt+F"
+check grep -qxF 'Di&ff (disabled)' "$Q/diff.png.txt"
+check diffed 2 --keys "Alt+F"
+check grep -qxF 'Di&ff (disabled)' "$Q/diff.png.txt"
+DESC="GUI: Diff isn't in the menu with no program set"
+check sel "$Q/da/" --keys "Alt+F" --screenshot "$Q/diff-none.png"
+check sh -c "test -s '$Q/diff-none.png.txt' && ! grep -q 'Di&ff' '$Q/diff-none.png.txt'"
+DESC="GUI: Diff starts a program whose path has a space, as Browse gives it"
+mkdir -p "$Q/my tools" "$Q/cfg-diff3/7zfm-qt" && cp "$Q/differ.sh" "$Q/my tools/"
+printf '[Software]\n7-Zip\\FM\\Diff=%s\n' "$Q/my tools/differ.sh" > "$Q/cfg-diff3/7zfm-qt/7zfm-qt.conf"
+check diffed 3 --keys "Home,Shift+Down,Alt+F,F,@sleep:1000"
+printf '%s\n' "$Q/da/1 a.txt" "$Q/da/2.txt" > "$Q/diff-want.txt"
+check cmp -s "$Q/diff.txt" "$Q/diff-want.txt"
+DESC="GUI: View and Edit start such a program too"
+for k in "F3 Viewer" "F4 Editor"; do
+  printf '[Software]\n7-Zip\\FM\\%s=%s\n' "${k#* }" "$Q/my tools/differ.sh" > "$Q/cfg-diff3/7zfm-qt/7zfm-qt.conf"
+  check diffed 3 --keys "@select:2.txt,${k% *},@sleep:1000"
+  check sh -c "test \"\$(cat '$Q/diff.txt')\" = '$Q/da/2.txt'"
+done
+DESC="GUI: Diff says when its program can't start"
+sed -i 's/differ.sh/nothing.sh/' "$Q/cfg-diff1/7zfm-qt/7zfm-qt.conf"
+check diffed 1 --keys "Home,Shift+Down,Alt+F,F,@wait"
+check grep -qxF 'Cannot start editor.' "$Q/diff.png.txt"
+
+fi  # select
+
+if part view; then
 # Options > Settings > Alternative selection mode
 ALT="$Q/alt"; mkdir -p "$ALT/cfg/7zfm-qt" "$ALT/d" "$ALT/out"
 for i in 1 2 3 4 5; do echo $i > "$ALT/d/f$i.txt"; done
@@ -885,90 +970,7 @@ check temp --keys "Delete,Return,@sleep:500"; kill $HOLD; check test -e "$TMPF/$
 DESC="Delete Temporary Files: Shift+Enter opens a file outside"
 temps; rm -f "$WORK/opened.txt"; check temp --keys "Return,Shift+Return,@sleep:500"; check grep -q "one.txt" "$WORK/opened.txt"; rm -f "$WORK/opened.txt"
 chmod -R u+rwx "$Q/cache-temp"
-
-# controls that do nothing are greyed out
-DESC="Options: the settings with no effect are disabled, and keep what is saved"
-mkdir -p "$Q/cfg-dead/7zfm-qt"
-printf '[Software]\n7-Zip\\FM\\AlternativeSelection=1\n' > "$Q/cfg-dead/7zfm-qt/7zfm-qt.conf"
-dead() { env XDG_CONFIG_HOME="$Q/cfg-dead" timeout 60 "$APP" "$F/" --action options "$@" >/dev/null 2>&1; }
-check dead --screenshot "$Q/dead.png"
-check grep -qxF 'Show real file &icons' "$Q/dead.png.txt"
-check grep -qxF '&Alternative selection mode' "$Q/dead.png.txt"
-check grep -qxF 'Show system &menu (disabled)' "$Q/dead.png.txt"
-check grep -qxF 'Show ".." item' "$Q/dead.png.txt"
-check dead --keys "Tab,Space,Return,@wait" --screenshot "$Q/dead2.png"
-check grep -q 'ShowDots=1' "$Q/cfg-dead/7zfm-qt/7zfm-qt.conf"
-check grep -q 'AlternativeSelection=1' "$Q/cfg-dead/7zfm-qt/7zfm-qt.conf"
-DESC="7zG: Create SFX is disabled without a 7z.sfx next to the program"
-check run --keys @wait --screenshot "$Q/sfx0.png" a -ad "$Q/sfx0.7z" "$Q/in/f1.txt"
-check grep -qE '^Create SF&X archive \(disabled\)$' "$Q/sfx0.png.txt"
-DESC="7zG: Create SFX works with one, and one in the current folder isn't used"
-mkdir -p "$Q/bin" "$Q/da" && cp "$APP" "$Q/bin/7zfm-qt" && echo "the module" > "$Q/bin/7z.sfx"
-echo "not the module" > "$Q/da/7z.sfx"
-(cd "$Q/da" && run --keys @wait --screenshot "$Q/sfx2.png" a -ad "$Q/sfx2.7z" "$Q/in/f1.txt") || true
-check grep -qE '^Create SF&X archive \(disabled\)$' "$Q/sfx2.png.txt"
-(cd "$Q/da" && timeout 60 "$Q/bin/7zfm-qt" --keys @wait --screenshot "$Q/sfx1.png" a -ad "$Q/sfx1.7z" "$Q/in/f1.txt" >/dev/null 2>&1) || true
-check grep -qE '^Create SF&X archive$' "$Q/sfx1.png.txt"
-(cd "$Q/da" && timeout 60 "$Q/bin/7zfm-qt" a -sfx "$Q/sfx1.exe" "$Q/in/f1.txt" >/dev/null 2>&1) || true
-check sh -c "head -n 1 '$Q/sfx1.exe' | grep -qx 'the module'"
-check sh -c "'$SEVENZZ' e -so '$Q/sfx1.exe' f1.txt 2>/dev/null | grep -qx 'file 1'"
-rm -f "$Q/da/7z.sfx"
-rm -rf "$Q/bin"
-
-# File > Diff, with a program that writes down its arguments
-mkdir -p "$Q/da" "$Q/db" "$Q/cfg-diff1/7zfm-qt" "$Q/cfg-diff2/7zfm-qt"
-for i in "1 a" 2 3; do echo a > "$Q/da/$i.txt"; echo b > "$Q/db/$i.txt"; done
-printf '#!/bin/sh\nprintf "%%s\\n" "$@" > "%s"\n' "$Q/diff.txt" > "$Q/differ.sh"
-chmod +x "$Q/differ.sh"
-printf '[Software]\n7-Zip\\FM\\Diff=%s --opt\n' "$Q/differ.sh" > "$Q/cfg-diff1/7zfm-qt/7zfm-qt.conf"
-printf '[MainWindow]\nNumPanels=2\n\n[Software]\n7-Zip\\FM\\PanelPath1=%s\n7-Zip\\FM\\Diff=%s --opt\n' "$Q/db/" "$Q/differ.sh" > "$Q/cfg-diff2/7zfm-qt/7zfm-qt.conf"
-diffed() { n=$1; shift; rm -f "$Q/diff.txt"; env XDG_CONFIG_HOME="$Q/cfg-diff$n" timeout 60 "$APP" "$Q/da/" "$@" --screenshot "$Q/diff.png" >/dev/null 2>&1; }
-DESC="GUI: Diff compares the two selected files"
-check diffed 1 --keys "Home,Shift+Down,Alt+F,F,@sleep:1000"
-printf '%s\n' --opt "$Q/da/1 a.txt" "$Q/da/2.txt" > "$Q/diff-want.txt"
-check cmp -s "$Q/diff.txt" "$Q/diff-want.txt"
-DESC="GUI: Diff takes them in the list's order, whatever order the folder has"
-for d in "1 2" "2 1"; do
-  rm -rf "$Q/dc" && mkdir "$Q/dc" && for i in $d; do echo $i > "$Q/dc/$i.txt"; done
-  rm -f "$Q/diff.txt"
-  check env XDG_CONFIG_HOME="$Q/cfg-diff1" timeout 60 "$APP" "$Q/dc/" --keys "Home,Shift+Down,Alt+F,F,@sleep:1000" --screenshot "$Q/diff.png"
-  printf '%s\n' --opt "$Q/dc/1.txt" "$Q/dc/2.txt" > "$Q/diff-want.txt"
-  check cmp -s "$Q/diff.txt" "$Q/diff-want.txt"
-done
-DESC="GUI: two panels: Diff compares the selected file with the other panel's of that name"
-check diffed 2 --keys "@select:3.txt,Alt+F,F,@sleep:1000"
-printf '%s\n' --opt "$Q/da/3.txt" "$Q/db/3.txt" > "$Q/diff-want.txt"
-check cmp -s "$Q/diff.txt" "$Q/diff-want.txt"
-DESC="GUI: two panels: Diff compares the one selected in each"
-check diffed 2 --keys "@select:3.txt,Tab,@select:2.txt,Alt+F,F,@sleep:1000"
-printf '%s\n' --opt "$Q/db/2.txt" "$Q/da/3.txt" > "$Q/diff-want.txt"
-check cmp -s "$Q/diff.txt" "$Q/diff-want.txt"
-DESC="GUI: Diff is disabled with one file and no other panel, or with nothing selected"
-check diffed 1 --keys "@select:3.txt,Alt+F"
-check grep -qxF 'Di&ff (disabled)' "$Q/diff.png.txt"
-check diffed 2 --keys "Alt+F"
-check grep -qxF 'Di&ff (disabled)' "$Q/diff.png.txt"
-DESC="GUI: Diff isn't in the menu with no program set"
-check sel "$Q/da/" --keys "Alt+F" --screenshot "$Q/diff-none.png"
-check sh -c "test -s '$Q/diff-none.png.txt' && ! grep -q 'Di&ff' '$Q/diff-none.png.txt'"
-DESC="GUI: Diff starts a program whose path has a space, as Browse gives it"
-mkdir -p "$Q/my tools" "$Q/cfg-diff3/7zfm-qt" && cp "$Q/differ.sh" "$Q/my tools/"
-printf '[Software]\n7-Zip\\FM\\Diff=%s\n' "$Q/my tools/differ.sh" > "$Q/cfg-diff3/7zfm-qt/7zfm-qt.conf"
-check diffed 3 --keys "Home,Shift+Down,Alt+F,F,@sleep:1000"
-printf '%s\n' "$Q/da/1 a.txt" "$Q/da/2.txt" > "$Q/diff-want.txt"
-check cmp -s "$Q/diff.txt" "$Q/diff-want.txt"
-DESC="GUI: View and Edit start such a program too"
-for k in "F3 Viewer" "F4 Editor"; do
-  printf '[Software]\n7-Zip\\FM\\%s=%s\n' "${k#* }" "$Q/my tools/differ.sh" > "$Q/cfg-diff3/7zfm-qt/7zfm-qt.conf"
-  check diffed 3 --keys "@select:2.txt,${k% *},@sleep:1000"
-  check sh -c "test \"\$(cat '$Q/diff.txt')\" = '$Q/da/2.txt'"
-done
-DESC="GUI: Diff says when its program can't start"
-sed -i 's/differ.sh/nothing.sh/' "$Q/cfg-diff1/7zfm-qt/7zfm-qt.conf"
-check diffed 1 --keys "Home,Shift+Down,Alt+F,F,@wait"
-check grep -qxF 'Cannot start editor.' "$Q/diff.png.txt"
-
-fi  # select
+fi  # view
 
 if part menu; then
 # the items' context menu (src/ui/ItemMenu.cpp)

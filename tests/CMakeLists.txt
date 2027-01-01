@@ -46,7 +46,7 @@ if(BUILD_GUI)
   add_library(slow_opendir MODULE slow_opendir.c)
   target_link_libraries(slow_opendir PRIVATE ${CMAKE_DL_LIBS})
   # the parts of run_gui.sh, which ctest -j runs side by side
-  foreach(part open edit drag select menu auto list flat tools)
+  foreach(part open edit drag select view menu auto list flat tools)
     add_test(NAME gui_${part}
       COMMAND env SEVENZZ=$<TARGET_FILE:7zz> FAKE_KIOFUSE=$<TARGET_FILE:fake_kiofuse> FAKE_SYSTEMD=$<TARGET_FILE:fake_systemd> SLOW_OPENDIR=$<TARGET_FILE:slow_opendir> TEST_PLUGIN=$<TARGET_FILE:test_plugin> ${CMAKE_CURRENT_SOURCE_DIR}/run_gui.sh $<TARGET_FILE:7zfm-qt>
               ${CMAKE_BINARY_DIR}/fixtures ${PROJECT_SOURCE_DIR} ${CMAKE_BINARY_DIR}/gui-test/${part} ${part})
