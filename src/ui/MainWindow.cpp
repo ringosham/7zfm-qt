@@ -496,6 +496,9 @@ void MainWindow::CreateMenus()
   edit->addAction(M(IDM_INVERT_SELECTION, "&Invert Selection"), this, [this]() { GetPanel()->InvertSelection(); });
   edit->addAction(M(IDM_SELECT, "Select..."), this, [this]() { GetPanel()->SelectByMask(true); });
   edit->addAction(M(IDM_DESELECT, "Deselect..."), this, [this]() { GetPanel()->SelectByMask(false); });
+  edit->addSeparator();
+  edit->addAction(M(IDM_SELECT_BY_TYPE, "Select by Type"), this, [this]() { GetPanel()->SelectByType(true); });
+  edit->addAction(M(IDM_DESELECT_BY_TYPE, "Deselect by Type"), this, [this]() { GetPanel()->SelectByType(false); });
 
   // ---- View ----
   QMenu *view = menuBar()->addMenu(M(IDM_VIEW, "&View"));

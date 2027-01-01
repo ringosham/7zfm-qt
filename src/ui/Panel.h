@@ -22,6 +22,7 @@
 #include <QVector>
 #include <QWidget>
 
+#include <functional>
 #include <memory>
 
 class DndExtract;
@@ -192,6 +193,7 @@ public:
   void SelectAll(bool select);
   void InvertSelection();
   void SelectByMask(bool select);  // Num+ / Num- dialog
+  void SelectByType(bool select);  // Alt+Num+ / Alt+Num-: as the focused item
 
   // what the items' context menu needs to know (upstream CFileMenu)
   struct CItemMenuState
@@ -318,6 +320,7 @@ private:
   void InitColumns();
   void ShowHeaderMenu(const QPoint &pos);
   void ShowSortIndicator();
+  void SelectRows(const std::function<bool(int row)> &match, bool select);
 
   // '\' in the paths of a zip made on Unix, shown as folders
   // (src/formats/WinPathZip.cpp): a bar above the list says so, as

@@ -2118,12 +2118,47 @@ void Panel::SelectByMask(bool select)
   if (!ok || mask.isEmpty())
     return;
   const UString m = ToU(mask);
+  SelectRows([this, &m](int row) { return DoesWildcardMatchName(m, _model->ItemName(row)); }, select);
+}
+
+// selects or deselects the rows that (match), and leaves the others
+void Panel::SelectRows(const std::function<bool(int row)> &match, bool select)
+{
+  // one range for each run of rows: Qt is slow with thousands of ranges
   QItemSelection sel;
   const int nCols = _model->columnCount();
-  for (int row = _model->NumParentRows(); row < _model->rowCount(); row++)
-    if (DoesWildcardMatchName(m, _model->ItemName(row)))
-      sel.select(_model->index(row, 0), _model->index(row, nCols - 1));
-  _selection->select(sel, (select ? QItemSelectionModel::Select : QItemSelectionModel::Deselect));
+  const int numRows = _model->rowCount();
+  int first = -1;
+  for (int row = _model->NumParentRows(); row <= numRows; row++)
+  {
+    const bool matches = row < numRows && match(row);
+    if (matches && first < 0)
+      first = row;
+    else if (!matches && first >= 0)
+    {
+      sel.select(_model->index(first, 0), _model->index(row - 1, nCols - 1));
+      first = -1;
+    }
+  }
+  _selection->select(sel, select ? QItemSelectionModel::Select : QItemSelectionModel::Deselect);
+}
+
+// the folders if a folder has the focus, else the files with its extension
+void Panel::SelectByType(bool select)
+{
+  const QModelIndex cur = _selection->currentIndex();
+  if (!cur.isValid() || _model->IsParentRow(cur.row()))
+    return;
+  const auto extension = [](const UString &name) {
+    const int dot = name.ReverseFind_Dot();
+    return dot < 0 ? UString() : UString(name.Ptr((unsigned)dot));
+  };
+  const bool isFolder = _model->IsFolder(cur.row());
+  const UString ext = extension(_model->ItemName(cur.row()));
+  SelectRows([&](int row) {
+    return _model->IsFolder(row) == isFolder
+        && (isFolder || CompareFileNames(extension(_model->ItemName(row)), ext) == 0);
+  }, select);
 }
 
 void Panel::SelectByName(const QString &name)
@@ -2655,6 +2690,14 @@ bool Panel::eventFilter(QObject *obj, QEvent *ev)
   const bool alt = mods & Qt::AltModifier;
   const bool shift = mods & Qt::ShiftModifier;
   const bool keypad = ke->modifiers() & Qt::KeypadModifier;
+  const auto SelectWithKey = [this, alt, shift](bool select) {
+    if (alt)
+      SelectByType(select);
+    else if (shift)
+      SelectAll(select);
+    else
+      SelectByMask(select);
+  };
   switch (ke->key())
   {
     case Qt::Key_Return:
@@ -2716,10 +2759,10 @@ bool Panel::eventFilter(QObject *obj, QEvent *ev)
       }
       break;
     case Qt::Key_Plus:
-      if (keypad) { SelectByMask(true); return true; }
+      if (keypad) { SelectWithKey(true); return true; }
       break;
     case Qt::Key_Minus:
-      if (keypad) { SelectByMask(false); return true; }
+      if (keypad) { SelectWithKey(false); return true; }
       break;
     case Qt::Key_Asterisk:
       if (keypad) { InvertSelection(); return true; }

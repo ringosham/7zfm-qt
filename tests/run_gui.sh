@@ -914,6 +914,26 @@ check grep -qx 'Unsorted (checked)' "$Q/sort.png.txt"; check grep -qx 'Name' "$Q
 check sorted 2 "$Q/order.zip" --keys "Ctrl+F5,Alt+V" --screenshot "$Q/sort.png"
 check grep -qx 'Modified (checked)' "$Q/sort.png.txt"; check grep -qx 'Unsorted' "$Q/sort.png.txt"
 
+DESC="GUI: Select by Type takes the files with the focused one's extension, or the folders"
+F="$Q/type"; mkdir -p "$F/d1.txt" "$F/d2"; for i in a.txt b.TXT c.zip d.tar.gz e.gz noext1 noext2 x.txt; do echo 1 > "$F/$i"; done
+starred() { sed -n 's/^[*]//p' "$L" | cut -f1 | xargs; }
+while read -r name k want; do
+  check sel "$F/" --keys "@select:$name,$k,@list:$L" --screenshot "$Q/type.png"
+  check test "$(starred)" = "$want"
+done <<'K'
+a.txt Alt+Num++ a.txt x.txt
+e.gz Alt+Num++ d.tar.gz e.gz
+noext2 Alt+Num++ noext1 noext2
+d2 Alt+Num++ d1.txt d2
+a.txt Ctrl+A,Alt+Num+- d1.txt d2 b.TXT c.zip d.tar.gz e.gz noext1 noext2
+c.zip Shift+Num++ d1.txt d2 a.txt b.TXT c.zip d.tar.gz e.gz noext1 noext2 x.txt
+c.zip Shift+Num++,Shift+Num+-
+c.zip Num++,@type:*.gz,Return c.zip d.tar.gz e.gz
+K
+DESC="GUI: it is in the Edit menu"
+check sel "$F/" --keys "Alt+E" --screenshot "$Q/type-menu.png"
+check grep -qx 'Select by Type' "$Q/type-menu.png.txt"; check grep -qx 'Deselect by Type' "$Q/type-menu.png.txt"
+
 DESC="7zG: rn renames an item"
 cp "$Q/good.zip" "$Q/rn.zip"
 check run rn "$Q/rn.zip" f1.txt new.txt
