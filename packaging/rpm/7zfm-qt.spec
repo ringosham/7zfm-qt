@@ -38,10 +38,11 @@ BuildRequires:  xz
 Requires:       fuse3
 Recommends:     qt6-qtwayland
 Recommends:     xdg-utils
+# network folders don't open without one; Dolphin's take files dragged out
+# of archives by the first
+Recommends:     (kio-fuse or gvfs-fuse)
 # Qt's own dialogs and buttons in the user's language
 Recommends:     qt6-qttranslations
-# dropping files on Dolphin's network folders
-Suggests:       kio-fuse
 Suggests:       upx
 
 %description
