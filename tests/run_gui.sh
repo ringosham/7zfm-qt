@@ -1455,7 +1455,8 @@ check grep -qx "[0-9 ]* [MK]*B" <<X
 $(value "Packed Size:")
 X
 check test "$(value "Compression ratio:" | tr -d %)" -lt 50
-"$SEVENZZ" a -bso0 -bsp0 -mx1 "$Q/long/zero.7z" "$Q/long/zero"
+# (PPMd, as some machines unpack 4 GB of LZMA before the pause)
+truncate -s 1G "$Q/long/zero1"; "$SEVENZZ" a -bso0 -bsp0 -mx1 -m0=PPMd "$Q/long/zero.7z" "$Q/long/zero1"; rm "$Q/long/zero1"
 paused unpack t "$Q/long/zero.7z"
 check grep -qx "&Continue" "$X"
 check test "$(value "Compression ratio:" | tr -d %)" -lt 50
