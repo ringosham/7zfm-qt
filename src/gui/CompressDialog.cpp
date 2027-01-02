@@ -3733,6 +3733,10 @@ void COptionsDialog::SetTimeMAC()
   // On_CheckBoxSet_Prec_Clicked();
   // const bool isSingleFile = ai.Flags_KeepName();
   // mtime for Gz can be
+
+  // 7zfm-qt: upstream leaves gaps where the options that the format hasn't
+  // would be: above all the NTFS group, which is empty for most of them here
+  Q32_CloseHiddenRows(*this);
 }
 
 

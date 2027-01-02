@@ -394,6 +394,19 @@ int main(int argc, char *argv[])
         }
         if (isWait)
           return;
+        if (keys[i].startsWith(QLatin1String("@button:")))
+        {
+          // a dialog's button or check box, by its text
+          QWidget *dialog = QApplication::activeModalWidget();
+          if (dialog)
+            for (QAbstractButton *b : dialog->findChildren<QAbstractButton *>())
+              if (b->isVisible() && b->text().remove(QLatin1Char('&')) == keys[i].mid(8))
+              {
+                b->click();
+                break;
+              }
+          return;
+        }
         const QString click = keys[i].section(QLatin1Char(':'), 0, 0);
         if (click == QLatin1String("@rpress") || click == QLatin1String("@rdrag"))
         {

@@ -824,6 +824,9 @@ HRESULT CCodecs::Load()
     item.CreateInArchive = arc.CreateInArchive;
     item.IsArcFunc = arc.IsArc;
     item.Flags = arc.Flags;
+    // 7zfm-qt: upstream has this only for 7z.dll's formats, and then the time
+    // precision is missing in the Options of Add to Archive
+    item.TimeFlags = arc.TimeFlags;
   
     {
       UString e, ae;

@@ -729,6 +729,9 @@ struct CDlgTemplate
 };
 
 const CDlgTemplate *Q32_FindDialogTemplate(int id);
+// Closes the gaps that a dialog's hidden controls leave. To be called again
+// when others are shown or hidden.
+void Q32_CloseHiddenRows(HWND dialog);
 
 // FileManager/LangUtils.h declares this only with Z7_LANG, but
 // GUI/CompressDialog.cpp calls it unconditionally. No lang files are

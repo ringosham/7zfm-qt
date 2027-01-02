@@ -147,6 +147,9 @@ public:
   std::map<int, QWidget *> Items;
   std::map<UINT_PTR, QTimer *> Timers;
   UInt32 Style = 0;
+  // the template's layout, once Q32_CloseHiddenRows() has changed it
+  std::map<QWidget *, QRect> FullLayout;
+  int FullHeight = 0;
 
   explicit Q32Dialog(QWidget *parent): QDialog(parent) {}
 
@@ -434,6 +437,111 @@ static Q32Dialog *BuildDialog(const CDlgTemplate *t, QWidget *parent)
   else
     d->setFixedSize(right, bottom);
   return d;
+}
+
+void Q32_CloseHiddenRows(HWND dialog)
+{
+  Q32Dialog *d = DialogOf(W(dialog));
+  if (!d)
+    return;
+  const QList<QWidget *> controls = d->findChildren<QWidget *>(QString(), Qt::FindDirectChildrenOnly);
+  if (d->FullLayout.empty())
+  {
+    for (QWidget *w : controls)
+      d->FullLayout[w] = w->geometry();
+    d->FullHeight = d->height();
+    // the text or list next to a check box is level with it
+    for (QWidget *box : controls)
+      if (qobject_cast<QCheckBox *>(box))
+        for (QWidget *w : controls)
+        {
+          QRect &r = d->FullLayout[w];
+          const QRect b = d->FullLayout[box];
+          auto *label = qobject_cast<QLabel *>(w);
+          if ((!label && !qobject_cast<QComboBox *>(w)) || r.top() > b.center().y() || r.bottom() < b.center().y())
+            continue;
+          r.moveTop(b.center().y() - (r.height() - 1) / 2);
+          if (label)
+            label->setAlignment((label->alignment() & Qt::AlignHorizontal_Mask) | Qt::AlignVCenter);
+        }
+  }
+
+  // controls side by side are a row, of one group box or of none
+  struct CRow
+  {
+    int Top, Bottom;
+    QWidget *Group;
+    bool IsShown;
+    int Center() const { return (Top + Bottom) / 2; }
+  };
+  QList<CRow> rows;
+  QList<QWidget *> sorted, groups;
+  for (QWidget *w : controls)
+    if (d->FullLayout.count(w) != 0)
+      (qobject_cast<QGroupBox *>(w) ? groups : sorted) << w;
+  std::stable_sort(sorted.begin(), sorted.end(), [d](QWidget *a, QWidget *b) {
+    return d->FullLayout[a].center().y() < d->FullLayout[b].center().y(); });
+  for (QWidget *w : sorted)
+  {
+    const QRect r = d->FullLayout[w];
+    const bool isShown = w->isVisibleTo(d);
+    if (!rows.isEmpty() && r.center().y() <= rows.last().Bottom)
+    {
+      CRow &row = rows.last();
+      row.Top = qMin(row.Top, r.top());
+      row.Bottom = qMax(row.Bottom, r.bottom());
+      row.IsShown |= isShown;
+      continue;
+    }
+    QWidget *group = nullptr;
+    for (QWidget *g : groups)
+      if (d->FullLayout[g].contains(r.center()))
+        group = g;
+    rows << CRow { r.top(), r.bottom(), group, isShown };
+  }
+
+  // what to take out: (first) where it starts, (second) its height
+  QList<QPair<int, int>> cuts;
+  for (int i = 0; i < rows.size(); i++)
+  {
+    const CRow &row = rows[i];
+    if (row.IsShown)
+      continue;
+    if (row.Group && !row.Group->isVisibleTo(d))
+    {
+      // the whole group, up to what follows it
+      const int top = d->FullLayout[row.Group].top();
+      while (i + 1 < rows.size() && rows[i + 1].Group == row.Group)
+        i++;
+      if (i + 1 < rows.size())
+        cuts << qMakePair(top, (rows[i + 1].Group ? d->FullLayout[rows[i + 1].Group].top() : rows[i + 1].Top) - top);
+    }
+    else if (i + 1 < rows.size() && rows[i + 1].Group == row.Group)
+      cuts << qMakePair(row.Top, rows[i + 1].Center() - row.Center());
+    else if (i != 0 && rows[i - 1].Group == row.Group)
+      cuts << qMakePair(row.Top, row.Center() - rows[i - 1].Center());
+  }
+  const auto cutAbove = [&cuts](int y) {
+    int sum = 0;
+    for (const QPair<int, int> &c : cuts)
+      if (c.first < y)
+        sum += c.second;
+    return sum;
+  };
+  for (QWidget *w : controls)
+  {
+    const auto it = d->FullLayout.find(w);
+    if (it == d->FullLayout.end())
+      continue;
+    QRect r = it->second;
+    // (by the center: a row's controls differ in height)
+    const int dy = qobject_cast<QGroupBox *>(w) ? cutAbove(r.top()) : cutAbove(r.center().y());
+    if (qobject_cast<QGroupBox *>(w))
+      r.setBottom(r.bottom() - (cutAbove(r.bottom()) - dy));
+    r.translate(0, -dy);
+    w->setGeometry(r);
+  }
+  d->setFixedHeight(d->FullHeight - cutAbove(d->FullHeight));
 }
 
 static void InitDialog(Q32Dialog *d, LPARAM param)

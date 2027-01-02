@@ -776,6 +776,20 @@ check grep -q 'AlternativeSelection=1' "$Q/cfg-dead/7zfm-qt/7zfm-qt.conf"
 DESC="7zG: Create SFX is disabled without a 7z.sfx next to the program"
 check run --keys @wait --screenshot "$Q/sfx0.png" a -ad "$Q/sfx0.7z" "$Q/in/f1.txt"
 check grep -qE '^Create SF&X archive \(disabled\)$' "$Q/sfx0.png.txt"
+# the Options of Add to Archive
+mkdir -p "$Q/prec"; echo 1 > "$Q/prec/f"; touch -d '2026-05-05 10:00:01.123456789' "$Q/prec/f"
+addopt() { n=$1; t=$2; k=$3; rm -f "$Q/prec/$n.$t"; run --keys "@wait,@button:Options,@wait$k" --screenshot "$Q/opt-$n.png" a -ad -t$t "$Q/prec/$n.$t" "$Q/prec/f"; }
+# (a PNG file's height)
+height() { od -An -tu1 -j20 -N4 "$Q/opt-$1.png" | awk '{ print $3 * 256 + $4 }'; }
+DESC="Add to Archive: the Options have no gaps for what the format hasn't"
+for t in 7z zip gzip wim; do check addopt $t $t ""; done
+check test "$(height gzip)" -gt 100 -a "$(height gzip)" -lt "$(height zip)" -a "$(height 7z)" = "$(height zip)" -a "$(height zip)" -lt "$(height wim)"
+DESC="Add to Archive: rows follow the timestamp precision, which can be chosen"
+check grep -qx "Timestamp precision:" "$Q/opt-7z.png.txt"
+check addopt unix zip ",Space,Tab,Down"; check test "$(height unix)" = "$(height gzip)"; check sh -c "! grep -q 'creation time' '$Q/opt-unix.png.txt'"
+check addopt back zip ",Space,Tab,Down,Up"; check test "$(height back)" = "$(height zip)"; check grep -q 'creation time' "$Q/opt-back.png.txt"
+check addopt sec zip ",Space,Tab,Down,@button:OK,@wait,@button:OK,@wait"
+if [ -n "$SEVENZZ" ]; then check sh -c "'$SEVENZZ' l -slt '$Q/prec/sec.zip' | grep -q '^Modified = .*:01$'"; fi
 DESC="7zG: Create SFX works with one, and one in the current folder isn't used"
 mkdir -p "$Q/bin" "$Q/da" && cp "$APP" "$Q/bin/7zfm-qt" && echo "the module" > "$Q/bin/7z.sfx"
 echo "not the module" > "$Q/da/7z.sfx"
