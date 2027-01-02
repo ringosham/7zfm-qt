@@ -148,7 +148,9 @@ static HRESULT WriteAll(const string &path, const string &data, const struct sta
   for (unsigned i = 0; fd < 0 && i < 100; i++)
   {
     temp = path + "." + std::to_string(getpid()) + "-" + std::to_string(i) + ".tmp";
-    fd = open(temp.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0666);
+    // the old file's owner and mode follow below; until then nobody else can
+    // read what may be private
+    fd = open(temp.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, old ? 0600 : 0666);
     if (fd < 0 && errno != EEXIST)
       return LastError();
   }
