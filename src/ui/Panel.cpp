@@ -59,6 +59,7 @@
 #include <QDrag>
 #include <QDragEnterEvent>
 #include <QDropEvent>
+#include <QThread>
 #include <QTimer>
 #include <QMimeData>
 #include <QPainter>
@@ -2114,9 +2115,12 @@ void Panel::RefreshListCtrl(const CSelectedState &state)
 
 // Not while anything else goes on: a dialog, a menu or an operation may hold
 // the indices of the items, and a mouse button may be selecting or dragging.
+// A dialog that has just closed isn't active any more, but its event loop can
+// still get here before the code that opened it goes on: hence loopLevel().
 void Panel::OnTimer()
 {
   if (!_autoRefresh || !_folder || !isVisible() || _inDrag
+      || QThread::currentThread()->loopLevel() > 1
       || FolderAccess_IsBlocked()
       || QApplication::activeModalWidget() || QApplication::activePopupWidget()
       || QGuiApplication::mouseButtons() != Qt::NoButton)

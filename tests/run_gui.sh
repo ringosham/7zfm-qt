@@ -1293,6 +1293,16 @@ check sel "$F/" --keys "@rclick:f4.txt,@sh:rm '$F/f3.txt',@sleep:2500,D,@sleep:2
 check test "$(files "$F")" = f5.txt; check test "$(listed)" = f5.txt
 check sel "$F/" --select f5.txt --keys "F2,@sleep:500,Ctrl+A,@type:re,@sh:echo 1 > '$F/a.txt',@sleep:2500,@type:named,Return,@sleep:2500,@list:$L" --screenshot "$Q/auto7.png"
 check test "$(files "$F")" = "a.txt renamed"; check test "$(listed)" = "a.txt renamed"
+DESC="GUI: nor does it come between a dialog or a menu and what was chosen there"
+folder auto5b
+check sel "$F/" --select f2.txt --keys "@sleep:1200,Shift+Delete,@sh:rm '$F/f1.txt',@busy:1100,Return,@sleep:2500,@list:$L" --screenshot "$Q/auto5b.png"
+check test "$(files "$F")" = "f3.txt f4.txt f5.txt"; check test "$(listed)" = "f3.txt f4.txt f5.txt"
+mkdir -p "$Q/auto5c"
+check sel "$F/" --select f4.txt --keys "@sleep:1200,F5,Ctrl+A,@type:$Q/auto5c/,@sh:rm '$F/f3.txt',@busy:1100,Return,@wait,@sleep:2500,@list:$L" --screenshot "$Q/auto5c.png"
+check test "$(files "$Q/auto5c")" = f4.txt; check test "$(listed)" = "f4.txt f5.txt"
+folder auto5d
+check sel "$F/" --keys "@rclick:f2.txt,@sh:rm '$F/f1.txt',@busy:1100,D,@sleep:2500,@list:$L" --screenshot "$Q/auto5d.png"
+check test "$(files "$F")" = "f3.txt f4.txt f5.txt"; check test "$(listed)" = "f3.txt f4.txt f5.txt"
 DESC="GUI: a refresh leaves a path being typed alone"
 mkdir -p "$Q/auto8/typed" && echo 1 > "$Q/auto8/typed/in.txt"
 check sel "$Q/auto8/" --keys "Ctrl+L,@type:$Q/auto8/ty,@sh:echo 1 > '$Q/auto8/new.txt',@sleep:2500,@type:ped,Return,@wait,@list:$L" --screenshot "$Q/auto8.png"

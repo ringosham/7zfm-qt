@@ -46,6 +46,7 @@
 #include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QProcess>
+#include <QThread>
 #include <QTimer>
 #include <QToolBar>
 #include <QToolButton>
@@ -363,6 +364,14 @@ int main(int argc, char *argv[])
         {
           // whatever happens meanwhile
           QTimer::singleShot(keys[i].mid(7).toInt(), qApp, [step, i]() { (*step)(i + 1); });
+          return;
+        }
+        if (keys[i].startsWith(QLatin1String("@busy:")))
+        {
+          // as on a busy machine: the next key and the timers that are due
+          // meanwhile come right after each other
+          QTimer::singleShot(0, qApp, [step, i]() { (*step)(i + 1); });
+          QThread::msleep(keys[i].mid(6).toUInt());
           return;
         }
         if (keys[i] == QLatin1String("@closeask"))
