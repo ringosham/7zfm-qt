@@ -20,6 +20,8 @@ export LANGUAGE=en Z7QT_LANG_DIR="$SRC/data/lang"
 export Z7QT_TEST_WSD=127.0.0.1:9
 # nothing opens on the desktop
 mkdir -p "$WORK/bin"; printf '#!/bin/sh\necho "$*" >> "%s/opened.txt"\n' "$WORK" > "$WORK/bin/xdg-open"; chmod +x "$WORK/bin/xdg-open"
+# Ubuntu's timeout (uutils) takes no names that aren't UTF-8; GNU's does
+if command -v gnutimeout >/dev/null 2>&1; then ln -s "$(command -v gnutimeout)" "$WORK/bin/timeout"; fi
 export PATH="$WORK/bin:$PATH"
 fail=0
 check() { if "$@"; then echo "PASS: $DESC"; else echo "FAIL: $DESC"; fail=1; fi; }
@@ -964,9 +966,15 @@ DESC="Comment: a file that isn't ASCII gets UTF-8's mark, as upstream's"
 check comment a.txt "né"; check test "$(od -An -tx1 "$ION" | tr -d ' \n')" = "efbbbf0d0a612e747874206ec3a90d0a"; check comment A.txt b; check test "$(commented a.txt)/$(commented A.txt)" = "né/b"
 DESC="Comment: a descript.ion that can't be read isn't overwritten"
 printf '\377\376a\0.\0' > "$ION"; cp "$ION" "$CM.want"; check comment a.txt x; check cmp "$ION" "$CM.want"; check grep -q "not supported" "$CM.png.txt"
-DESC="Comment: a link to another place's descript.ion stays one; a read-only one stays as it is"
+DESC="Comment: a link to another place's descript.ion stays one"
 echo "a.txt one" > "$CM.real"; ln -sf "$CM.real" "$ION"; check comment a.txt two; check test -L "$ION"; check test "$(cat "$CM.real")" = "a.txt two"
-rm -f "$CM.png.txt"; chmod 444 "$CM.real"; check comment a.txt three; check test "$(cat "$CM.real")" = "a.txt two"; check test -s "$CM.png.txt"; rm "$ION"
+if [ "$(id -u)" != 0 ]; then
+  DESC="Comment: a read-only descript.ion stays as it is"
+  rm -f "$CM.png.txt"; chmod 444 "$CM.real"; check comment a.txt three; check test "$(cat "$CM.real")" = "a.txt two"; check test -s "$CM.png.txt"
+else
+  echo "SKIP: comment in a read-only descript.ion (root writes any file)"
+fi
+rm "$ION"
 DESC="Comment: a name with a quotation mark has none"
 echo 1 > "$CM/q\"q"; rm -f "$CM.png.txt"; check comment 'q"q' x; check test ! -e "$ION"; check grep -q "not supported" "$CM.png.txt"; rm "$CM/q\"q"
 
