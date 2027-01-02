@@ -508,7 +508,13 @@ int main(int argc, char *argv[])
           const QPoint global = widget->mapToGlobal(pos);
           while (!widget->acceptDrops() && !widget->isWindow())
             widget = widget->parentWidget();
+          // older versions of Qt don't take a QPointF for a drag, newer ones
+          // warn about a QPoint
+#if QT_VERSION >= QT_VERSION_CHECK(6, 12, 0)
           const QPointF at = widget->mapFromGlobal(global);
+#else
+          const QPoint at = widget->mapFromGlobal(global);
+#endif
           const Qt::KeyboardModifiers mods = how.contains(QLatin1String("ctrl")) ? Qt::ControlModifier
               : how.contains(QLatin1String("shift")) ? Qt::ShiftModifier : Qt::NoModifier;
           const Qt::MouseButtons buttons = right ? Qt::RightButton : Qt::LeftButton;
