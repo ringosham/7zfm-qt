@@ -93,6 +93,27 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/%{name}.desktop
 %{_libexecdir}/thunar-archive-plugin/%{name}.tap
 
 %changelog
+* Sat Jan 02 2027 Ringo Sham <ringosham@gmail.com> - 0.13.0-1
+- A big parity update: most of what the File Manager has on Windows and 7zfm-qt lacked is here now. What comes from there is marked [upstream].
+- [upstream] Right-clicking files and folders in a panel shows a menu, with the 7-Zip commands in it.
+- [upstream] Folders refresh by themselves when something in them changes. View > Auto Refresh turns it off.
+- [upstream] Flat View also works for folders on disk.
+- [upstream] Network in the Computer folder finds servers, and addresses such as smb://server/share open. This needs kio-fuse, or GVfs on other desktops than KDE.
+- [upstream] Files can be dropped on folders in the list. Files dropped from other programs become a new archive; Ctrl copies them and Shift moves them instead. Dragging with the right button asks what to do.
+- [upstream] Archives inside other archives can be changed, and are saved back into the outer one.
+- [upstream] Add, Extract, Test and the benchmark run on their own, so the window stays free and can be closed.
+- [upstream] The progress window lists errors as they come, shows the packed size and the ratio, and has a Background button. Cancel asks first.
+- [upstream] Files on disk can have comments (Ctrl+Z).
+- [upstream] New in the menus: Diff, Compress and email, Open archive as a given type, testing a checksum file, Toolbars, Folders History, the sort commands, the precision of times, Select by Type, Delete Temporary Files and Help > Contents.
+- [upstream] The "Show real file icons" and "Alternative selection mode" settings work.
+- [upstream] F3 on folders shows their size, Ctrl+C copies the names of the selected items, and Right Ctrl with a digit opens a favorite. Shift+F4, Ctrl+W, Alt+F1 and Alt+F2 work too.
+- [upstream] Each panel has its own status bar.
+- [upstream] More formats, compression methods and checksums can be loaded from libraries made for 7-Zip 23 or later.
+- With nothing selected, Test, Copy and Move take every item, and Delete takes none. They used to take only the focused item, so Test could miss a damaged file.
+- Files whose names aren't UTF-8 can be moved to the trash, and work from the file managers' menus.
+- Commands that can't work are greyed out.
+- Add to Archive > Options offers the timestamp precision, which was missing, and has no empty areas.
+
 * Thu Dec 31 2026 Ringo Sham <ringosham@gmail.com> - 0.12.0-1
 - [upstream] 7-Zip 26.07 improves CRAMFS and CPIO support and fixes bugs and security issues.
 - [upstream] ISO images with invalid timestamps can now open. Properties shows the volume descriptors and which one was opened.
